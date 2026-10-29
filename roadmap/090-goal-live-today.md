@@ -3,7 +3,7 @@ title: "Live today on goals"
 status: active
 description: "Goal pace statistics react to today's logs beside the elapsed-day baseline, with a projection at the current rate"
 created: 2026-09-25
-updated: 2026-10-08
+updated: 2026-10-28
 tags: [goals, visualization]
 priority: medium
 ---
@@ -195,6 +195,26 @@ Decided with the user (2026-10-06):
   `goal-page` in `e2e/scripts/manifest.ts` uses `/app/goal/{dated-goal}`; `shot-manifest.ts` fills the id from the series account's monthly goal (`seriesFixtureIds` in `series-goals.ts`).
   Committed without a series run because the dev server was down. Check off once `just e2e-shot-series` captures `goal-page-mobile.png` and `goal-page-desktop.png` with status `ok`.
 - [ ] User check: the redesign reads at a glance on a real goal (the 2026-10-04 and 2026-10-05 notes above).
+
+## Implementation notes (2026-10-12, 2026-10-26): today's two needs
+
+Recorded after the fact; neither commit updated this unit.
+
+- f023baf1 (2026-10-12): ruler marks renamed "keep pace today" → "hold steady" and "even pace tonight" → "back on plan".
+  Goal page key labels clarified ("avg (elapsed days)", "pace needed (from today)"; quiet rows "even pace (whole period)", "avg (incl. today)").
+  The key gained `to-even`, "needed today to reach even pace", read from the ruler's `:even` mark.
+- f50d0fc (2026-10-26): the goal page key gained `to-keep`, "needed today to hold steady", from the `:keep` mark.
+  Cumulative list rows dropped `today N/pace` and `gap` for "hold steady N" and "even pace N" (`data-need-keep`, `data-need-even`); a met need shows a lime ✓.
+  Both read the ruler's marks through `needed-today` in `app/goals.clj`, so the list and the goal page always agree. `pace-needed-whole` is gone.
+  Tests: `dashboard_test` (Pullup example 14 / 29, met needs read ✓), `test-goals.ts` (`to-keep` 17, `to-even` 37, row text).
+
+How these meet the dogfood notes above:
+
+- 2026-10-04, "what I have to do today to get to the pace that finishes the goal": hold steady is that amount, now the first need on every cumulative row.
+- 2026-10-05, catch-up amount: even pace is the even-pace-deficit definition taken to tonight's even line, i.e. today's share plus the accumulated gap.
+- The 2026-10-06 list design (`today`, `pace needed`, `gap at day start`) is superseded for list rows; the goal page keeps those three alongside the two needs.
+
+Still open: whether the user reads the two needs unprompted (the user check below).
 
 ## Scope
 
