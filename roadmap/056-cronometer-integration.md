@@ -3,7 +3,7 @@ title: "Cronometer Integration"
 status: active
 description: "Pull food, recipes, biometrics and daily nutrition summaries from Cronometer into Gleanmo for the agent API — recent days over the reverse-engineered mobile API, historical backfill by CSV import"
 created: 2026-04-24
-updated: 2026-10-13
+updated: 2026-10-30
 tags: [integration, nutrition, biometrics, llm-context, external-data]
 priority: medium
 ---
@@ -669,6 +669,20 @@ Validate: `just lint-fast`, `clj -M:dev test cronometer.transform-test`,
    Add the route to `e2e/scripts/manifest.ts`. Follow the UI rules
    (`[BP-WF-VISUAL]`, series tick before and after).
 
+### Follow-up — configurable scheduled sync (requested 2026-10-30)
+
+The current worker syncs every connected user daily at 10:00 UTC.
+Make the scheduled sync configurable so users can control when automatic imports run.
+Keep "Sync now" available independently of the automatic schedule.
+
+The controls remain open for design: enable/disable, frequency, and run time are candidates.
+Decide whether settings belong to each user or the deployment.
+Define the time-zone behavior, defaults for existing connections, and when schedule changes take effect before implementation.
+Keep the seven-day import window unchanged unless separately requested.
+
+Validation must cover saved settings, disabled schedules, due-run selection, and manual sync independence.
+Use the fake API for scheduler and UI checks.
+
 ### Dev fake API (added 2026-10-12)
 
 A local fake of the mobile API, served by the dev server, so the sync runs
@@ -740,7 +754,7 @@ machine.
 - Completed (2026-10-13): activity observations readable through the agent
   API in a new read-only "Activities" group (branch `activity-api`).
 - Remaining: user-run real-data check and live sync (see Rollout); Phase 4 CSV
-  backfill; setting the activity → exercise-session link.
+  backfill; setting the activity → exercise-session link; configurable scheduled sync (requested 2026-10-30).
 - Validation (fake): `just check` adds no warnings; `just validate` 212 tests,
   0 failures; `just e2e-test-all` 25/25 with the fake on (sync of 7 days:
   64 food logs, 55 readings, 18 foods); series ticks `2026-10-12T19-12-51Z`
@@ -859,6 +873,7 @@ machine.
 
 ## Open Questions
 
+- [ ] Scheduled sync configuration: which controls, user or deployment scope, time-zone behavior, defaults, and when changes take effect?
 - [x] Unit convention — decided 2026-10-12: value + sibling `<field>-unit`
       everywhere, as entered, no conversion (AGENTS.md schema conventions).
 - [x] Credentials — decided 2026-10-12 (revised the same day): per-user,
