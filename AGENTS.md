@@ -1,13 +1,15 @@
 # AGENTS
 
-Follows `AGENT_BLUEPRINT.md` (version: 2026-10-11)
+Follows `AGENT_BLUEPRINT.md` (version: 2026-10-29.1)
 
 ## Session Start
 
 - Herdr tab naming `[BP-WF-HERDR]`: when `HERDR_ENV=1`, run `herdr pane current --current` before other task work.
   Read the returned pane's `tab_id`, then run `herdr tab rename "<resolved-tab-id>" "<label>"`.
   Use one relevant emoji and at most five task words for `<label>`.
-  On sandbox denial, retry once with elevated permissions (Codex: `sandbox_permissions: "require_escalated"`).
+  Run each Herdr command as its own shell call; never chain it with other commands or wrap it in a conditional.
+  On sandbox denial (`PermissionDenied` or `Operation not permitted`), retry once with elevated permissions (Codex: `sandbox_permissions: "require_escalated"`).
+  In Codex, after a denial, suggest the `herdr` prefix rules from `[BP-WF-HERDR]` to the user.
   On `pane_not_found` or `tab_not_found`, run `herdr pane list` without a workspace filter.
   Match a unique session identity or task title; cross-check agent kind and working directory.
   Retry once with that pane's returned `tab_id`; never guess from focus or directory alone.

@@ -1,5 +1,5 @@
 ---
-version: "2026-10-11"
+version: "2026-10-29.1"
 ---
 
 # Agent Blueprint
@@ -52,6 +52,23 @@ State precedence explicitly because unresolved instruction conflicts measurably 
 ## Safety [BP-SAFE]
 
 Confirm before running destructive commands, installing dependencies, taking actions outside the repo, or including sensitive content in repository history.
+
+### Credential Entry [BP-SAFE-SECRET]
+
+- `BP-SAFE-SECRET-01` When a command needs a credential, pass it as an environment variable.
+  Never write a literal secret in a command line, a script body, a tracked file, or chat.
+  Command lines persist in shell history and process listings.
+- `BP-SAFE-SECRET-02` Load the variable from an untracked `.env.local` file (see `[BP-PUBLIC-IGNORE]`) or from a secret manager.
+- `BP-SAFE-SECRET-03` For interactive runs, put a hidden prompt inside the script, or tell the user to run `read -rs VARNAME` in their own terminal.
+  An agent cannot answer an interactive prompt, so the secret never crosses its command line or transcript.
+
+```bash
+if [ -z "${SERVICE_PASSWORD:-}" ]; then
+  printf 'Password: '
+  read -rs SERVICE_PASSWORD
+  printf '\n'
+fi
+```
 
 ---
 
@@ -207,6 +224,13 @@ Numbered citations resolve in `references/sources.md`.
 
 Reproducible environments prevent "works on my machine" failures. Pin versions, commit lockfiles, and document setup.
 
+### Tool Selection [BP-ENV-TOOLS]
+
+- `BP-ENV-TOOLS-01` Prefer existing project runtimes and installed command-line tools for implementation, scripts, and temporary data processing.
+- `BP-ENV-TOOLS-02` Avoid introducing Python or Python packages when existing tools can complete the task with comparable clarity and reliability.
+- `BP-ENV-TOOLS-03` When Python is already part of the project stack or explicitly requested, use it as needed.
+- `BP-ENV-TOOLS-04` When Python is necessary outside those cases, explain the requirement before proceeding. Follow `[BP-SAFE]` for installation approval.
+
 ### Version Pinning [BP-ENV-PIN]
 
 If the project uses a language runtime, pin the version in a file committed to the repo. Use a format that version managers read automatically:
@@ -233,6 +257,28 @@ If the ecosystem has a lockfile, commit it. When installing dependencies, use th
 
 Document a single command (or short sequence) that bootstraps the environment from scratch. Store it in the `## Environment` section of `AGENTS.md` so agents can self-bootstrap.
 
+### Standard Script Names [BP-ENV-SCRIPTS]
+
+For projects with a script runner (`package.json` scripts, `Makefile`, `justfile`, `Taskfile`, cargo aliases), reserve these names:
+
+| Script | Meaning |
+|--------|---------|
+| `dev` | Run the app in development mode, with watch and reload. |
+| `build` | Produce production artifacts. |
+| `start` | Run the built app in production. |
+| `test` | Run the test suite. |
+| `lint` | Run linters. |
+| `typecheck` | Run the type checker, when it is distinct from `lint` and `build`. |
+
+- `BP-ENV-SCRIPTS-01` Use each reserved name only for its listed meaning.
+- `BP-ENV-SCRIPTS-02` Do not add a synonym (`serve`, `run-server`) for a reserved operation.
+  `start` is the canonical name for running in production.
+- `BP-ENV-SCRIPTS-03` When a project cannot use a reserved name, record the deviation and its reason in `AGENTS.md` (`## Environment`).
+- `BP-ENV-SCRIPTS-04` At alignment, list every script that conflicts with a reserved name.
+  Ask the user once how to resolve each conflict: rename, alias, or keep.
+  Apply the directed changes.
+  Record each kept conflict as a deviation under `BP-ENV-SCRIPTS-03`.
+
 ### Web Server Port [BP-ENV-PORT]
 
 For web app projects, the dev server must resolve its listening port with this precedence:
@@ -258,10 +304,21 @@ Always print the chosen port so the user (and agent) knows where to connect. Doc
   Run `herdr tab rename "<resolved-tab-id>" "<label>"` with that returned ID.
   Treat inherited `HERDR_TAB_ID`, `HERDR_PANE_ID`, and `HERDR_WORKSPACE_ID` as hints that can become stale.
   Complete one successful rename per session; discovery and recovery attempts do not count as completion.
+  Run each Herdr command as its own shell call.
+  Never chain it with other commands or wrap it in a conditional; a later command's success hides its failure, and a wrapped command does not match harness allow rules.
 - `BP-WF-HERDR-04` On a sandbox permission error, retry the same command once with elevated permissions.
+  `PermissionDenied` and `Operation not permitted` from a Herdr command are sandbox permission errors.
   In Codex, set `sandbox_permissions: "require_escalated"` and include a short approval question in `justification`.
   After elevation succeeds, use that execution context for the remaining Herdr commands.
   Approval does not prove that a command succeeded; inspect its exit status and JSON response.
+  In Codex, after a sandbox denial, suggest once per session that the user add these rules to `~/.codex/rules/default.rules`.
+  The rules remove the elevation step in later sessions.
+  Do not edit that file without user approval.
+
+  ```text
+  prefix_rule(pattern=["herdr", "pane", "current"], decision="allow")
+  prefix_rule(pattern=["herdr", "tab", "rename"], decision="allow")
+  ```
 - `BP-WF-HERDR-05` On `pane_not_found` or `tab_not_found`, run `herdr pane list` without an inherited workspace filter.
   Identify the calling pane through a unique session identity or the current session's unique task title.
   Cross-check its agent kind and working directory.
@@ -286,15 +343,23 @@ herdr tab rename "<resolved-tab-id>" "🧭 Audit Payment Flow"
 Optional. Use this workflow to hand off work to a new agent in Herdr.
 
 - `BP-WF-HANDOFF-01` Classify each handoff as `tangent`, `continue`, or `side`.
-  A `tangent` gets a new Git worktree in a new Herdr workspace; focus stays on the caller.
-  A `continue` requires a clean working tree and a new tab; focus moves, and the caller pane closes.
-  A `side` gets a new split pane; focus stays on the caller.
-- `BP-WF-HANDOFF-02` Before the handoff, show one proposal with mode, location, agent kind, model ID, and brief.
+  A `tangent` gets a Git worktree (new, or existing for its branch) in its own Herdr workspace.
+  A `continue` requires a clean working tree and a new tab; the caller stops work and stays open by default.
+  A `side` gets a new split pane.
+  Default to `tangent` when the new agent will edit files.
+  Use `side` only for work that does not edit the checkout, or when the user asks for the current checkout.
+- `BP-WF-HANDOFF-02` Before the handoff, show a one-sentence task summary, mode, location, agent kind, and model ID.
+  Use at most three short lines, plus one checkout line for `tangent` details.
+  Name the location in Herdr terms, and state whether it shares the caller's checkout.
+  A `tangent` is a new worktree workspace, shown under the repository in the Herdr sidebar.
   After user approval, complete the handoff without further questions.
 - `BP-WF-HANDOFF-03` Write a self-contained brief to `/tmp/herdr-handoff/`.
+  Default to 200 words or fewer; include extra context only when essential for safe execution.
+  Link existing plans and progress records instead of copying them.
   Submit the brief text inline as the new agent's first prompt.
+  Show the user the brief path; show its contents only when requested.
 - `BP-WF-HANDOFF-04` Confirm that the new agent reaches the `working` state.
-  In `continue` mode, close the caller pane only after that confirmation.
+  In `continue` mode, close the caller pane only after that confirmation and an explicit user request for closure.
 - `BP-WF-HANDOFF-05` Put `tangent` worktrees in the project's worktree root.
   The worktree root is a sibling folder of the main checkout, named `<main checkout folder>.worktrees`.
   Each worktree is `<worktree root>/<branch>`.
@@ -305,6 +370,13 @@ Optional. Use this workflow to hand off work to a new agent in Herdr.
 - `BP-WF-HANDOFF-07` When the caller is in a worktree, resolve the main checkout from the Git common directory.
   Put the new worktree in the same worktree root, as a sibling of the caller's worktree.
   Never nest a worktree root inside a worktree.
+- `BP-WF-HANDOFF-08` When the user's approval names a different location than the proposal, ask one question before you create anything.
+  Example: the user replies "make a new tab" to a `tangent` proposal.
+- `BP-WF-HANDOFF-09` Unless the user explicitly requests a focus change, leave focus untouched throughout setup, completion, and failure recovery.
+  Use `--no-focus` when creating or opening locations.
+  Target recorded caller IDs, even when the user switches elsewhere.
+  Never restore focus to the caller after the user switches away.
+  Handoff approval alone does not authorize a focus change or caller closure.
 
 To adopt this workflow:
 
@@ -320,13 +392,22 @@ Skill template:
 `````markdown
 ---
 name: herdr-handoff
-description: Hand off work to a new agent in Herdr. Modes are a tangent in a new worktree workspace, a context-clearing continuation in a new tab, or a side task in a split pane. Use when the user says handoff, hand off, or spin off, or asks for another Herdr agent to take a tangent, next step, plan, or side question.
+description: Hand off work to a new agent in Herdr. Modes are a tangent in a new worktree workspace (the default when the work edits files), a context-clearing continuation in a new tab, or a side task in a split pane. Use when the user says handoff, hand off, or spin off, or asks for another Herdr agent to take a tangent, next step, plan, or side question.
 ---
 
 # Herdr Handoff
 
 Hand off one unit of work to a new agent in Herdr.
 Agree on the plan in one short exchange, then run every step without more questions.
+
+## Focus
+
+- Unless the user explicitly requests a focus change, leave focus untouched throughout every handoff mode.
+- Use `--no-focus` when creating or opening locations.
+- Never restore focus to the caller after the user switches elsewhere.
+- Target the recorded caller IDs throughout setup, even when the user switches tabs or workspaces.
+- Handoff approval alone does not authorize a focus change or caller closure.
+- Unless the user explicitly requests caller closure, leave the caller pane open; closure can change focus.
 
 ## Preconditions
 
@@ -337,56 +418,73 @@ Agree on the plan in one short exchange, then run every step without more questi
 
 ## Modes
 
-| Mode | Use when | Location | Focus after handoff |
-|------|----------|----------|---------------------|
-| `tangent` | The work branches away from the current task | New Git worktree in a new Herdr workspace | Stays on the caller |
-| `continue` | The current task continues with a clear context | New tab in the caller's workspace | Moves to the new tab; the caller pane closes |
-| `side` | A small task or question supports the current work | New pane split from the caller pane | Stays on the caller |
+| Mode | Use when | Location | Checkout | Focus after handoff |
+|------|----------|----------|----------|---------------------|
+| `tangent` | The new agent edits files (default), or the work branches away from the current task | New worktree workspace, shown under the repository in the Herdr sidebar | New Git worktree | Untouched by default |
+| `continue` | The current task continues with a clear context | New tab in the caller's workspace | Same checkout; the caller stops work and stays open by default | Untouched by default |
+| `side` | A small task or question that does not edit files, or the user asks for the current checkout | New pane split from the caller pane | Same checkout | Untouched by default |
 
 Infer the mode from the user's words and the session.
+When the new agent will edit files, use `tangent` unless the user asks for the current checkout.
 Ask only if two modes fit equally well.
 
 ## Step 1: Propose
 
-Show one compact proposal:
+Show at most three short lines, plus one checkout line when `tangent` requires it.
+Summarize the task in one sentence; keep the agent brief out of the proposal.
 
 ```text
-Mode: <mode> -> <location detail>
-Agent: <kind>, <model ID>
-Name: <agent name>
-Brief: <one line per brief section>
+Task: <one-sentence goal>
+Where: <mode>; <location in Herdr terms>; <shared or separate checkout>
+Agent: <kind>, <model ID>; focus unchanged
 ```
 
+Example:
+
+```text
+Task: Investigate the parser failure.
+Where: side; new pane in this tab; shared checkout
+Agent: codex, gpt-5.6-sol; focus unchanged
+```
+
+- Write the location as Herdr shows it:
+  - `tangent`: new worktree workspace, shown under `<repository>` in the sidebar; new checkout on branch `<branch>`.
+  - `continue`: new tab in this workspace; same checkout.
+  - `side`: new pane in this tab; same checkout.
 - Use the current harness and the exact current model ID unless the user names others.
 - Make the agent name match `[a-z][a-z0-9_-]{0,31}`, for example `tangent-trailer-parser`.
 - For `tangent`, show the branch name, base ref, and worktree path.
   If the working tree has uncommitted changes, state that they will not move to the worktree.
+  Run `herdr worktree list`; if a worktree for the branch exists, propose to open it instead of creating one.
 - For `continue`, run `git status --porcelain`.
   If the output is not empty, show the changes and offer to commit them or stop.
   Commit only with user approval and the project's commit rules.
 - Discuss changes with the user.
+  If the approval names a different location than the proposal, ask one question before you create anything.
+  Example: the user replies "make a new tab" to a `tangent` proposal.
   When the user approves, run Steps 2 through 5 without further questions.
 
 ## Step 2: Write the Brief
 
 Write the brief to `/tmp/herdr-handoff/<YYYYMMDD-HHMMSS>-<slug>.md`.
 The new agent has none of this session's context; make the brief self-contained.
+Default to 200 words or fewer.
+Include only context needed to start safely; link existing details.
+When essential context cannot fit, exceed the limit only for that context.
 
 ```markdown
 # Handoff: <title>
 
-Mode: <mode>
-From: <caller agent kind and model ID>, pane <caller pane ID>
-
-## Goal
-## Scope
-## Decisions Made
-## Relevant Files
-## Validation
-## Done When
+- Goal: <outcome and scope>
+- Read: <work unit or plan path, progress record, and relevant files>
+- Constraints: <decisions and approval limits the agent needs>
+- Next: <first concrete action>
+- Verify: <checks and completion condition>
 ```
 
 - Point to a roadmap work unit or plan file instead of copying it.
+- Omit empty fields and session history.
+- Send the brief to the agent; show the user its path only, unless they request its contents.
 - Do not put secrets or credentials in the brief.
 
 ## Step 3: Create the Location
@@ -406,13 +504,21 @@ herdr worktree create --cwd "$main_root" --branch "<branch>" --base "<base ref>"
   --path "$worktree_root/<branch>" --label "<emoji> <task words>" --no-focus
 ```
 
+If the worktree exists, open it instead:
+
+```sh
+herdr worktree open --cwd "$main_root" --path "<existing worktree path>" --label "<emoji> <task words>" --no-focus
+```
+
+- If the `open` response has `.result.already_open` set to `true`, the worktree has a workspace that may hold another agent.
+  Stop and report the workspace ID from `.result.workspace.workspace_id`.
 - The worktree root is a sibling of the main checkout (GitKraken convention).
   Example: main checkout `~/projects/gleanmo`, worktree `~/projects/gleanmo.worktrees/dev-1`.
 - If `AGENTS.md` `## Environment` records a different worktree root, use the recorded root.
 - When the caller is in a worktree, the new worktree is a sibling of the caller's worktree.
   Never create a `.worktrees` folder inside a worktree.
 - Use a branch name without `/` so that the folder name equals the branch name.
-- Read the new pane ID from `.result.root_pane.pane_id`.
+- For `create` and `open`, read the new pane ID from `.result.root_pane.pane_id`.
 
 `continue`:
 
@@ -426,7 +532,7 @@ herdr tab create --workspace "<caller workspace ID>" --cwd "<caller cwd>" --labe
 
 ```sh
 herdr pane layout --pane "<caller pane ID>"
-herdr pane split --current --direction <right|down> --cwd "<caller cwd>" --no-focus
+herdr pane split --pane "<caller pane ID>" --direction <right|down> --cwd "<caller cwd>" --no-focus
 ```
 
 - Split a wide pane to the right and a narrow or tall pane down.
@@ -455,13 +561,19 @@ herdr agent prompt "<agent name>" "$(cat <brief path>)" --wait --until working -
 
 ## Step 5: Finish
 
-- `tangent` and `side`: report the agent name, location, and brief path.
-  Keep focus on the caller pane.
+- Report the agent state, name, location, and brief path in at most two sentences.
+- Change focus only when the user explicitly requested it.
 - `continue`: if the new agent is not `working`, report the state and keep the caller pane open.
-  Otherwise, report the agent name and brief path, then run these two commands last:
+  Otherwise, stop work in the caller after reporting the handoff.
+- If the user explicitly requested the new tab's focus, run:
 
 ```sh
 herdr tab focus "<new tab ID>"
+```
+
+- For `continue`, if the agent is `working` and the user explicitly requested caller closure, run this command last:
+
+```sh
 herdr pane close "<caller pane ID>"
 ```
 
@@ -471,7 +583,8 @@ Run no command after it.
 ## Failure Rules
 
 - If a command fails, stop and report the command, the error, and the IDs created so far.
-- Close only panes, tabs, and workspaces that this handoff created, plus the caller pane in `continue` mode.
+- Without explicit user instructions, leave focus untouched during failure recovery.
+- Close only locations this handoff created, plus the caller pane when closure is explicitly requested in `continue` mode.
 - Never derive IDs from examples, list order, or focus; parse them from JSON responses.
 `````
 
@@ -775,7 +888,9 @@ Follows `AGENT_BLUEPRINT.md` (version: [BLUEPRINT_VERSION])
 - Herdr tab naming `[BP-WF-HERDR]`: when `HERDR_ENV=1`, run `herdr pane current --current` before other task work.
   Read the returned pane's `tab_id`, then run `herdr tab rename "<resolved-tab-id>" "<label>"`.
   Use one relevant emoji and at most five task words for `<label>`.
-  On sandbox denial, retry once with elevated permissions (Codex: `sandbox_permissions: "require_escalated"`).
+  Run each Herdr command as its own shell call; never chain it with other commands or wrap it in a conditional.
+  On sandbox denial (`PermissionDenied` or `Operation not permitted`), retry once with elevated permissions (Codex: `sandbox_permissions: "require_escalated"`).
+  In Codex, after a denial, suggest the `herdr` prefix rules from `[BP-WF-HERDR]` to the user.
   On `pane_not_found` or `tab_not_found`, run `herdr pane list` without a workspace filter.
   Match a unique session identity or task title; cross-check agent kind and working directory.
   Retry once with that pane's returned `tab_id`; never guess from focus or directory alone.
@@ -805,6 +920,7 @@ Follows `AGENT_BLUEPRINT.md` (version: [BLUEPRINT_VERSION])
 - Version file: [e.g. `.python-version`, `.nvmrc`, `rust-toolchain.toml`]
 - Lockfile: [e.g. `uv.lock`, `package-lock.json`, `Cargo.lock`]
 - Setup: `[single bootstrap command, e.g. "uv sync", "npm ci", "cargo build"]`
+- Script-name deviations: [none, or reserved names not used and why — see `[BP-ENV-SCRIPTS]`; omit when the project has no script runner]
 - Worktree root (only with `[BP-WF-HANDOFF]`): `../[main checkout folder].worktrees/` (sibling of the main checkout; e.g. `~/projects/[name].worktrees/`)
 
 ## Commit Trailer Template
