@@ -71,7 +71,6 @@
    [tech.jgood.gleanmo.crud.forms.inputs :as inputs]
    [tech.jgood.gleanmo.db.mutations :as mutations]
    [tech.jgood.gleanmo.db.queries :as queries]
-   [tech.jgood.gleanmo.schema.exercise-schema :as exercise-schema]
    [tech.jgood.gleanmo.schema.meta :as sm]
    [tech.jgood.gleanmo.ui :as ui]
    [tick.core :as t]))
@@ -97,11 +96,19 @@
             (queries/lines-for-sets db (:uid session) set-ids)))
 
 (defn- exercises-for-user
-  [ctx]
-  (->> (queries/all-for-user-query {:entity-type-str "exercise"
-                                    :schema exercise-schema/exercise}
-                                   ctx)
-       (sort-by #(some-> (:exercise/label %) str/lower-case))))
+  "The user's exercises (id and label only), sorted by label."
+  [{:keys [biff/db session]}]
+  (queries/exercise-labels-for-user db (:uid session)))
+
+(defn- picker-options
+  "The exercise list in the shape the shared picker takes, so it renders
+   from the list the screen already read instead of reading its own.
+   Labels fall back the way `relation-labels/entity->label` does."
+  [exercises]
+  (mapv (fn [{:keys [xt/id exercise/label]}]
+          {:id    id
+           :label (if (str/blank? label) (subs (str id) 0 8) label)})
+        exercises))
 
 (def ^:private memory-line-sample
   "How many recent lines the prefill memory reads. Enough to cover every
@@ -407,7 +414,7 @@
    bodyweight, so the extra row costs a lifter nothing. Duration follows the
    same rule: seconds held on this one exercise, zero for none."
   [{:keys [field-name exercise-id reps weight unit distance distance-unit
-           duration]} ctx]
+           duration exercises]} ctx]
   [:<>
    [:div {:class "text-[10px] font-semibold tracking-widest text-gray-500 mb-2"} "EXERCISE"]
    ;; Shared inline-create picker rather than a hand-rolled select, so
@@ -418,7 +425,8 @@
      {:field-name         field-name
       :related-entity-str "exercise"
       :required?          true
-      :value              exercise-id}
+      :value              exercise-id
+      :options            (picker-options exercises)}
      ctx)]
    [:div.flex.items-center.justify-between.gap-3.py-2
     [:span {:class "text-[10px] font-semibold tracking-widest text-gray-500"} "REPS"]
@@ -467,7 +475,8 @@
                    :unit          (or (:unit m) "lbs")
                    :distance      (or (:distance m) default-distance)
                    :distance-unit (or (:distance-unit m) default-distance-unit)
-                   :duration      (or (:duration m) default-duration)}
+                   :duration      (or (:duration m) default-duration)
+                   :exercises     exercises}
                   ctx)
      [:div.flex.flex-col.gap-2.mt-4
       [:button (cond-> {:id "wk-log-primary" :data-line-primary true :type "submit"
@@ -485,7 +494,7 @@
    touches the set's interval, so describing a set later costs its timing
    nothing."
   [{:keys [action submit-label exercise-id reps weight unit distance
-           distance-unit duration memory delete-action]} ctx]
+           distance-unit duration memory delete-action exercises]} ctx]
   [:div {:class "mt-2.5 rounded-lg border border-dark bg-dark p-3 min-w-0"}
    (biff/form
     (cond-> {:data-line-form true :action action :method "post"}
@@ -500,7 +509,8 @@
                   :unit          unit
                   :distance      distance
                   :distance-unit distance-unit
-                  :duration      duration}
+                  :duration      duration
+                  :exercises     exercises}
                  ctx)
     [:div.flex.items-center.gap-2.mt-3
      [:button {:type "submit"
@@ -514,6 +524,21 @@
                 [:button {:type "submit"
                           :class "text-[11px] text-red-400 bg-transparent border-none p-0"}
                  "Delete line"]))])
+
+(def ^:private log-region-id "wk-log-region")
+
+(defn- log-form-skeleton
+  "The log form in outline: picker, the four stepper rows, primary button."
+  []
+  [:div (deferred/skeleton-attrs log-region-id)
+   [:div.h-3.w-16.rounded.bg-dark-border.animate-pulse.opacity-60.mb-2]
+   [:div.h-11.w-full.rounded-lg.bg-dark-border.animate-pulse.mb-5]
+   (for [i (range 4)
+         :let [delay (deferred/pulse-delay i)]]
+     [:div.flex.items-center.justify-between.gap-3.py-2 {:key i}
+      [:div.h-3.w-12.rounded.bg-dark-border.animate-pulse.opacity-60 {:style delay}]
+      [:div.h-11.w-40.rounded-lg.bg-dark-border.animate-pulse {:style delay}]])
+   [:div.h-14.w-full.rounded-xl.bg-dark-border.animate-pulse.mt-4]])
 
 (defn- form-card
   "Card wrapping the log form. One component in three modes, because logging
@@ -529,7 +554,12 @@
 
    The :stopped mode is what makes 'stop the timer first' a real option
    rather than a dead end: the form does not move or change shape when the
-   timer goes away."
+   timer goes away.
+
+   With `exercises` nil the card's body is a skeleton that the full page
+   fills (see `active-session-view`). The card itself, its heading and the
+   backfill Cancel stay in the shell, because the backfill toggle wires up
+   to them once at load."
   [{:keys [mode session-id set-id]} exercises memory ctx]
   (let [backfill? (= mode :backfill)]
     [:div {:id "wk-form-card"
@@ -542,16 +572,23 @@
         [:button {:id "wk-backfill-cancel" :type "button"
                   :class "text-xs text-gray-500 bg-transparent border-none"}
          "Cancel"])]
-     (if (seq exercises)
-       (log-form {:action    (if (= mode :stopped)
-                               (str "/app/exercise/set/" set-id "/line")
-                               (str "/app/exercise/session/" session-id "/line"))
-                  :superset? (= mode :recording)
-                  :stop-set? (not= mode :stopped)}
-                 exercises memory ctx)
+     (cond
+       (nil? exercises)
+       (log-form-skeleton)
+
+       (seq exercises)
+       [:div {:id log-region-id}
+        (log-form {:action    (if (= mode :stopped)
+                                (str "/app/exercise/set/" set-id "/line")
+                                (str "/app/exercise/session/" session-id "/line"))
+                   :superset? (= mode :recording)
+                   :stop-set? (not= mode :stopped)}
+                  exercises memory ctx)]
+
        ;; Guarded because log-form's primary button names the selected exercise
        ;; ("Log pullup × 12") and would render empty with none to select.
-       [:div.space-y-2
+       :else
+       [:div.space-y-2 {:id log-region-id}
         [:p.text-sm.text-gray-400 "No exercises yet."]
         (inputs/inline-create-trigger "exercise")])]))
 
@@ -739,9 +776,14 @@
 
 (defn- active-session-view
   "The live session. `full?` computes the exercise memory from recent
-   history. The shell instead prefills from this session's lines and leaves
-   the memory to `?full=1` — unless the session has no lines yet, when the
-   form's default exercise depends on it and the shell reads it itself."
+   history. The shell never does:
+
+   - With lines logged, it prefills from this session's lines and leaves the
+     memory to `?full=1`.
+   - With none yet — straight after Start session, and through a first set —
+     the form's default exercise depends on the full memory, so the whole log
+     form waits for `?full=1` behind a skeleton. The page itself, and the
+     Start set button that is the only thing to press there, do not."
   [ctx session full?]
   (let [session-id (:xt/id session)
         sets       (session-sets ctx session-id)
@@ -764,10 +806,16 @@
         resumable  (when (and (nil? running) (nil? stopped)) (:xt/id newest))
         done-sets  (cond->> (filter :exercise-set/end sets)
                      stopped (remove #(= (:xt/id %) (:xt/id stopped))))
-        exercises  (exercises-for-user ctx)
+        logged?    (boolean (seq (mapcat val lines)))
+        form-later? (and (not full?) (not logged?))
+        defer?     (and (not full?) logged?)
+        ;; No lines means nothing on the page is labelled with an exercise,
+        ;; so a deferred form needs neither the list nor the memory yet.
+        exercises  (when-not form-later? (exercises-for-user ctx))
         ex-by-id   (into {} (map (juxt :xt/id identity)) exercises)
-        defer?     (and (not full?) (seq (mapcat val lines)))
-        memory     (if defer? (session-memory lines) (exercise-memory ctx))
+        memory     (cond form-later? nil
+                         defer?      (session-memory lines)
+                         :else       (exercise-memory ctx))
         n-sets     (count sets)]
     [:div.space-y-5
      (error-banner ctx)
@@ -838,9 +886,10 @@
       [:a.link.text-xs {:href (str "/app/crud/form/exercise-session/edit/" session-id
                                    "?redirect=" (redirect-param))}
        "edit session"]]
-     (memory-region (when-not defer? memory))
-     (when defer?
-       (deferred/loader ctx {:region-ids ["wk-memory"]}))
+     (memory-region (when full? memory))
+     (when-not full?
+       (deferred/loader ctx {:region-ids (cond-> ["wk-memory"]
+                                           form-later? (conj log-region-id))}))
      [:script (biff/unsafe (str tick-script "\n" form-script))]]))
 
 (defn- recent-session-card
@@ -1278,8 +1327,9 @@
   [ctx]
   (if-let [ex-set (owned-entity ctx :exercise-set)]
     (let [{:keys [by-exercise last]} (exercise-memory ctx)
-          sel-id (or last (some-> (exercises-for-user ctx) first :xt/id))
-          m      (get by-exercise sel-id)]
+          exercises (exercises-for-user ctx)
+          sel-id    (or last (some-> exercises first :xt/id))
+          m         (get by-exercise sel-id)]
       (fragment ctx
                 (line-entry-form
                  {:action        (str "/app/exercise/set/" (:xt/id ex-set) "/line")
@@ -1291,7 +1341,8 @@
                   :distance      (or (:distance m) default-distance)
                   :distance-unit (or (:distance-unit m) default-distance-unit)
                   :duration      (or (:duration m) default-duration)
-                  :memory        by-exercise}
+                  :memory        by-exercise
+                  :exercises     exercises}
                  ctx)))
     (fragment ctx [:p.text-xs.text-gray-500 "Set not found."])))
 
@@ -1328,7 +1379,8 @@
                                    default-distance-unit)
                 :duration      (or (:exercise-line/duration-seconds line)
                                    default-duration)
-                :delete-action (str "/app/exercise/line/" (:xt/id line) "/delete")}
+                :delete-action (str "/app/exercise/line/" (:xt/id line) "/delete")
+                :exercises     (exercises-for-user ctx)}
                ctx))
     (fragment ctx [:p.text-xs.text-gray-500 "Line not found."])))
 

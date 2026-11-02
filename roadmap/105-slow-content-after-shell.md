@@ -1,9 +1,9 @@
 ---
 title: "Slow Content After the Shell"
-status: ready
+status: active
 description: "The shells from 098 paint fast, but the regions you act on still take 1–5s in prod; attribute each deferred region's cost, rank the regions, and fix the queries behind them"
 created: 2026-10-25
-updated: 2026-10-25
+updated: 2026-11-02
 tags: [performance, xtdb, queries]
 priority: high
 ---
@@ -139,10 +139,191 @@ step 0):
   [074-query-shape-audit.md](./074-query-shape-audit.md),
   [076-performance-regression-tracking.md](./076-performance-regression-tracking.md)
 
+## Workout screen (2026-11-02)
+
+Done ahead of step 0, because a prod snapshot of the screen itself made
+attribution unnecessary for it. Priority 1 and the carried-over
+`recent-lines-for-user` item, plus the exercise list, which neither list had.
+
+> "Why does it take so long to load the workout interface after I press start
+> session?" — 2026-11-02
+
+### Prod baseline (SHA f50d0fc6, 2026-11-02T14:57Z)
+
+One idle load, Start session, one active load. Raw dashboard below, under
+"Raw snapshot (2026-11-02)".
+
+| Request | Wall | Where it went |
+|---|---|---|
+| `POST /session/start` | 285ms | `create-entity!` 267ms. Not the problem |
+| Active shell, fresh session | ~2.7s (8.43s total − 5.67s − 47ms) | `recent-lines-for-user` 1.17s (`windowed-scan` 1.12s); exercise list `all-for-user-query` 687–797ms; `active-timers-for-user` up to 593ms (min 11ms, cold) |
+| Idle `?full=1` (recent sessions) | 5.67s | `sets-for-sessions` 2.19s, `lines-for-sets` 2.13s, `recent-sessions-for-user` 692ms |
+| `sets-for-session` (one session, scalar id) | 1.6ms | Already fine |
+
+Findings:
+
+- A session with no lines held the whole page for the exercise memory,
+  because the form's default exercise comes from it (098 accepted ~0.7s).
+  That is the state straight after Start session, and through the first set.
+- The memory scanned `::sm/created-at`, which every type carries: a 120-day
+  window is everything the user created in 120 days, not their lines.
+- The log form read the exercise list twice: once for the screen, once
+  inside the shared picker (`relation-options`). Each read fetched every
+  exercise document; the scan itself is cheap (12ms locally), the document
+  fetch is not.
+- 105's hypothesis for the set/line reads holds: with `[?e :user/id user-id]`
+  in the query the `[?sid ...]` collection never drove the join. The scalar
+  `sets-for-session` was fast because a scalar is a literal.
+
+### Change
+
+All query work is in `db/queries.clj`, scoped to functions only the workout
+screen calls (`app/workout.clj` is their only caller). No shared query changed.
+
+- **Shell.** A session with no lines renders the log form as a skeleton
+  (`#wk-log-region`) and reads neither the exercise list nor the memory; the
+  existing loader fills it with `#wk-memory` from `?full=1`. With lines, the
+  shell keeps the form and defers only the memory, as before.
+- **`recent-lines-for-user`** follows set recency: windowed scan of
+  `exercise-set/beginning` (type-specific, range-driven), then lines read
+  parent-driven by set id in chunks until the sample is full. Ordered newest
+  set first, newest line first within a set — a set described afterwards
+  counts as when it happened.
+- **`exercise-labels-for-user`** (new): ids and labels from the attribute
+  index, no document fetch. The shared picker takes them through a new
+  optional `:options` on `inputs/inline-create-select`; every other picker
+  still reads its own.
+- **`sets-for-sessions`, `lines-for-sets`**: parent-driven (only the parent
+  clause in the query), owner and deletion checked on the pulled documents.
+- **`recent-sessions-for-user`**: attribute-driven on
+  `exercise-session/beginning` with `:user/id` as an output variable.
+
+Join orders checked with `xtdb.query=debug`: the set window seeks
+`:ave ?sort ?e`; child reads `:ave ?parent ?e`; the exercise and session
+lists enumerate ?e from their own attribute (~800 and ~600 estimated rows,
+against ~65k docs carrying `:user/id`).
+
+### Local benchmark
+
+`dev/benchmarks/workout.clj`, in-memory node, 65,601 synthetic docs
+(400 exercises, 500 sessions × 8 sets × 3 lines, 40k unrelated docs inside
+the window, plus a second user). Median of 7; no network or Postgres, so the
+document-fetch share of prod cost does not show. Memory fingerprint identical
+before and after.
+
+| Case | Before | After |
+|---|---|---|
+| `exercise-memory` | 540ms | 20ms |
+| `exercise-list` | 12ms | 4.4ms |
+| `recent-sessions` | 110ms | 7.2ms |
+| Active shell, fresh session | 653ms | 0.8ms |
+| Active full, fresh session | 571ms | 21ms |
+| `new-line-fragment` | 554ms | 16ms |
+
+### Prod comparison (pending deploy)
+
+After the deploy, persist and reset the dashboard, then repeat the baseline
+sequence: open the workout page, wait for recent sessions, Start session,
+Start set, log a line, End session. Record the snapshot here against the
+table above. Expected: the active shell well under 100ms of query time, the
+deferred form in the low hundreds of ms, recent sessions under 0.5s.
+
 ## Progress
 
 - Completed: baseline recorded (2026-10-25)
-- Next action: step 0
+- Completed: workout screen — fresh-session shell defers the log form;
+  memory, exercise list, sets/lines and recent sessions rewritten (2026-11-02,
+  local benchmark above; prod comparison pending)
+- Next action: prod snapshot for the workout screen after deploy; then step 0
+
+## Raw snapshot (2026-11-02)
+
+<details>
+<summary>Performance dashboard, live metrics at 2026-11-02T14:57:12Z (instance e440525d…, SHA f50d0fc6) — workout screen before the 2026-11-02 change</summary>
+
+```
+Performance Dashboard (This Instance)
+INSTANCE
+e440525d-3456-4120-ab9c-37eba9ecbd6d
+GIT SHA
+f50d0fc628a08f07340384dd5c4ac68211ebc1e2
+TOTAL SNAPSHOTS
+1
+LATEST SNAPSHOT
+2026-11-02T14:56:47.570429530Z
+Persist & Reset Metrics
+Live Metrics (since last persist)
+Snapshot taken at 2026-11-02T14:57:12.865045061Z.
+
+get-app-exercise-session
+
+Span                                                       Calls       Mean      Total        Min        Max
+defn_active-timers-for-user                                    3   211.83ms   635.49ms    11.20ms   593.03ms
+defn_recent-lines-for-user                                     1      1.17s      1.17s      1.17s      1.17s
+defn_sets-for-sessions                                         1      2.19s      2.19s      2.19s      2.19s
+defn_all-entities-for-user                                     2   740.77ms      1.48s   684.63ms   796.92ms
+defn_fetch-entities-by-ids                                    10   144.29ms      1.44s      219ns   712.08ms
+defn_sets-for-session                                          1     1.61ms     1.61ms     1.61ms     1.61ms
+defn_distinct-field-values                                     2     3.82ms     7.63ms     3.16ms     4.47ms
+defn_resolve-user-settings_1                                   6    31.23µs   187.36µs     2.77µs   107.79µs
+exercise                                                       2    58.93ms   117.86ms    33.49ms    84.37ms
+defn_recent-sessions-for-user                                  1   691.87ms   691.87ms   691.87ms   691.87ms
+defn_lines-for-sets                                            2      1.07s      2.13s     1.22µs      2.13s
+defn_resolve-user-settings_2                                   8  768.375ns     6.15µs      374ns     1.60µs
+defn_pinned-goals-for-user                                     3     1.16ms     3.47ms   898.75µs     1.55ms
+defn_get-user-authz                                            3     4.27ms    12.81ms   635.94µs     8.37ms
+defn_windowed-scan                                             1      1.12s      1.12s      1.12s      1.12s
+defn_all-for-user-query                                        2   742.00ms      1.48s   686.79ms   797.21ms
+defn_get-user-settings                                         3     1.08ms     3.23ms   783.26µs     1.23ms
+defn_resolve-user-settings                                    14    18.61µs   260.48µs      988ns   108.27µs
+defn_get-entity-by-id                                         12     1.75ms    20.99ms   410.50µs     8.33ms
+handler                                                        3      2.81s      8.43s    47.18ms      5.67s
+Clock total: 8.43s
+get-app-monitoring-performance
+
+Span                                                       Calls       Mean      Total        Min        Max
+defn_entity-history-desc                                       2     2.07ms     4.13ms     1.74ms     2.40ms
+defn_fetch-entities-by-ids                                     1     9.90µs     9.90µs     9.90µs     9.90µs
+defn_resolve-user-settings_1                                   1    81.43µs    81.43µs    81.43µs    81.43µs
+defn_resolve-user-settings_2                                   1    549.0ns    549.0ns      549ns      549ns
+defn_pinned-goals-for-user                                     1     1.40ms     1.40ms     1.40ms     1.40ms
+defn_get-user-authz                                            2     4.46ms     8.91ms   734.54µs     8.18ms
+defn_get-user-settings                                         1    10.70ms    10.70ms    10.70ms    10.70ms
+defn_resolve-user-settings                                     2    67.27µs   134.55µs    52.75µs    81.79µs
+defn_get-entity-by-id                                          3     6.49ms    19.48ms   652.36µs    10.68ms
+handler                                                        1   908.88ms   908.88ms   908.88ms   908.88ms
+Clock total: 908.94ms
+get-sw-js
+
+Span                                                       Calls       Mean      Total        Min        Max
+handler                                                        4    20.14ms    80.56ms     1.86ms    61.07ms
+Clock total: 81.36ms
+other
+
+Span                                                       Calls       Mean      Total        Min        Max
+handler                                                        1      7.73s      7.73s      7.73s      7.73s
+defn_put-performance-report!                                   1      5.78s      5.78s      5.78s      5.78s
+defn_get-user-authz                                            1   795.53µs   795.53µs   795.53µs   795.53µs
+defn_get-entity-by-id                                          2     4.33ms     8.66ms   773.29µs     7.88ms
+defn_get-user-settings                                         1     7.92ms     7.92ms     7.92ms     7.92ms
+Clock total: 7.73s
+post-app-exercise-session-start
+
+Span                                                       Calls       Mean      Total        Min        Max
+defn_active-timers-for-user                                    1     5.63ms     5.63ms     5.63ms     5.63ms
+defn_fetch-entities-by-ids                                     1    501.0ns    501.0ns      501ns      501ns
+defn_resolve-user-settings_1                                   1     3.19µs     3.19µs     3.19µs     3.19µs
+defn_create-entity!                                            1   266.71ms   266.71ms   266.71ms   266.71ms
+defn_entity-doc                                                1   222.38µs   222.38µs   222.38µs   222.38µs
+defn_resolve-user-settings_2                                   1    478.0ns    478.0ns      478ns      478ns
+defn_get-user-settings                                         1     1.42ms     1.42ms     1.42ms     1.42ms
+defn_resolve-user-settings                                     2     2.32µs     4.63µs      977ns     3.66µs
+defn_get-entity-by-id                                          1     1.41ms     1.41ms     1.41ms     1.41ms
+handler                                                        1   285.14ms   285.14ms   285.14ms   285.14ms
+Clock total: 285.16ms
+```
+
+</details>
 
 ## Raw snapshot (2026-10-25)
 

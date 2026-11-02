@@ -1,6 +1,7 @@
 (ns tech.jgood.gleanmo.test.app.workout-test
   (:require
    [clojure.test :refer [deftest is testing]]
+   [rum.core :as rum]
    [tech.jgood.gleanmo.app.workout :as workout]
    [tech.jgood.gleanmo.db.mutations :as mutations]
    [tech.jgood.gleanmo.db.queries :as queries]
@@ -203,3 +204,46 @@
       (is (nil? (run {:target ended
                       :sets [ended (dissoc older :exercise-set/end)]
                       :session {:xt/id session-id}}))))))
+
+(deftest fresh-session-shell-defers-the-log-form-test
+  (let [reads   (atom [])
+        user-id (random-uuid)
+        session {:xt/id (random-uuid)
+                 :exercise-session/beginning (t/instant "2026-11-02T12:00:00Z")}
+        ex-id   (random-uuid)
+        render  (fn [sets lines full?]
+                  (reset! reads [])
+                  (with-redefs [queries/sets-for-session (constantly sets)
+                                queries/lines-for-sets (constantly lines)
+                                queries/exercise-labels-for-user
+                                (fn [& _] (swap! reads conj :exercises)
+                                  [{:xt/id ex-id :exercise/label "Squat"}])
+                                queries/recent-lines-for-user
+                                (fn [& _] (swap! reads conj :memory) [])]
+                    (rum/render-static-markup
+                     (#'workout/active-session-view
+                      {:session {:uid user-id} :biff/db {} :params {}}
+                      session full?))))]
+    (testing "a session with no lines reads neither the exercises nor the memory"
+      (let [html (render [] [] false)]
+        (is (empty? @reads))
+        (is (re-find #"id=\"wk-log-region\"[^>]*aria-busy" html))
+        (is (re-find #"hx-select-oob=\"#wk-memory,#wk-log-region\"" html))))
+    (testing "the full page fills the form, defaulting from the memory"
+      (let [html (render [] [] true)]
+        (is (= #{:exercises :memory} (set @reads)))
+        (is (re-find #"Log Squat" html))
+        (is (not (re-find #"hx-select-oob" html)))))
+    (testing "with lines, the shell keeps the form and defers only the memory"
+      (let [set-id (random-uuid)
+            html   (render [{:xt/id set-id
+                             :exercise-set/beginning (t/instant "2026-11-02T12:01:00Z")
+                             :exercise-set/end (t/instant "2026-11-02T12:02:00Z")}]
+                           [{:xt/id (random-uuid) :exercise-line/set-id set-id
+                             :exercise-line/exercise-id ex-id :exercise-line/reps 5
+                             :tech.jgood.gleanmo.schema.meta/created-at
+                             (t/instant "2026-11-02T12:02:00Z")}]
+                           false)]
+        (is (= [:exercises] @reads))
+        (is (re-find #"Log Squat" html))
+        (is (re-find #"hx-select-oob=\"#wk-memory\"" html))))))

@@ -425,7 +425,7 @@
                 related-entity-str
                 value]}
         field
-        options (relation-options related-entity-str ctx)
+        options (or (:options field) (relation-options related-entity-str ctx))
         option-elems (into []
                            (concat
                             (when-not input-required
@@ -467,15 +467,21 @@
 
    `field-name` is the plain `name` the surrounding form expects. Because it
    carries no namespace, the POST resolves no CRUD parent field and the
-   handler falls back to re-rendering this same select."
-  [{:keys [field-name related-entity-str required? value]} ctx]
+   handler falls back to re-rendering this same select.
+
+   `options` (`[{:id _ :label _}]`) is for a screen that already holds the
+   list, so the select doesn't read it a second time. Without it the select
+   reads the user's entities itself, like every generated relationship field.
+   The inline-create re-render always reads, so a new entity shows up."
+  [{:keys [field-name related-entity-str required? value options]} ctx]
   [:div {:id (field-dom-id "rel-field" field-name)}
    (single-relationship-body
-    {:input-name         field-name
-     :input-required     (boolean required?)
-     :related-entity-str related-entity-str
-     :value              value
-     :opts               {:crud/inline-create true}}
+    (cond-> {:input-name         field-name
+             :input-required     (boolean required?)
+             :related-entity-str related-entity-str
+             :value              value
+             :opts               {:crud/inline-create true}}
+      options (assoc :options options))
     ctx)])
 
 (defmethod render :single-relationship

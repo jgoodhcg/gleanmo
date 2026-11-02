@@ -1244,88 +1244,138 @@
        (sort-by :exercise-set/beginning)
        vec))
 
-(defnp sets-for-sessions
-  "Exercise sets belonging to the given sessions, oldest first.
-   Equality-bound to a small caller-supplied session collection so recent
-   session summaries do not scan the user's full exercise history."
-  [db user-id session-ids]
-  (if (seq session-ids)
+;; ---------------------------------------------------------------------------
+;; Workout screen reads (app/workout.clj is the only caller)
+;;
+;; Two shapes recur below, both measured in roadmap/105-slow-content-after-shell.md
+;; against the user-bound shape they replaced:
+;;
+;; - **Parent-driven.** A child read names only the parent attribute, with the
+;;   parent ids as an input collection. With `[?e :user/id user-id]` beside it,
+;;   XTDB drove the join from the user's whole history and checked the parent
+;;   per row (2.19s for the sets of five sessions in prod). Ownership is still
+;;   enforced — on the pulled documents, where it costs one comparison each.
+;; - **Attribute-driven.** A list read seeks a type-specific attribute (which
+;;   implies the type) and binds `:user/id` as an *output* variable, filtered
+;;   in Clojure — the same trick as `build-windowed-scan-query`, for the same
+;;   reason: a bound user clause becomes the join driver.
+;; ---------------------------------------------------------------------------
+
+(defn- owned-live
+  "Keep `docs` that belong to `user-id` and are not soft-deleted."
+  [user-id docs]
+  (filterv #(and (= user-id (:user/id %)) (nil? (::sm/deleted-at %))) docs))
+
+(defn- children-of
+  "Pulled documents whose `parent-attr` is one of `parent-ids`, owned by
+   `user-id`. Parent-driven: the only clause is the parent attribute, so the
+   scan is proportional to the children of these parents."
+  [db user-id parent-attr parent-ids]
+  (if (seq parent-ids)
     (->> (q db
-            '{:find  [(pull ?e [*])]
-              :where [[?e :user/id user-id]
-                      [?e ::sm/type :exercise-set]
-                      [?e :exercise-set/session-id ?sid]]
-              :in    [user-id [?sid ...]]}
-            user-id (vec session-ids))
+            {:find  '[(pull ?e [*])]
+             :where [['?e parent-attr '?parent]]
+             :in    '[[?parent ...]]}
+            (vec parent-ids))
          (map first)
-         (remove ::sm/deleted-at)
-         (sort-by :exercise-set/beginning)
-         vec)
+         (owned-live user-id))
     []))
 
+(defnp sets-for-sessions
+  "Exercise sets belonging to the given sessions, oldest first. Parent-driven
+   (see the section note), so cost tracks those sessions' sets rather than the
+   user's exercise history."
+  [db user-id session-ids]
+  (->> (children-of db user-id :exercise-set/session-id session-ids)
+       (sort-by :exercise-set/beginning)
+       vec))
+
 (defnp lines-for-sets
-  "Exercise lines belonging to the given sets, in creation order."
+  "Exercise lines belonging to the given sets, in creation order.
+   Parent-driven, like `sets-for-sessions`."
   [db user-id set-ids]
-  (if (seq set-ids)
-    (->> (q db
-            '{:find  [(pull ?e [*])]
-              :where [[?e :user/id user-id]
-                      [?e ::sm/type :exercise-line]
-                      [?e :exercise-line/set-id ?sid]]
-              :in    [user-id [?sid ...]]}
-            user-id (vec set-ids))
-         (map first)
-         (remove ::sm/deleted-at)
-         (sort-by ::sm/created-at)
-         vec)
-    []))
+  (->> (children-of db user-id :exercise-line/set-id set-ids)
+       (sort-by ::sm/created-at)
+       vec))
+
+(defn- user-tuples
+  "`[id value]` for every entity carrying `attr` that belongs to `user-id`.
+   Attribute-driven (see the section note): `attr` must be type-specific."
+  [db user-id attr]
+  (into []
+        (keep (fn [[e v u]] (when (= u user-id) [e v])))
+        (q db {:find  '[?e ?v ?u]
+               :where [['?e attr '?v]
+                       '[?e :user/id ?u]]})))
+
+(defnp exercise-labels-for-user
+  "The user's exercises as `{:xt/id _ :exercise/label _}`, sorted by label —
+   everything the workout screen's picker and line rows show.
+
+   Index-only: ids and labels come straight from the attribute index, so no
+   document is fetched. That matters more than the scan here: the exercise
+   list runs to hundreds after the Airtable import, and fetching their
+   documents is what made the generic path cost ~0.75s per call in prod.
+   Exercise carries no sensitive or archived flag, so soft-deletion is the
+   only filter, and it is sparse enough to read as its own small set."
+  [db user-id]
+  (let [deleted (into #{}
+                      (map first)
+                      (q db '{:find  [?e]
+                              :where [[?e :exercise/label]
+                                      [?e ::sm/deleted-at]]}))]
+    (->> (user-tuples db user-id :exercise/label)
+         (remove (comp deleted first))
+         (map (fn [[e label]] {:xt/id e :exercise/label label}))
+         (sort-by #(some-> (:exercise/label %) str/lower-case))
+         vec)))
+
+(def ^:private recent-lines-set-chunk
+  "Sets read per step while collecting recent lines. A set holds a few lines,
+   so one chunk usually covers the whole sample."
+  50)
 
 (defnp recent-lines-for-user
   "The user's most recent exercise lines, newest first, bounded by limit.
-   Scan-then-pull: an index-only [id created-at] scan is sorted and truncated
-   before any documents are pulled, so cost stays flat as history grows.
 
-   `since` additionally bounds the scan, which matters more here than anywhere
-   else: exercise-line is the densest type in the database — a row per exercise
-   per set — and the unbounded scan walks all of it to keep the newest handful.
-   A caller that passes `since` has to read an empty result as 'nothing in the
-   window', not 'nothing at all'."
+   Recency is the set's: lines come newest set first, newest line first
+   within a set. Exercise-line has no time of its own beyond `created-at`, a
+   shared attribute every type carries — a window on it scans everything the
+   user created in that window (1.12s in prod), not their exercise lines.
+   `exercise-set/beginning` is specific to workouts and is also the better
+   meaning of 'what you did last time': a set described after the fact still
+   counts as when it happened.
+
+   `since` bounds the set scan. A caller that passes it has to read an empty
+   result as 'nothing in the window', not 'nothing at all'."
   [db user-id limit & {:keys [since]}]
-  (let [ids (if since
-              (->> (windowed-scan db user-id :exercise-line ::sm/created-at since)
-                   (map first)
-                   (take limit))
-              (->> (q db
-                      '{:find  [?e ?t]
-                        :where [[?e :user/id user-id]
-                                [?e ::sm/type :exercise-line]
-                                [?e ::sm/created-at ?t]]
-                        :in    [user-id]}
-                      user-id)
-                   (sort-by second #(compare %2 %1))
-                   (map first)
-                   (take limit)))]
-    (->> (fetch-entities-by-ids db ids)
-         (remove ::sm/deleted-at)
+  (let [set-ids (->> (if since
+                       (windowed-scan db user-id :exercise-set
+                                      :exercise-set/beginning since)
+                       (sort-by second #(compare %2 %1)
+                                (user-tuples db user-id :exercise-set/beginning)))
+                     (map first))
+        rank    (zipmap set-ids (range))]
+    (->> (partition-all recent-lines-set-chunk set-ids)
+         (mapcat (fn [chunk]
+                   (->> (children-of db user-id :exercise-line/set-id chunk)
+                        (sort-by (juxt (comp rank :exercise-line/set-id)
+                                       #(- (inst-ms (::sm/created-at %))))))))
+         (take limit)
          vec)))
 
 (defnp recent-sessions-for-user
   "The user's most recent exercise sessions, newest first, bounded by limit.
-   Scan-then-pull on the beginning timestamp, same shape as
-   recent-lines-for-user."
+   Attribute-driven scan of session beginnings (see the section note), then
+   pull only the survivors."
   [db user-id limit]
-  (let [ids (->> (q db
-                    '{:find  [?e ?t]
-                      :where [[?e :user/id user-id]
-                              [?e ::sm/type :exercise-session]
-                              [?e :exercise-session/beginning ?t]]
-                      :in    [user-id]}
-                    user-id)
+  (let [ids (->> (user-tuples db user-id :exercise-session/beginning)
                  (sort-by second #(compare %2 %1))
-                 (map first)
-                 (take limit))]
-    (->> (fetch-entities-by-ids db ids)
+                 (map first))]
+    ;; Over-fetch slightly so a soft-deleted session doesn't shorten the list.
+    (->> (fetch-entities-by-ids db (take (+ limit 5) ids))
          (remove ::sm/deleted-at)
+         (take limit)
          vec)))
 
 (defnp attempts-for-boulder-session

@@ -52,3 +52,20 @@ Plan mode runs each case once and labels it in the query log.
 Its timings include debug logging and must not replace the latency run.
 Separate annual and ten-year diagnostic invocations report query shapes, row counts, timings, and relationship-schema extraction counts.
 The September 2026 findings are recorded in `roadmap/081-goals-dashboard.md`.
+
+# Workout screen audit
+
+`workout.clj` seeds the same kind of disposable in-memory node with one user's workout history (400 exercises, 500 sessions × 8 sets × 3 lines), 40,000 unrelated documents created inside the exercise-memory window, and a smaller second user.
+It calls the screen's own functions — exercise memory, exercise list, recent sessions, the rendered active-session view (shell and full) for a session with no lines, and the add-line fragment — so it measures what the page runs, not a copy of the queries.
+
+```sh
+clj -J-Xmx3g \
+  -J--enable-native-access=ALL-UNNAMED \
+  -J--sun-misc-unsafe-memory-access=allow \
+  -Sdeps '{:paths ["src" "resources" "dev"]}' \
+  -M -m benchmarks.workout 7
+```
+
+The argument is the sample count. It prints a fingerprint of the exercise memory first: a query change must leave that value unchanged.
+Plans: add `WORKOUT_BENCH_PLANS=1` and `-J-Dorg.slf4j.simpleLogger.log.xtdb.query=debug`, as for goals.
+Results and the November 2026 prod baseline are in `roadmap/105-slow-content-after-shell.md`.

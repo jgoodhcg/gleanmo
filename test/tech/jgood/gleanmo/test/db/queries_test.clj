@@ -10,6 +10,7 @@
    [tech.jgood.gleanmo.db.mutations :as mutations]
    [tech.jgood.gleanmo.db.queries :as queries]
    [tech.jgood.gleanmo.schema :as schema-registry]
+   [tech.jgood.gleanmo.schema.meta :as sm]
    [tick.core :as t]
    [xtdb.api :as xt])
   (:import
@@ -950,6 +951,115 @@
                       (xt/db node) user-id [session-a session-b]))))
         (is (= [] (queries/sets-for-sessions
                    (xt/db node) user-id [])))))))
+
+;; Workout screen reads. Seeded as raw documents so timestamps are exact.
+
+(defn- workout-doc
+  [user-id entity-type created attrs]
+  (merge {:xt/id (UUID/randomUUID) :user/id user-id ::sm/type entity-type
+          ::sm/created-at created}
+         attrs))
+
+(deftest lines-for-sets-test
+  (testing "parent-driven, but still owner-scoped and deletion-aware"
+    (let [user-id (UUID/randomUUID)
+          other   (UUID/randomUUID)
+          set-a   (UUID/randomUUID)
+          set-b   (UUID/randomUUID)
+          at      #(t/instant (str "2026-07-29T12:00:0" % "Z"))
+          line    (fn [uid set-id n & [extra]]
+                    (workout-doc uid :exercise-line (at n)
+                                 (merge {:exercise-line/set-id set-id
+                                         :exercise-line/exercise-id set-id}
+                                        extra)))
+          second* (line user-id set-a 2)
+          first*  (line user-id set-b 1)
+          docs    [second* first*
+                   (line user-id set-a 3 {::sm/deleted-at (at 4)})
+                   (line other set-a 5)
+                   (line user-id (UUID/randomUUID) 6)]]
+      (with-open [node (test-xtdb-node docs)]
+        (is (= (mapv :xt/id [first* second*])
+               (mapv :xt/id (queries/lines-for-sets (xt/db node) user-id
+                                                    #{set-a set-b}))))
+        (is (= [] (queries/lines-for-sets (xt/db node) user-id #{})))))))
+
+(deftest exercise-labels-for-user-test
+  (testing "index-only labels: owner-scoped, live, sorted case-insensitively"
+    (let [user-id (UUID/randomUUID)
+          created (t/instant "2026-07-29T12:00:00Z")
+          ex      (fn [uid label & [extra]]
+                    (workout-doc uid :exercise created
+                                 (merge {:exercise/label label} extra)))
+          squat   (ex user-id "squat")
+          bench   (ex user-id "Bench")
+          docs    [squat bench
+                   (ex user-id "Deleted" {::sm/deleted-at created})
+                   (ex (UUID/randomUUID) "Another user's")]]
+      (with-open [node (test-xtdb-node docs)]
+        (is (= [{:xt/id (:xt/id bench) :exercise/label "Bench"}
+                {:xt/id (:xt/id squat) :exercise/label "squat"}]
+               (queries/exercise-labels-for-user (xt/db node) user-id)))))))
+
+(deftest recent-lines-for-user-test
+  (let [user-id (UUID/randomUUID)
+        ex-id   (UUID/randomUUID)
+        days    #(t/<< (t/now) (t/new-duration % :days))
+        mk-set  (fn [uid beginning]
+                  (workout-doc uid :exercise-set beginning
+                               {:exercise-set/session-id (UUID/randomUUID)
+                                :exercise-set/beginning beginning}))
+        mk-line (fn [uid ex-set created & [extra]]
+                  (workout-doc uid :exercise-line created
+                               (merge {:exercise-line/set-id (:xt/id ex-set)
+                                       :exercise-line/exercise-id ex-id}
+                                      extra)))
+        newest  (mk-set user-id (days 1))
+        older   (mk-set user-id (days 10))
+        ancient (mk-set user-id (days 400))
+        ;; Described after the fact: created after `newest`'s line, but its
+        ;; set is older, and the set is what recency follows.
+        late    (mk-line user-id older (days 0))
+        early   (mk-line user-id older (days 10))
+        top     (mk-line user-id newest (days 1))
+        old     (mk-line user-id ancient (days 400))
+        docs    [newest older ancient late early top old
+                 (mk-line user-id newest (days 1) {::sm/deleted-at (days 0)})
+                 (mk-line (UUID/randomUUID) newest (days 0))]]
+    (with-open [node (test-xtdb-node docs)]
+      (let [db (xt/db node)]
+        (testing "newest set first, newest line first within a set"
+          (is (= (mapv :xt/id [top late early])
+                 (mapv :xt/id (queries/recent-lines-for-user
+                               db user-id 10 :since (days 120))))))
+        (testing "limit truncates"
+          (is (= [(:xt/id top)]
+                 (mapv :xt/id (queries/recent-lines-for-user
+                               db user-id 1 :since (days 120))))))
+        (testing "without since, all history is read"
+          (is (= (mapv :xt/id [top late early old])
+                 (mapv :xt/id (queries/recent-lines-for-user db user-id 10)))))
+        (testing "an empty window is empty, not a fallback"
+          (is (= [] (queries/recent-lines-for-user
+                     db user-id 10 :since (t/>> (t/now) (t/new-duration 1 :days))))))))))
+
+(deftest recent-sessions-for-user-test
+  (testing "newest first, limited, owner-scoped, deleted dropped"
+    (let [user-id (UUID/randomUUID)
+          at      #(t/instant (str "2026-07-2" % "T12:00:00Z"))
+          sess    (fn [uid n & [extra]]
+                    (workout-doc uid :exercise-session (at n)
+                                 (merge {:exercise-session/beginning (at n)} extra)))
+          s1      (sess user-id 1)
+          s2      (sess user-id 2)
+          s3      (sess user-id 3)
+          docs    [s1 s2 s3
+                   (sess user-id 4 {::sm/deleted-at (at 5)})
+                   (sess (UUID/randomUUID) 5)]]
+      (with-open [node (test-xtdb-node docs)]
+        (is (= (mapv :xt/id [s3 s2])
+               (mapv :xt/id (queries/recent-sessions-for-user
+                             (xt/db node) user-id 2))))))))
 
 ;; ---------------------------------------------------------------------------
 ;; Windowed / merged activity reads
