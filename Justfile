@@ -8,6 +8,18 @@ export BASE_URL := env("BASE_URL", "http://localhost:" + if port == "" { "8080" 
 default:
     @just --list
 
+# Standard entrypoints; existing Biff commands remain supported.
+# The user starts servers. These recipes are not deployment commands.
+dev:
+    clj -M:dev dev
+
+build:
+    clj -M:dev uberjar
+
+# Requires a built jar and an explicitly configured runtime environment.
+start:
+    java -XX:-OmitStackTraceInFastThrow -XX:+CrashOnOutOfMemoryError --enable-native-access=ALL-UNNAMED --sun-misc-unsafe-memory-access=allow -jar target/jar/app.jar
+
 # Check formatting (non-destructive)
 fmt-check:
     clj -M:cljfmt check src test dev

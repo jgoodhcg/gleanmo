@@ -112,6 +112,8 @@ PWA notification scaffolding does not establish working reminder delivery.
 
 ### Draft
 
+- [106-standard-script-names.md](./106-standard-script-names.md) - Migrate callers to standard commands after the initial compatibility aliases; preserve existing workflows.
+
 - [104-recorded-time-zone.md](./104-recorded-time-zone.md) - Every entity with a timestamp or interval stores the zone it was recorded in (12 lack it), defaulted from the user setting and used to both parse and render its instants; m008 backfill, converter fix, and an enforcing registry test
 - [103-relation-ownership-checks.md](./103-relation-ownership-checks.md) - Accept a related-record id on write only when it belongs to the same user (CRUD relations, timer parent/location, bouldering problem, workout exercise)
 - [102-content-security-policy.md](./102-content-security-policy.md) - Enforced CSP as a backstop for missed escaping, after moving inline scripts and handlers into served files

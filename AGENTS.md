@@ -43,6 +43,7 @@ Gleanmo is a personal quantified-self web app built in Clojure 1.11.1 with Biff,
   `config.env` sets `PORT` and `NREPL_PORT` to ports no other checkout is
   listening on (`lsof -ti tcp:<port> -sTCP:LISTEN`). A fresh `config.env`
   has no `PORT` and tries 8080/7888.
+- Script-name deviations (user-approved compatibility transition, `BP-ENV-SCRIPTS`): `just dev`, `just build`, and `just start` expose the existing Biff development task, uberjar build, and built jar runtime. Existing Biff commands and validation recipes remain supported. Full caller migration is tracked in `roadmap/106-standard-script-names.md`. No separate type checker applies to Clojure.
 
 ## Deployment
 
@@ -280,13 +281,14 @@ Production access, migrations, and changes to personal accounts are not covered 
 
 ## User Shell Aliases
 
-The user has `biff` aliased to `clj -M:dev` in their shell. Agents must never run
-`biff` or `clj -M:dev` directly for long-running processes, but when suggesting
-commands for the user to run, prefer the `biff` shorthand (e.g., `biff notebook`,
-`biff dev`).
+The user has `biff` aliased to `clj -M:dev` in their shell.
+For reserved operations, suggest `just dev`, `just build`, and `just start`.
+For other Biff tasks, keep the `biff` shorthand, such as `biff notebook`.
+The user must start servers, REPLs, and other long-running processes.
 
 ## Never Run
 
+- `just dev` or `just start` — server aliases; the user must start them.
 - `clj -M:dev dev` / `biff dev` — dev server (user must run)
 - `clj -M:dev notebook` / `biff notebook` — Clerk notebook server (user must run)
 - `clj -M:repl` — REPL (user must run)
