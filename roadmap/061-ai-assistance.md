@@ -3,7 +3,7 @@ title: "AI Assistance Integration"
 status: active
 description: "Restore task use through conversational backlog cleanup and daily planning, starting with scoped agent access and approved batch changes"
 created: 2026-07-11
-updated: 2026-10-22
+updated: 2026-11-04
 tags: [integration, ai, mcp, api, security, llm-context]
 priority: high
 ---
@@ -204,6 +204,103 @@ Dependency: the data is only as good as
 [076-performance-regression-tracking.md](./076-performance-regression-tracking.md)
 makes it. Today snapshots are manual and per instance, so an agent would read
 the same partial picture the dashboard shows.
+
+### Agent read ergonomics (2026-11-04)
+
+An agent reported this on 2026-11-04
+(paraphrased; workout details removed because this repository is public).
+To find recent exercise lines, it downloaded all ~10,500 `exercise-line` records,
+which took about 3 minutes, because the API cannot window lines by time.
+It then used a copy from earlier in the day.
+For five later sets it knew the set times, but not the exercises or reps.
+
+> "How can we make a better api for everything but also exercises in particular that serves agentic use better?" (user, 2026-11-04)
+
+**Why the read was expensive** (checked against `dev` at `b831f42`):
+
+1. `since` requires `order-by` on one of the type's own fields
+   (`api.clj` `parse-list-params`, `api.coerce/own-field?`).
+   `exercise-line` has no time of its own; its time is on its set.
+   `::sm/created-at` is not an own field.
+   A window on it scans all types the user created in that window
+   (1.12s in prod, see the `recent-lines-for-user` docstring).
+2. Equality filters run on pulled documents, after the scan
+   (`all-entities-for-user` docstring).
+   `?exercise-line/set-id=<id>` works, but takes one id per request
+   and pulls back through history until the page fills.
+   The database rules forbid that shape for parent-scoped reads.
+3. A list returns one type.
+   Session → set → line → exercise label takes four kinds of request
+   and joins in the client.
+4. Nothing reports change.
+   An agent with a local copy cannot ask what was created, edited,
+   or deleted after its last read, so it downloads everything again.
+
+**Workaround until this ships:**
+list `exercise-set` with `order-by=exercise-set/beginning&since=<t>`,
+then one `exercise-line?exercise-line/set-id=<id>` request per set.
+Add it to `/agents` (`api/discovery.clj`).
+
+**Proposal, in recommended order.**
+Each step is useful alone.
+
+1. **Relation filters in the scan.**
+   A filter on a relation field (`<type>/<parent>-id`) becomes
+   an equality-bound clause in the query, not a post-filter,
+   and accepts several ids (`exercise-line/set-id=a,b,c`).
+   This applies to every child type:
+   sets by session, lines by set, boulder attempts by session, habit logs by habit.
+   Reuse `children-of` in `db/queries.clj`.
+   The reported read becomes two requests.
+2. **Parent-time windows.**
+   A type with no time of its own names the relation that supplies its time.
+   For example, `exercise-line` takes its time from `exercise-line/set-id`
+   → `exercise-set/beginning`.
+   `since` on that type then windows the parent's time field
+   and returns the children, as `recent-lines-for-user` already does.
+   `/types` states the time source of each type, so agents do not guess.
+   Decide: declare it in the schema, or derive it from the relation graph.
+3. **Nested reads.**
+   Return a parent with its children in one response.
+   For exercise, serve the JSON shape of
+   [075-exercise-export.md](./075-exercise-export.md)
+   (sessions → sets → lines, exercise labels resolved)
+   from one `assemble` shared with the export page,
+   for example `GET /api/v1/composites/exercise?from=&until=`.
+   Generalize to an `include` param
+   (`include=sets.lines.exercise`, reverse relations read from the schema,
+   depth and fan-out capped)
+   when a second composite needs it, such as boulder session → attempts.
+4. **Change feed.**
+   `GET /api/v1/changes?cursor=<opaque>&types=...` returns records
+   created, updated, or deleted after the cursor,
+   scoped to the token's user, groups, and visibility grants.
+   The public signature carries an opaque cursor, types, and a limit only.
+   An XTDB implementation can read the transaction log;
+   a Postgres implementation can use an updated-at column.
+   The XTDB transaction log is global, not per user.
+   Measure the filter cost before committing to this step.
+
+**Every list response, as part of step 1 or 2:**
+state the window applied (field and bounds)
+and the snapshot time of the read (`as_of`),
+so an agent can tell a complete answer from a partial or stale copy.
+
+Open questions for the user:
+
+- [ ] Exercise composite endpoint first (shared with 075),
+      or generic `include` first?
+- [ ] Is the change feed wanted, so agents keep local copies?
+      Or do windowed reads cover the need?
+
+Validation:
+
+- [ ] Lines for the sets of a time window take at most two requests,
+      and their cost tracks the window, not the user's history.
+- [ ] A relation filter with an id the token cannot read returns nothing for that id
+      and does not reveal whether it exists.
+- [ ] `/agents`, `SKILL.md`, and `openapi.json` document the new params,
+      the time source per type, and the window and `as_of` response fields.
 
 ### Adoption Check
 

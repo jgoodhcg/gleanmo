@@ -74,6 +74,7 @@ PWA notification scaffolding does not establish working reminder delivery.
   Follow-up requested 2026-10-18: edit existing API token permissions without replacing the token.
   Evaluate an in-repo Rust CLI with downloadable binaries, token-authenticated JSON commands, MCP mode, and auditable calls as part of standardized agent discovery.
   Add a super-user-only, read-only Performance monitoring permission to API tokens.
+  Agent read ergonomics recorded 2026-11-04: relation filters in the scan, parent-time windows, nested exercise reads shared with 075, and an optional change feed.
   Investigate reported same-batch project/goal reference rejection after a successful dry run; align validation and document the two-batch workaround (2026-10-18).
 - [100-agent-api-security.md](./100-agent-api-security.md) - Agent API security review (2026-10-18): every area given a verdict with a test; fixed pre-auth body size, malformed-body 500s, response caching, profiler key growth, and relations to hidden parents on `agent-api-security`, plus token expiry and a site-wide body cap; awaiting review
 - [017-infrastructure.md](./017-infrastructure.md) - Database migration from Neon to DigitalOcean
