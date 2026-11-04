@@ -170,6 +170,19 @@ Built on branch `agent-discovery`. All of it is generated from `api.access/group
 
 Deferred:
 - MCP. Remote MCP auth means OAuth with an authorization server that mints tokens, which needs its own decision. It is the only route to chat-only surfaces such as Claude.ai connectors.
+  MCP discovery (checked 2026-11-04) belongs to that work, not before it:
+  - The MCP spec (2026-07-28 revision) requires OAuth Protected Resource Metadata (RFC 9728),
+    linked from the 401 `WWW-Authenticate` header.
+    That metadata names an authorization server.
+    Do not publish it while tokens are static bearer tokens:
+    MCP clients would start an OAuth flow that cannot finish.
+  - Server Cards (SEP-2127, which supersedes SEP-1649) are a draft
+    and an experimental extension, not part of the spec.
+    The suggested path changed from `/.well-known/mcp/server-card.json`
+    to `<mcp-endpoint>/server-card`; SEP-1960 proposes `/.well-known/mcp.json`.
+    Use the path that is accepted when the MCP endpoint ships.
+  - When it ships, link the server card and resource metadata
+    from the existing `/.well-known/api-catalog`.
 - The companion CLI (see "Downloadable Rust CLI candidate" below). If it is built, `/agents` should offer it as a setup option. Its planned `/.well-known/agent-cli` endpoint is no longer needed, since `/agents` is the discovery entry point.
 
 ### Performance monitoring (added 2026-10-12)
