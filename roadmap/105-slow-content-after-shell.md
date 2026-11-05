@@ -3,7 +3,7 @@ title: "Slow Content After the Shell"
 status: active
 description: "The shells from 098 paint fast, but the regions you act on still take 1–5s in prod; attribute each deferred region's cost, rank the regions, and fix the queries behind them"
 created: 2026-10-25
-updated: 2026-11-04
+updated: 2026-11-05
 tags: [performance, xtdb, queries]
 priority: high
 ---
@@ -104,6 +104,8 @@ step 0):
 - `all-entities-for-user` for tasks took ~613ms on Task focus.
 - Task focus with `state=any` / `not-done` calls `tasks-by-state` once per
   state, and each call loads every task.
+- The exercise-session CRUD list read every session twice, 578–862ms each
+  (1.55s request; 2026-11-05).
 
 ## Specification
 
@@ -263,28 +265,448 @@ before and after.
 | Active full, fresh session | 571ms | 21ms |
 | `new-line-fragment` | 554ms | 16ms |
 
-### Prod comparison (pending deploy)
+### Prod comparison (SHA b41cee67, 2026-11-05T14:05Z)
 
-After the deploy, persist and reset the dashboard, then repeat the baseline
-sequence: open the workout page, wait for recent sessions, Start session,
-Start set, log a line, End session. Record the snapshot here against both
-baselines above: 11-02 for the fresh session and idle recent sessions, 11-04
-for the active session with lines and the untouched regions. Expected: the
-active shell well under 100ms of query time, the deferred form in the low
-hundreds of ms, recent sessions under 0.5s. The active session with lines
-should drop from 4–6s per request to well under 1s, because `lines-for-sets`
-is now parent-driven and the exercise list is read once from the attribute
-index.
+The first snapshot after the deploy. Between f50d0fc6 and b41cee67, b831f424
+is the only commit that touches `src/`, `resources/`, `deps.edn` or the
+`Dockerfile`. The rest are roadmap and tooling changes, so the differences
+below come from this change. Live metrics cover 14:01:52Z to 14:05:34Z on a
+fresh instance (21af979d…). Activity, read from the routes: the workout
+screen (18 requests, recent sessions loaded 4 times), Start session twice,
+start and stop a set, log a line, End session twice, the session summary, the
+exercise-session CRUD list plus one edit and one delete, Home three times
+(shell + full), Timers, a project-log timer start and edit, new habit-log and
+medication-log entries, and this dashboard. Goals and Today were not loaded.
+The raw dump is below, under "Raw snapshot (2026-11-05)".
+
+The handler span still mixes shell and `?full=1` requests (step 0), so these
+figures are per query plus the handler's range.
+
+| Workout cost | Before (11-02 / 11-04) | After (11-05) | Expected |
+|---|---|---|---|
+| `get-app-exercise-session` handler | 47ms–5.67s / 4.18–6.09s, 5.06s mean | **13ms–571ms, 209ms mean** (18 calls) | well under 1s with lines |
+| `lines-for-sets` | 2.13s / 2.69–3.05s | **3.5ms mean, 18ms max** (14) | parent-driven |
+| `sets-for-sessions` | 2.19s (1) / 1.10s mean on 10-25 | **4.2ms mean, 7.3ms max** (4) | — |
+| `recent-sessions-for-user` | 692ms / 279ms mean on 10-25 | 48–473ms, 253ms mean (4) | under 0.5s |
+| `recent-lines-for-user` (memory) | 1.17s / 1.44–1.59s | 36–490ms, 168ms mean (5) | low hundreds of ms |
+| …its `windowed-scan` | 1.12s / 0.83–1.57s | 19–90ms, 38ms mean | — |
+| Exercise list | `all-for-user-query` ×2 per request, 624ms mean | `exercise-labels-for-user` once per request, 8.8–38ms (6) | read once from the index |
+| `active-timers-for-user` on the page | 5–593ms | 3.3ms–447ms, 51ms mean (18) | untouched |
+| `sets-for-session`, summary page | 1.6–3.7ms | 0.3–22ms; summary 18ms total | untouched |
+
+Reading:
+
+- The active session with lines went from 4–6s per request to under 0.6s at
+  the worst. `lines-for-sets` fell by about 800x, and the double
+  exercise-list read is gone: no `all-entities-for-user` call appears under
+  the workout route.
+- Every expectation is met on its maximum. Recent sessions peaked at 473ms,
+  under the 0.5s target. The memory's mean is 168ms, in the low hundreds.
+- The maxima cluster: `recent-lines-for-user` at 490ms, `recent-sessions` at
+  473ms, `active-timers` at 447ms and `fetch-entities-by-ids` at 438ms. That
+  looks like one or two slow requests on a fresh instance, not a steady cost;
+  the means are a third of these figures. Prod gains fall short of the local
+  benchmark: the memory improved ~9x here against 27x locally, and recent
+  sessions ~3x (against 11-02) against 15x. The likely gap is document
+  fetches over the network, which the in-memory benchmark leaves out.
+- Writes didn't change and aren't part of this unit: `create-entity!`
+  232–359ms and `update-entity!` 285–354ms, the same as on 11-02 and 11-04.
+  Each write costs a quarter- to a third-second floor. The 1.64s restart
+  outlier from 11-04 didn't recur (no restart in this window).
+
+New, outside the workout screen:
+
+- The generic exercise-session CRUD list (`/app/crud/exercise-session`) took
+  1.55s. That is `all-for-user-query` 578–862ms, called twice, reading every
+  session document. It's the CRUD list's fetch-all, not a workout query. Add
+  it to the carried-over list.
+- `/app/monitoring/performance` renders in 552–694ms against about 50ms of
+  queries (11-04: 706ms; 10-25: 100ms). The extra time is outside the
+  queries, likely rendering. Low priority, because only this page pays it.
+
+The untouched regions next to the two earlier baselines:
+
+| Region | 2026-10-25 | 2026-11-04 | 2026-11-05 (b41cee67) |
+|---|---|---|---|
+| Home `recent-activity-across-types` | 1.18s mean (3) | 2.38s (1) | 1.28s mean, 1.01–1.55s (2) |
+| …`task` windowed scan / `bounded-pmap` | ~1.10s / 1.11s | 1.68s / 1.69s | 1.14s / 1.14s mean (0.90–1.37s) |
+| …`habit-log` / `bm-log` | 226ms / 67ms mean | 674ms / 664ms | 228ms / 104ms mean |
+| `active-timers-for-user` on Home | 78.9ms mean, 625ms max (15) | 183ms, 682ms max (5) | 160ms mean, 482ms max (10) |
+| Timers `recent-completed-timer-logs` | 17–543ms, 97ms mean (9) | 25–696ms (3) | 20–649ms, 163ms mean (9) |
+| Persist `put-performance-report!` | 932ms | 6.67s | 3.12s |
+
+The 11-04 readings came back down to roughly 10-25 levels. That points to
+11-04 being a transient (cold cache or Postgres latency), not data growth.
+`task` is still the wall on the home timeline at ~1.1s (priority 3), as it was
+on 10-25. `active-timers-for-user` still spikes to 380–480ms on each route
+(Home, workout and Timers), across three snapshots on three instances.
+Priority 4's "cold cache, no work" exit looks less likely. The persist is
+still 3x its 10-25 cost.
 
 ## Progress
 
 - Completed: baseline recorded (2026-10-25)
 - Completed: workout screen — fresh-session shell defers the log form;
   memory, exercise list, sets/lines and recent sessions rewritten (2026-11-02,
-  local benchmark above; prod comparison pending)
+  local benchmark above)
 - Completed: second pre-deploy prod baseline covering the active session with
   lines and the untouched regions (2026-11-04, SHA f50d0fc6)
-- Next action: prod snapshot for the workout screen after deploy; then step 0
+- Completed: post-deploy prod comparison for the workout screen (2026-11-05,
+  SHA b41cee67). Workout requests fell from 4–6s to 13–571ms, and every
+  expectation was met. Untouched regions are back near 10-25 levels.
+- Next action: step 0 (per-tier handler spans, per-source goal spans)
+
+## Raw snapshot (2026-11-05)
+
+<details>
+<summary>Performance dashboard, live metrics at 2026-11-05T14:05:34Z (instance 21af979d…, SHA b41cee67) — first snapshot after the 2026-11-02 workout change deployed</summary>
+
+```
+Performance Dashboard (This Instance)
+INSTANCE
+21af979d-41f1-4fdc-b71f-972e3ae5ab10
+GIT SHA
+b41cee67824dfc8d5596feb8347d6041c6cb4136
+TOTAL SNAPSHOTS
+1
+LATEST SNAPSHOT
+2026-11-05T14:01:52.036622880Z
+Persist & Reset Metrics
+Live Metrics (since last persist)
+Snapshot taken at 2026-11-05T14:05:34.775504979Z.
+
+get-app
+
+Span                                                       Calls       Mean      Total        Min        Max
+calendar-event                                                 2   242.16ms   484.32ms     2.07ms   482.25ms
+defn_active-timers-for-user                                   10   160.21ms      1.60s     4.28ms   482.13ms
+meditation-log                                                 2    34.03ms    68.06ms     9.19ms    58.86ms
+reading-log                                                    2     8.36ms    16.71ms     6.82ms     9.90ms
+calendar-event                                                 2     8.52ms    17.04ms     6.83ms    10.22ms
+defn_direct-sensitivity-clauses                                2   135.43µs   270.87µs    25.70µs   245.17µs
+defn_recent-activity-across-types                              2      1.28s      2.56s      1.01s      1.55s
+defn_all-entities-for-user                                     2    22.63ms    45.27ms    13.98ms    31.28ms
+defn_fetch-entities-by-ids                                    26     6.67ms   173.37ms      369ns   113.27ms
+recent-activity-pull                                           2    65.69ms   131.38ms    18.06ms   113.32ms
+defn_resolve-user-settings_1                                  26     8.96µs   232.84µs     1.62µs    69.93µs
+symptom-episode                                                2     1.99ms     3.97ms   777.93µs     3.20ms
+boulder-session                                                2     1.38ms     2.76ms     1.25ms     1.52ms
+symptom-log                                                    2     5.97ms    11.94ms     4.17ms     7.77ms
+mood-log                                                       2     1.85ms     3.70ms     1.07ms     2.63ms
+defn_dashboard-upcoming-events                                 2    22.75ms    45.50ms    14.11ms    31.39ms
+defn_resolve-user-settings_2                                  26     1.12µs    29.15µs      167ns    12.09µs
+defn_pinned-goals-for-user                                    10   802.88µs     8.03ms   563.92µs     1.32ms
+defn_bounded-pmap                                              2      1.14s      2.28s   904.50ms      1.38s
+defn_get-user-authz                                            6   747.38µs     4.48ms   563.27µs   973.91µs
+defn_windowed-scan                                            26   179.92ms      4.68s   768.52µs      1.37s
+project-log                                                    2   366.39ms   732.77ms   116.95ms   615.82ms
+habit-log                                                      2   228.47ms   456.94ms   108.39ms   348.55ms
+exercise-session                                               2   110.40ms   220.80ms    97.16ms   123.64ms
+defn_get-user-settings                                         6     1.42ms     8.49ms     1.08ms     2.07ms
+task                                                           2      1.14s      2.27s   901.73ms      1.37s
+bm-log                                                         2   104.49ms   208.97ms    18.57ms   190.40ms
+defn_resolve-user-settings                                    52     6.86µs   356.48µs      688ns    71.19µs
+defn_get-entity-by-id                                        280     4.47ms      1.25s   256.34µs   472.14ms
+handler                                                        6   732.53ms      4.40s     9.65ms      2.58s
+defn_count-tasks-by-state                                      2    33.71ms    67.42ms     8.54ms    58.88ms
+calendar-event                                                 2   151.64µs   303.28µs   148.52µs   154.75µs
+medication-log                                                 2    96.79ms   193.58ms    87.86ms   105.72ms
+Clock total: 4.40s
+get-app-crud-exercise-session
+
+Span                                                       Calls       Mean      Total        Min        Max
+defn_all-entities-for-user                                     2   719.51ms      1.44s   577.33ms   861.68ms
+defn_fetch-entities-by-ids                                     9    14.16ms   127.40ms      889ns    43.32ms
+defn_resolve-user-settings_1                                   1   113.63µs   113.63µs   113.63µs   113.63µs
+defn_resolve-user-settings_2                                   3     1.45µs     4.35µs      902ns     2.00µs
+defn_pinned-goals-for-user                                     1     3.78ms     3.78ms     3.78ms     3.78ms
+defn_get-user-authz                                            1     4.10ms     4.10ms     4.10ms     4.10ms
+defn_all-for-user-query                                        2   719.80ms      1.44s   577.64ms   861.95ms
+exercise-session                                               2   650.59ms      1.30s   538.93ms   762.25ms
+defn_get-user-settings                                         1     1.15ms     1.15ms     1.15ms     1.15ms
+defn_resolve-user-settings                                     4    33.58µs   134.30µs     3.64µs   116.04µs
+defn_get-entity-by-id                                         17     3.98ms    67.69ms   498.04µs    44.08ms
+handler                                                        1      1.55s      1.55s      1.55s      1.55s
+exercise-session                                               2   440.50µs   881.00µs   239.31µs   641.69µs
+Clock total: 1.55s
+get-app-crud-form-exercise-session-edit-uuid
+
+Span                                                       Calls       Mean      Total        Min        Max
+defn_fetch-entities-by-ids                                     1    569.0ns    569.0ns      569ns      569ns
+defn_distinct-field-values                                     1   837.75µs   837.75µs   837.75µs   837.75µs
+defn_resolve-user-settings_1                                   1     5.02µs     5.02µs     5.02µs     5.02µs
+defn_get-entity-for-user                                       1     1.05ms     1.05ms     1.05ms     1.05ms
+defn_resolve-user-settings_2                                   1    708.0ns    708.0ns      708ns      708ns
+defn_pinned-goals-for-user                                     1   335.09µs   335.09µs   335.09µs   335.09µs
+defn_get-user-authz                                            1   410.63µs   410.63µs   410.63µs   410.63µs
+defn_get-user-settings                                         1   938.61µs   938.61µs   938.61µs   938.61µs
+defn_resolve-user-settings                                     2     4.17µs     8.34µs     2.59µs     5.76µs
+defn_get-entity-by-id                                          7   548.10µs     3.84ms   396.73µs   922.28µs
+handler                                                        1    10.33ms    10.33ms    10.33ms    10.33ms
+Clock total: 10.35ms
+get-app-crud-form-habit-log-new
+
+Span                                                       Calls       Mean      Total        Min        Max
+defn_all-entities-for-user                                     2    16.11ms    32.21ms    11.60ms    20.61ms
+defn_fetch-entities-by-ids                                     4     3.97ms    15.87ms      643ns    10.12ms
+habit                                                          2     8.08ms    16.17ms     5.76ms    10.40ms
+defn_resolve-user-settings_1                                   2     5.89µs    11.78µs     5.27µs     6.51µs
+defn_resolve-user-settings_2                                   4     1.00µs     4.01µs      715ns     1.28µs
+defn_pinned-goals-for-user                                     2   623.48µs     1.25ms   544.93µs   702.03µs
+defn_get-user-authz                                            2   530.44µs     1.06ms   434.34µs   626.54µs
+defn_all-for-user-query                                        2    16.14ms    32.27ms    11.63ms    20.64ms
+defn_get-user-settings                                         2   929.97µs     1.86ms   913.25µs   946.70µs
+defn_resolve-user-settings                                     6     4.81µs    28.88µs     2.79µs     7.61µs
+defn_get-entity-by-id                                         12   824.19µs     9.89ms   427.09µs     2.36ms
+handler                                                        2    30.71ms    61.42ms    25.29ms    36.13ms
+Clock total: 61.46ms
+get-app-crud-form-medication-log-new
+
+Span                                                       Calls       Mean      Total        Min        Max
+defn_all-entities-for-user                                     2   227.52ms   455.04ms     8.34ms   446.70ms
+defn_fetch-entities-by-ids                                     4    11.48ms    45.92ms      581ns    43.36ms
+defn_resolve-user-settings_1                                   2    30.94µs    61.88µs     5.70µs    56.18µs
+defn_resolve-user-settings_2                                   4     1.19µs     4.76µs      845ns     1.44µs
+defn_pinned-goals-for-user                                     2   659.36µs     1.32ms   600.68µs   718.04µs
+defn_get-user-authz                                            2   814.05µs     1.63ms   807.64µs   820.47µs
+defn_all-for-user-query                                        2   227.58ms   455.16ms     8.42ms   446.74ms
+defn_get-user-settings                                         2     1.36ms     2.73ms     1.05ms     1.68ms
+defn_resolve-user-settings                                     6    13.79µs    82.77µs     3.10µs    57.60µs
+defn_get-entity-by-id                                         10   820.50µs     8.21ms   435.66µs     1.66ms
+handler                                                        2   245.03ms   490.06ms    19.35ms   470.71ms
+medication                                                     2   203.68ms   407.36ms     5.68ms   401.67ms
+Clock total: 490.20ms
+get-app-crud-form-project-log-edit-uuid
+
+Span                                                       Calls       Mean      Total        Min        Max
+defn_all-entities-for-user                                     2    11.01ms    22.02ms     5.85ms    16.18ms
+defn_fetch-entities-by-ids                                     3     4.62ms    13.86ms      483ns    11.34ms
+defn_resolve-user-settings_1                                   1     8.54µs     8.54µs     8.54µs     8.54µs
+defn_get-entity-for-user                                       1     2.36ms     2.36ms     2.36ms     2.36ms
+project                                                        1     4.73ms     4.73ms     4.73ms     4.73ms
+defn_resolve-user-settings_2                                   3     1.45µs     4.35µs      998ns     1.83µs
+defn_pinned-goals-for-user                                     1   416.78µs   416.78µs   416.78µs   416.78µs
+defn_get-user-authz                                            1   626.98µs   626.98µs   626.98µs   626.98µs
+defn_all-for-user-query                                        2    11.08ms    22.16ms     5.88ms    16.28ms
+location                                                       1     3.24ms     3.24ms     3.24ms     3.24ms
+defn_get-user-settings                                         1     1.10ms     1.10ms     1.10ms     1.10ms
+defn_resolve-user-settings                                     4     6.00µs    24.02µs     4.35µs     9.55µs
+defn_get-entity-by-id                                          8   889.61µs     7.12ms   560.57µs     2.13ms
+handler                                                        1   101.27ms   101.27ms   101.27ms   101.27ms
+Clock total: 101.32ms
+get-app-exercise-session
+
+Span                                                       Calls       Mean      Total        Min        Max
+defn_active-timers-for-user                                   18    51.49ms   926.91ms     3.28ms   447.52ms
+defn_recent-lines-for-user                                     5   167.86ms   839.32ms    36.36ms   489.57ms
+defn_sets-for-sessions                                         4     4.19ms    16.78ms     2.16ms     7.31ms
+defn_fetch-entities-by-ids                                    40    11.72ms   468.67ms      551ns   437.92ms
+defn_sets-for-session                                         10     4.78ms    47.85ms   267.73µs    21.96ms
+defn_distinct-field-values                                     8     1.23ms     9.87ms   711.98µs     2.42ms
+defn_resolve-user-settings_1                                  36    10.37µs   373.30µs     4.25µs    36.52µs
+defn_recent-sessions-for-user                                  4   253.27ms      1.01s    47.98ms   473.09ms
+defn_lines-for-sets                                           14     3.52ms    49.34ms     2.38µs    18.19ms
+defn_resolve-user-settings_2                                  36 848.5555555555555ns    30.55µs      485ns     4.20µs
+defn_pinned-goals-for-user                                    18   723.81µs    13.03ms   502.65µs     1.02ms
+defn_get-user-authz                                           18     3.95ms    71.06ms   480.45µs    54.38ms
+defn_windowed-scan                                             5    38.46ms   192.30ms    19.31ms    89.62ms
+defn_get-user-settings                                        18     1.32ms    23.77ms   779.86µs     2.42ms
+defn_resolve-user-settings                                    72     8.16µs   587.16µs     1.62µs    59.21µs
+defn_get-entity-by-id                                         56     1.91ms   106.77ms   379.22µs    54.36ms
+handler                                                       18   208.84ms      3.76s    13.09ms   571.24ms
+defn_exercise-labels-for-user                                  6    20.07ms   120.42ms     8.82ms    38.05ms
+Clock total: 3.76s
+get-app-exercise-session-uuid-summary
+
+Span                                                       Calls       Mean      Total        Min        Max
+defn_fetch-entities-by-ids                                     1     1.07µs     1.07µs     1.07µs     1.07µs
+defn_sets-for-session                                          1   289.63µs   289.63µs   289.63µs   289.63µs
+defn_resolve-user-settings_1                                   1     6.77µs     6.77µs     6.77µs     6.77µs
+defn_get-entity-for-user                                       1   909.40µs   909.40µs   909.40µs   909.40µs
+defn_lines-for-sets                                            1     2.89µs     2.89µs     2.89µs     2.89µs
+defn_resolve-user-settings_2                                   1    770.0ns    770.0ns      770ns      770ns
+defn_pinned-goals-for-user                                     1   503.75µs   503.75µs   503.75µs   503.75µs
+defn_get-user-authz                                            1   623.99µs   623.99µs   623.99µs   623.99µs
+defn_get-user-settings                                         1     1.33ms     1.33ms     1.33ms     1.33ms
+defn_resolve-user-settings                                     2     5.64µs    11.28µs     3.69µs     7.59µs
+defn_get-entity-by-id                                          3   825.84µs     2.48ms   543.54µs     1.32ms
+handler                                                        1    18.40ms    18.40ms    18.40ms    18.40ms
+defn_exercise-labels-for-user                                  1     8.07ms     8.07ms     8.07ms     8.07ms
+Clock total: 18.41ms
+get-app-log
+
+Span                                                       Calls       Mean      Total        Min        Max
+defn_fetch-entities-by-ids                                     1    930.0ns    930.0ns      930ns      930ns
+defn_resolve-user-settings_1                                   2     4.15µs     8.31µs     2.77µs     5.54µs
+defn_resolve-user-settings_2                                   2    457.0ns    914.0ns      281ns      633ns
+defn_pinned-goals-for-user                                     1   605.30µs   605.30µs   605.30µs   605.30µs
+defn_get-user-authz                                            1   601.97µs   601.97µs   601.97µs   601.97µs
+defn_get-user-settings                                         1   993.75µs   993.75µs   993.75µs   993.75µs
+defn_resolve-user-settings                                     4     3.27µs    13.09µs     1.64µs     6.31µs
+defn_get-entity-by-id                                          2   784.58µs     1.57ms   591.49µs   977.67µs
+handler                                                        1     9.42ms     9.42ms     9.42ms     9.42ms
+Clock total: 9.44ms
+get-app-monitoring-performance
+
+Span                                                       Calls       Mean      Total        Min        Max
+defn_entity-history-desc                                       4     1.14ms     4.55ms   293.69µs     2.63ms
+defn_fetch-entities-by-ids                                     2    961.0ns     1.92µs      950ns      972ns
+defn_resolve-user-settings_1                                   2    55.59µs   111.18µs    18.55µs    92.63µs
+defn_resolve-user-settings_2                                   2    760.5ns     1.52µs      758ns      763ns
+defn_pinned-goals-for-user                                     2     1.24ms     2.49ms   682.78µs     1.81ms
+defn_get-user-authz                                            4     4.49ms    17.96ms   348.42µs    13.57ms
+defn_get-user-settings                                         2     4.68ms     9.37ms   786.59µs     8.58ms
+defn_resolve-user-settings                                     4    54.30µs   217.20µs    15.29µs    94.16µs
+defn_get-entity-by-id                                          6     4.53ms    27.19ms   341.74µs    13.52ms
+handler                                                        2   623.09ms      1.25s   552.10ms   694.08ms
+Clock total: 1.25s
+get-app-timers
+
+Span                                                       Calls       Mean      Total        Min        Max
+defn_active-timers-for-user                                   18    27.84ms   501.09ms     1.73ms   380.15ms
+book                                                           3    21.39ms    64.16ms     3.48ms    43.81ms
+defn_all-entities-for-user                                    16    14.67ms   234.71ms     3.22ms    51.16ms
+meditation                                                     3     2.18ms     6.55ms     1.79ms     2.88ms
+project                                                        4   324.72µs     1.30ms    73.19µs   965.96µs
+defn_fetch-entities-by-ids                                    49     4.31ms   211.32ms      443ns    52.18ms
+book                                                           3   203.59µs   610.78µs   159.58µs   290.94µs
+defn_resolve-user-settings_1                                  33     6.71µs   221.54µs     2.70µs    46.17µs
+meditation                                                     3   125.37µs   376.11µs    77.17µs   177.62µs
+project                                                        4     5.27ms    21.07ms     3.13ms    10.56ms
+defn_resolve-user-settings_2                                  49 717.5918367346939ns    35.16µs      228ns     1.29µs
+defn_pinned-goals-for-user                                     6   851.26µs     5.11ms   383.23µs     1.28ms
+defn_get-user-authz                                            6     1.50ms     9.01ms   675.33µs     2.41ms
+defn_all-for-user-query                                       16    14.73ms   235.68ms     3.25ms    51.18ms
+location                                                       6     3.94ms    23.64ms     2.29ms     5.20ms
+defn_get-user-settings                                         6     1.36ms     8.16ms   974.01µs     1.81ms
+defn_recent-completed-timer-logs                               9   163.16ms      1.47s    20.15ms   649.45ms
+defn_resolve-user-settings                                    82     4.77µs   391.38µs     1.07µs    47.24µs
+defn_get-entity-by-id                                         18    26.36ms   474.40ms   603.77µs   427.74ms
+handler                                                        6   466.72ms      2.80s    46.16ms   875.82ms
+Clock total: 2.80s
+get-fonts-space-mono-space-mono-400-italic-latin-woff2
+
+Span                                                       Calls       Mean      Total        Min        Max
+handler                                                        1     1.56ms     1.56ms     1.56ms     1.56ms
+Clock total: 1.60ms
+get-sw-js
+
+Span                                                       Calls       Mean      Total        Min        Max
+handler                                                       26     5.91ms   153.59ms   504.62µs    87.46ms
+Clock total: 155.46ms
+other
+
+Span                                                       Calls       Mean      Total        Min        Max
+handler                                                        1      3.69s      3.69s      3.69s      3.69s
+defn_put-performance-report!                                   1      3.12s      3.12s      3.12s      3.12s
+defn_get-user-authz                                            1   852.63µs   852.63µs   852.63µs   852.63µs
+defn_get-entity-by-id                                          2     7.09ms    14.18ms   844.15µs    13.34ms
+defn_get-user-settings                                         1    13.39ms    13.39ms    13.39ms    13.39ms
+Clock total: 3.69s
+post-app-crud-exercise-session-uuid-delete
+
+Span                                                       Calls       Mean      Total        Min        Max
+handler                                                        1   306.83ms   306.83ms   306.83ms   306.83ms
+defn_soft-delete-entity!                                       1   299.36ms   299.36ms   299.36ms   299.36ms
+defn_get-entity-for-user                                       1     2.15ms     2.15ms     2.15ms     2.15ms
+defn_get-user-settings                                         1     2.43ms     2.43ms     2.43ms     2.43ms
+defn_get-entity-by-id                                          1     2.42ms     2.42ms     2.42ms     2.42ms
+Clock total: 306.85ms
+post-app-crud-habit-log
+
+Span                                                       Calls       Mean      Total        Min        Max
+handler                                                        1   363.27ms   363.27ms   363.27ms   363.27ms
+defn_create-entity!                                            1   355.06ms   355.06ms   355.06ms   355.06ms
+defn_entity-doc                                                1    14.07µs    14.07µs    14.07µs    14.07µs
+defn_get-entity-by-id                                          4   835.57µs     3.34ms   470.74µs     1.76ms
+defn_get-user-settings                                         1     1.78ms     1.78ms     1.78ms     1.78ms
+Clock total: 363.28ms
+post-app-crud-medication-log
+
+Span                                                       Calls       Mean      Total        Min        Max
+handler                                                        1   368.90ms   368.90ms   368.90ms   368.90ms
+defn_create-entity!                                            1   359.34ms   359.34ms   359.34ms   359.34ms
+defn_entity-doc                                                1   118.01µs   118.01µs   118.01µs   118.01µs
+defn_get-entity-by-id                                          4   698.68µs     2.79ms   441.64µs     1.04ms
+defn_get-user-settings                                         1     1.06ms     1.06ms     1.06ms     1.06ms
+Clock total: 368.92ms
+post-app-crud-project-log-uuid
+
+Span                                                       Calls       Mean      Total        Min        Max
+handler                                                        1   362.84ms   362.84ms   362.84ms   362.84ms
+defn_update-entity!                                            1   353.66ms   353.66ms   353.66ms   353.66ms
+defn_get-entity-by-id                                          4   704.98µs     2.82ms   543.26µs     1.08ms
+defn_get-entity-for-user                                       1   706.14µs   706.14µs   706.14µs   706.14µs
+defn_get-user-settings                                         1     1.09ms     1.09ms     1.09ms     1.09ms
+Clock total: 362.85ms
+post-app-exercise-session-start
+
+Span                                                       Calls       Mean      Total        Min        Max
+defn_active-timers-for-user                                    2     3.74ms     7.47ms     3.37ms     4.10ms
+defn_fetch-entities-by-ids                                     2     1.14µs     2.27µs      888ns     1.38µs
+defn_resolve-user-settings_1                                   2     4.83µs     9.66µs     4.51µs     5.14µs
+defn_create-entity!                                            2   234.58ms   469.16ms   231.92ms   237.24ms
+defn_entity-doc                                                2    21.85µs    43.70µs    17.72µs    25.97µs
+defn_resolve-user-settings_2                                   2    648.5ns     1.30µs      597ns      700ns
+defn_get-user-settings                                         2   885.67µs     1.77ms   811.97µs   959.37µs
+defn_resolve-user-settings                                     4     3.92µs    15.70µs     1.82µs     6.47µs
+defn_get-entity-by-id                                          2   866.12µs     1.73ms   798.63µs   933.61µs
+handler                                                        2   242.42ms   484.84ms   239.00ms   245.84ms
+Clock total: 484.87ms
+post-app-exercise-session-uuid-end
+
+Span                                                       Calls       Mean      Total        Min        Max
+handler                                                        2   325.55ms   651.10ms   311.91ms   339.19ms
+defn_update-entity!                                            2   320.20ms   640.40ms   307.11ms   333.29ms
+defn_sets-for-session                                          2   502.12µs     1.00ms   373.60µs   630.65µs
+defn_get-entity-for-user                                       2     1.35ms     2.70ms   785.35µs     1.91ms
+defn_get-user-settings                                         2     1.11ms     2.21ms   946.36µs     1.27ms
+defn_get-entity-by-id                                          2     1.09ms     2.18ms   932.36µs     1.25ms
+Clock total: 651.12ms
+post-app-exercise-session-uuid-set-start
+
+Span                                                       Calls       Mean      Total        Min        Max
+handler                                                        1   304.50ms   304.50ms   304.50ms   304.50ms
+defn_create-entity!                                            1   291.61ms   291.61ms   291.61ms   291.61ms
+defn_entity-doc                                                1    16.19µs    16.19µs    16.19µs    16.19µs
+defn_sets-for-session                                          1   800.26µs   800.26µs   800.26µs   800.26µs
+defn_get-entity-for-user                                       1     4.03ms     4.03ms     4.03ms     4.03ms
+defn_get-user-settings                                         1     1.49ms     1.49ms     1.49ms     1.49ms
+defn_get-entity-by-id                                          1     1.46ms     1.46ms     1.46ms     1.46ms
+Clock total: 304.51ms
+post-app-exercise-set-uuid-line
+
+Span                                                       Calls       Mean      Total        Min        Max
+handler                                                        1   260.44ms   260.44ms   260.44ms   260.44ms
+defn_create-entity!                                            1   253.88ms   253.88ms   253.88ms   253.88ms
+defn_entity-doc                                                1    18.39µs    18.39µs    18.39µs    18.39µs
+defn_get-entity-for-user                                       1     1.38ms     1.38ms     1.38ms     1.38ms
+defn_get-user-settings                                         1     1.12ms     1.12ms     1.12ms     1.12ms
+defn_get-entity-by-id                                          1     1.11ms     1.11ms     1.11ms     1.11ms
+Clock total: 260.45ms
+post-app-exercise-set-uuid-stop
+
+Span                                                       Calls       Mean      Total        Min        Max
+handler                                                        1   296.55ms   296.55ms   296.55ms   296.55ms
+defn_update-entity!                                            1   285.11ms   285.11ms   285.11ms   285.11ms
+defn_get-entity-for-user                                       1     1.65ms     1.65ms     1.65ms     1.65ms
+defn_get-user-settings                                         1   929.68µs   929.68µs   929.68µs   929.68µs
+defn_get-entity-by-id                                          1   915.75µs   915.75µs   915.75µs   915.75µs
+Clock total: 296.57ms
+post-app-timers-start-project-log
+
+Span                                                       Calls       Mean      Total        Min        Max
+handler                                                        1   300.89ms   300.89ms   300.89ms   300.89ms
+defn_create-entity!                                            1   279.86ms   279.86ms   279.86ms   279.86ms
+defn_entity-doc                                                1    15.30µs    15.30µs    15.30µs    15.30µs
+defn_get-entity-by-id                                          2   788.57µs     1.58ms   589.75µs   987.38µs
+defn_running-timers-for-parent                                 1    14.62ms    14.62ms    14.62ms    14.62ms
+defn_fetch-entities-by-ids                                     1    903.0ns    903.0ns      903ns      903ns
+defn_get-user-settings                                         1     1.00ms     1.00ms     1.00ms     1.00ms
+Clock total: 300.90ms
+```
+
+</details>
 
 ## Raw snapshot (2026-11-04)
 
