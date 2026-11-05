@@ -294,6 +294,10 @@ figures are per query plus the handler's range.
 | `active-timers-for-user` on the page | 5–593ms | 3.3ms–447ms, 51ms mean (18) | untouched |
 | `sets-for-session`, summary page | 1.6–3.7ms | 0.3–22ms; summary 18ms total | untouched |
 
+**Subjective production feedback (2026-11-05).**
+The app owner reported a noteworthy subjective improvement in the workout session experience while using their own production account.
+This qualitative feedback complements the measured request timings above.
+
 Reading:
 
 - The active session with lines went from 4–6s per request to under 0.6s at
