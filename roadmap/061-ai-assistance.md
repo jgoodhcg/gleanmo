@@ -3,7 +3,7 @@ title: "AI Assistance Integration"
 status: active
 description: "Restore task use through conversational backlog cleanup and daily planning, starting with scoped agent access and approved batch changes"
 created: 2026-07-11
-updated: 2026-11-04
+updated: 2026-11-09
 tags: [integration, ai, mcp, api, security, llm-context]
 priority: high
 ---
@@ -403,7 +403,7 @@ Offline capture is now part of [093-inbox-quick-capture.md](./093-inbox-quick-ca
 - [ ] Should the MCP server run as a separate process (long-lived) or be spawned on demand by clients?
 - [ ] For local CLI use, is a loopback-only transport acceptable to loosen sensitivity defaults, or keep one policy everywhere?
 - [ ] Rate limiting / abuse protection — needed for a personal app, or defer?
-- [ ] Should agent writes be auditable (a log of what an agent changed)?
+- [ ] Should agent writes be auditable (a log of what an agent changed)? See "AI-created attribute on entities (2026-11-09)" in Notes.
 - [ ] How should an approved batch reject stale tasks: expected values, entity versions, or another optimistic-locking contract?
 - [ ] Companion CLI — evaluate an in-repo Rust binary alongside the original TypeScript option. Choose release platforms, GitHub Releases vs. DigitalOcean Spaces distribution, token configuration, and JSON command / MCP mode contracts.
 - [ ] Token permission UI — what does the permission matrix look like in the form? A checkbox grid (entity types × read/write) with sensitivity/archive toggles?
@@ -536,3 +536,43 @@ It previews changes to existing task states and daily selection fields, then app
 Sensitive tasks remain excluded by default.
 
 **Exercise analysis.** User asks: "Look at my recent exercises and tell me if I'm overtraining." The agent calls `list-exercise-sessions` (last N days), reads associated sets, and produces a summary. Mood and medication data — which would help the analysis — are sensitive and excluded by default; the user can opt in per-session if desired.
+
+### AI-created attribute on entities (2026-11-09)
+
+Inbox item from triage in `personal-console`:
+
+> AI-created attribute on entities. Mark records that an AI agent created (for example through the agent API, `POST /api/v1/tx`), so the user can see, filter, and review them.
+
+This item narrows the open question "Should agent writes be auditable?" above.
+It records the idea and its open questions only.
+Nothing is decided.
+
+Current state (read 2026-11-09):
+
+- New records get `::sm/created-at` from `db/mutations.clj` (line 96).
+  No meta field records who or what created a record.
+- `POST /api/v1/tx` (`api.clj`, `tx-handler`) writes through `mutations/write-entities!`.
+  The request carries the token document as `:api/token` (`wrap-api-token`), so the write path already knows which token made the change.
+- The provenance wrapper in [078-data-export.md](./078-data-export.md) applies to export payloads only.
+  It describes what an export contains, not who created a record.
+  It does not answer this item.
+- Agent discovery in this unit and the deferred audit log of agent writes ("Deferred" list above) are the closest related work.
+
+Open questions:
+
+- [ ] Attribute shape: a boolean (for example `::sm/agent-created`), a creator kind enum (`:web | :api | :import`), or a relation to the `api-token` that wrote it?
+      A token relation identifies the agent but exposes token lifecycle (revoked, expired) to every entity.
+- [ ] Creation only, or also the last agent update?
+      An agent can edit a record that the user created.
+- [ ] Is a per-entity attribute enough, or is an audit log of agent writes the correct model, with the attribute as a fast filter over it?
+- [ ] Apply to every entity through `tech.jgood.gleanmo.schema.meta`, or only to the types an agent can write?
+      Schema maps are `:closed true`, so each schema must declare the field.
+- [ ] Existing records: leave the attribute absent (unknown) or mark them?
+      Records written by the dev-only `apply-task-changes` stopgap were agent-proposed; decide if they count.
+- [ ] Imports (Airtable, Cronometer) already carry their own lineage fields.
+      Keep this attribute for agent writes only, or generalize it to a creation-source field?
+- [ ] Review UI: a filter on CRUD lists, a badge on rows and forms, a "review agent changes" page, or all three?
+      Does a review step mark a record as reviewed?
+- [ ] Follow the sparse-flag rule: set the attribute only when true, so a filter is one index lookup.
+- [ ] Can an agent set or clear the attribute through `tx`?
+      It must not; the server must derive it from the request, the way `running` is derived at write time.

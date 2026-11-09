@@ -5,7 +5,7 @@ description: "Year-at-a-glance calendar with event interactions and external syn
 tags: []
 priority: medium
 created: 2026-02-02
-updated: 2026-02-14
+updated: 2026-11-09
 ---
 
 # Calendar Implementation Requirements
@@ -309,3 +309,31 @@ Enable read-only visualization of external calendars (Google, Hey, Outlook, Appl
 - **Clickable event tiles**: Events rendered inside day cells link straight to the CRUD edit form and stop the day-level click handler, enabling in-place edits without extra steps.
 - **Past-day emphasis**: Historical dates automatically dim via opacity/text changes while keeping weekends highlighted, giving clear temporal context when scanning the grid.
 - **HTMX refresh hook**: Successful event submissions emit an `eventCreated` trigger that re-requests the year grid, so newly created events appear immediately without a manual reload.
+
+## Inbox note: moon, season, and solar-event features (2026-11-09)
+
+Inbox item from triage in `personal-console`.
+It records the idea and open questions only.
+
+> Moon-phase notifications or calendar entries (for example, full moons for moon viewing). Also analysis: correlate entities (mood, sleep, exercise, symptoms, and so on) with moon phases, seasons, and solar events (equinoxes, solstices).
+
+This unit already plans read-only lunar, solar, and season overlays ("Calendar Data Features" and "Natural Events & Indicators" above, using `commons-suncalc`).
+The inbox item adds two parts beyond display:
+
+1. **Notifications or entries.** Tell the user before a full moon (moon viewing), and possibly before equinoxes and solstices.
+2. **Analysis.** Compare entity data across moon phases, seasons, and solar events.
+
+Open questions:
+
+- [ ] Overlay only, or real calendar entries?
+      Computed overlays need no storage; stored `calendar-event` documents would sync through any future external calendar export.
+- [ ] Notification channel: in-app on today, push, or calendar alerts?
+      Push depends on the reminder milestones in [086-recurring-tasks.md](./086-recurring-tasks.md) and on push delivery in [043-pwa-experience.md](./043-pwa-experience.md).
+- [ ] Moon viewing needs local rise and set times and the user's location.
+      Use `user/time-zone` and a stored location, or a setting?
+- [ ] Analysis home: a dimension in [095-generic-entity-statistics.md](./095-generic-entity-statistics.md) (group a measure by moon phase or season), an overlay on [016-generic-viz.md](./016-generic-viz.md) charts, or a separate insights page?
+- [ ] Which measures first: mood valence and arousal, sleep, symptom severity, exercise volume?
+      `mood-log/valence` and `arousal` are numbers; enum ratings (for example `bm-log/bristol`) support counts only (see "Ratings" in `AGENTS.md`).
+- [ ] Statistical honesty: show sample counts and avoid implying causation.
+      Seasons confound with weather, daylight, and holidays; moon phases repeat about 12 times a year, so small samples give noise.
+- [ ] Southern-hemisphere seasons and astronomical versus meteorological seasons: pick one definition and show it.

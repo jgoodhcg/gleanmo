@@ -76,15 +76,16 @@ PWA notification scaffolding does not establish working reminder delivery.
   Add a super-user-only, read-only Performance monitoring permission to API tokens.
   Agent read ergonomics recorded 2026-11-04: relation filters in the scan, parent-time windows, nested exercise reads shared with 075, and an optional change feed.
   Investigate reported same-batch project/goal reference rejection after a successful dry run; align validation and document the two-batch workaround (2026-10-18).
+  AI-created attribute on entities recorded 2026-11-09: mark agent-created records so the user can see, filter, and review them; open questions only.
 - [100-agent-api-security.md](./100-agent-api-security.md) - Agent API security review (2026-10-18): every area given a verdict with a test; fixed pre-auth body size, malformed-body 500s, response caching, profiler key growth, and relations to hidden parents on `agent-api-security`, plus token expiry and a site-wide body cap; awaiting review
 - [017-infrastructure.md](./017-infrastructure.md) - Database migration from Neon to DigitalOcean
 - [014-data-migration-status.md](./014-data-migration-status.md) - Tracker for Airtable backfills and remaining imports
-- [015-exercise.md](./015-exercise.md) - Exercise tracking with superset support; notes on sets and lines re-requested 2026-10-04; browse definitions by body part, isometric work, loading, and equipment alongside label search; fix stale `#wk-log-primary` button label after inline exercise creation (2026-10-22)
-- [021-performance.md](./021-performance.md) - Performance monitoring dashboard; quick copy of the visible report
+- [015-exercise.md](./015-exercise.md) - Exercise tracking with superset support; notes on sets and lines re-requested 2026-10-04; browse definitions by body part, isometric work, loading, and equipment alongside label search; fix stale `#wk-log-primary` button label after inline exercise creation (2026-10-22); to consider: a menu entry straight to the active workout session, or one that starts one (2026-11-09)
+- [021-performance.md](./021-performance.md) - Performance monitoring dashboard; quick copy of the visible report; research questions and sources for single-core server lessons from Arjay McCandless's videos (2026-11-09, not started)
 - [013-dashboard-performance.md](./013-dashboard-performance.md) - Home page dashboard performance improvements
 - [098-perceived-performance.md](./098-perceived-performance.md) - Slow pages render a fast shell with shaped skeletons, then fill from the same URL's `?full=1` page in one or a few htmx requests; deployed, shells confirmed fast in prod 2026-10-25; open questions and region-id tests left
 - [012-daily-focus.md](./012-daily-focus.md) - Existing daily task workflow; further changes depend on the AI-assisted adoption check
-- [010-calendar.md](./010-calendar.md) - Year-at-a-glance calendar with event interactions and external sync
+- [010-calendar.md](./010-calendar.md) - Year-at-a-glance calendar with event interactions and external sync; moon-phase notifications and correlation of entities with moon phases, seasons, and solar events recorded 2026-11-09
 - [008-backlog.md](./008-backlog.md) - Minor improvements without full work-unit docs
 - [025-reading-tracker.md](./025-reading-tracker.md) - Lightweight Goodreads replacement with timer-backed sessions
 - [024-reading-schema-proposal.md](./024-reading-schema-proposal.md) - Draft Malli schemas for reading entities

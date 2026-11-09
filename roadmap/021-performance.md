@@ -5,7 +5,7 @@ description: "Performance monitoring and profiling dashboard"
 tags: []
 priority: medium
 created: 2026-02-02
-updated: 2026-10-18
+updated: 2026-11-09
 ---
 
 # Performance Monitoring Requirements
@@ -54,3 +54,42 @@ Copy the current live metrics and any displayed persisted snapshots as readable 
 Keep the copied content aligned with the selected view so it can be pasted into an issue or an agent conversation without manual selection.
 Show a brief success or failure message after the copy attempt.
 Confirm the exact text layout when implementing the action.
+
+## Research: single-core server lessons (2026-11-09) — not started
+
+Inbox item from triage in `personal-console`.
+Record of the questions and sources only; the research is not done.
+
+Arjay McCandless publishes videos that load-test web stacks on a small DigitalOcean server ("max out a cheap server").
+Gleanmo runs as one App Platform container with 1 GB RAM and 1 shared vCPU ([077](./077-scheduled-work-multi-instance.md)), on the JVM with XTDB 1.x over PostgreSQL.
+The goal is to find which of his lessons apply to that box.
+
+### Sources
+
+- "Max out a cheap server" video: <https://www.youtube.com/watch?v=TbsynnWC6BA> (not yet reviewed).
+- "Which Programming Language Can Handle the Most Users on a $12 Server?" <https://www.youtube.com/watch?v=sQXFhh_PiG4>
+- "I Asked Expert Programmers to Max Out a $12 Server" <https://www.youtube.com/watch?v=QGWKCaglSBI>
+- Challenge rules: <https://github.com/arjaythedev/twelve-dollar-server-challenge>
+- Existing summary of the two videos above: `~/projects/agent-blueprint/skills/choosing-app-stack/references/twelve-dollar-server-evidence.md` (outside this repo; read-only).
+  It records a 1 vCPU / 2 GB droplet, a Spring Boot JVM at about 600 MB, and PostgreSQL CPU as the first limit for the fast stacks.
+- To do during research: search for other relevant videos from the same creator and list them here.
+
+### Questions
+
+- [ ] Which lessons transfer to a 1 GB container, when the videos used 2 GB?
+      What heap, metaspace, and direct memory does the app use in prod now?
+- [ ] JVM flags: the `Dockerfile` `CMD` sets no heap size or GC.
+      Does container-aware ergonomics pick a good heap and collector for 1 GB and 1 shared vCPU (Serial GC is the default under 2 CPUs)?
+- [ ] Thread counts: how many Jetty, XTDB, Chime, and Hikari threads run on one core, and do they contend?
+- [ ] Connection pool: `:biff.xtdb.jdbc-pool/maximumPoolSize` is 5 in prod (`resources/config.edn:22`), set for Neon.
+      The videos found pool size and timeouts limited throughput before the language did.
+      What size fits one core after the move off Neon ([017](./017-infrastructure.md))?
+- [ ] Database process: the videos found that a separate database process was the first limit on one host.
+      XTDB 1.x keeps its index in local RocksDB and the document and transaction logs in PostgreSQL.
+      Where does a request spend CPU: app, RocksDB, or the network to PostgreSQL?
+- [ ] Request shape: the shells and `?full=1` fills ([098](./098-perceived-performance.md), [105](./105-slow-content-after-shell.md)) double the requests per page view.
+      What does that cost on one core?
+- [ ] Which "defaults cost more than languages" items exist here (driver settings, per-request work, logging, Tufte profiling overhead)?
+- [ ] Which techniques from the optimized round apply without trading away safety or maintainability, and which do not apply to XTDB at all (for example, group commit)?
+- [ ] How to measure: a synthetic load test against a local container limited to 1 CPU and 1 GB, compared through [076](./076-performance-regression-tracking.md)?
+- [ ] Output: findings in this section, or a separate unit if the research produces a change plan.

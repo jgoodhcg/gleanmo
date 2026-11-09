@@ -5,7 +5,7 @@ description: "Exercise tracking with superset support and Airtable backfill"
 tags: []
 priority: high
 created: 2026-02-02
-updated: 2026-10-22
+updated: 2026-11-09
 ---
 
 # Exercise Tracking Requirements
@@ -347,3 +347,31 @@ To fix this defect:
 - Delegate the `change` listener on `form` for `select[name$=exercise-id]`.
 - When `htmx:afterSettle` fires inside `[data-line-form]`, sync the line defaults and call `syncPrimary()`.
 - In `e2e/scripts/test-inline-create.ts:243-276`, submit an inline exercise on the workout screen and assert `#wk-log-primary` shows the new exercise label.
+
+## Inbox note: straight to the workout session (2026-11-09) — to consider
+
+Inbox item from triage in `personal-console`.
+This is an item to consider, not a decision.
+
+> Now: menu → workout log → list of sessions with a "start session" button → active session. Consider a menu option that goes straight to the active session, or starts one and navigates to it.
+
+Current state (read 2026-11-09, not confirmed with the user):
+
+- The sidebar Quick Add "workout" link (`app/shared.clj:116`) already goes to `/app/exercise/session`.
+  That screen (`app/workout.clj`, `workout-screen`) shows the open session if one exists, otherwise the start form with recent sessions.
+- The activity-logs dashboard links to the CRUD list `/app/crud/exercise-session` (`app/dashboards.clj:113`).
+  The described path ("list of sessions") can be this list or the recent sessions on the idle screen.
+- The "Running now" strip (`app/overview.clj:282`) links to the live screen when a session is open.
+
+Open questions:
+
+- [ ] Which menu path did the user follow?
+      If it is the CRUD list, the fix can be a link change, not a new action.
+- [ ] Should one tap start a session with no location and open it, or open the start form?
+      The start form asks for an optional location (`idle-view`).
+- [ ] If a session is already open, should the menu entry resume it, and must it never start a second one?
+- [ ] A one-tap start is a POST from a menu.
+      Check it against the double-submit and in-flight feedback work in [079](./079-htmx-navigation-consistency.md).
+- [ ] Load time after the tap matters as much as the tap count.
+      [105-slow-content-after-shell.md](./105-slow-content-after-shell.md) records the workout screen at 13–571ms per request after the 2026-11-05 deploy.
+- [ ] The same question applies to bouldering (`/app/boulder/session`, [009](./009-bouldering.md)); decide both together.
