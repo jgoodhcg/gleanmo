@@ -3,7 +3,7 @@ title: "Slow Content After the Shell"
 status: active
 description: "The shells from 098 paint fast, but the regions you act on still take 1–5s in prod; attribute each deferred region's cost, rank the regions, and fix the queries behind them"
 created: 2026-10-25
-updated: 2026-11-05
+updated: 2026-11-11
 tags: [performance, xtdb, queries]
 priority: high
 ---
@@ -49,6 +49,186 @@ inferred from the call count and the min/max.
 The active workout shell isn't in this snapshot (no active session was
 opened). 098 estimated it at ~1.5s, because `lines-for-sets` runs in the
 shell there.
+
+## Current baseline (2026-11-11, SHA b41cee67)
+
+User-supplied report from **Performance Dashboard (This Instance)**.
+The environment was not independently checked.
+This is the same reported instance and SHA as the 2026-11-05 post-deploy baseline.
+
+- Instance: `21af979d-41f1-4fdc-b71f-972e3ae5ab10`
+- Git SHA: `b41cee67824dfc8d5596feb8347d6041c6cb4136`
+- Total persisted snapshots: **2**
+- Latest persisted snapshot: `2026-11-11T14:54:44.054984306Z`
+- Live metrics captured: `2026-11-11T14:57:07.022987595Z`
+- Live window: since the last persist, approximately **2m 23s**.
+
+The live metrics below are separate from the two persisted snapshots.
+This records the supplied report; no persist/reset action was performed for this documentation change.
+
+### Route summary
+
+Values are handler spans, except the final column.
+Route labels are preserved because the report does not separate shell requests from full requests.
+
+| Route label | Calls | Mean | Total | Min | Max | Clock total |
+|---|---:|---:|---:|---:|---:|---:|
+| `get-app-goals-suggestion` | 1 | 11.98s | 11.98s | 11.98s | 11.98s | 11.98s |
+| `get-app-goal-uuid` | 2 | 3.84s | 7.67s | 3.64s | 4.04s | 7.67s |
+| `get-app-goals` | 6 | 2.95s | 17.73s | 22.75ms | 6.12s | 17.73s |
+| `get-app` | 3 | 894.40ms | 2.68s | 8.16ms | 2.25s | 2.68s |
+| `get-app-goal-uuid-edit` | 1 | 732.10ms | 732.10ms | 732.10ms | 732.10ms | 732.13ms |
+| `get-app-monitoring-performance` | 1 | 492.21ms | 492.21ms | 492.21ms | 492.21ms | 492.31ms |
+| `other` | 1 | 5.99s | 5.99s | 5.99s | 5.99s | 5.99s |
+| `get-sw-js` | 9 | 52.62ms | 473.60ms | 2.85ms | 438.26ms | 475.26ms |
+| `get-vendor-echarts-6-0-0-echarts-min-js` | 1 | 1.65ms | 1.65ms | 1.65ms | 1.65ms | 1.74ms |
+| `get-fonts-space-mono-space-mono-400-italic-latin-woff2` | 1 | 731.02µs | 731.02µs | 731.02µs | 731.02µs | 759.29µs |
+
+### Findings and next checks
+
+1. **Goals are the largest observed page wait.**
+   `goal-source-records` accounts for 11.95s of the suggestion handler's 11.98s.
+   On goal detail, its two calls total 7.56s against 7.67s of handler time.
+   On the goals list, its 12 calls total 17.31s against 17.73s of handler time.
+   Add step 0's per-source attribution, including suggestion and detail, before selecting a query fix.
+2. **The home timeline remains slow.**
+   `recent-activity-across-types` takes 1.51s; `bounded-pmap` takes 1.46s, with the `task` span at 1.45s.
+   The task scan remains the largest measured branch.
+   `habit-log` takes 603.10ms and `meditation-log` takes 474.78ms.
+   Check the task query shape after goal-source attribution.
+3. **Goal edit needs a separate check.**
+   `all-for-user-query` takes 685.86ms within a 732.10ms handler.
+   Its nested `all-entities-for-user` takes 685.81ms; `fetch-entities-by-ids` totals 476.50ms.
+   Identify the loaded relation and required fields before choosing a targeted query or shared picker improvement.
+4. **Timer spikes persist in this sample.**
+   Home's `active-timers-for-user` ranges from 1.54ms to 725.24ms across five calls, averaging 167.91ms.
+   Cache state and the cause of the spike are unverified.
+5. **Metrics persistence also costs time.**
+   `other` records a 5.99s handler containing `put-performance-report!` at 4.20s.
+   The report does not identify the exact route.
+   Keep this observation separate from page-query work; monitoring follow-ups belong in [021](./021-performance.md) and [076](./076-performance-regression-tracking.md).
+
+Span totals include nested work and parallel branches; do not add them to estimate request wall time.
+The sample is small, cache state is unknown, and handler aggregates mix request tiers.
+These observations identify investigation targets; they do not establish a regression against earlier snapshots.
+Workout, Today, and Timers page routes are absent, so this sample cannot assess their current performance.
+
+For the next comparison, record the SHA, instance, persist boundaries, route coverage, and cold/warm state.
+Exercise the same pages and distinguish shell/full requests and goal sources.
+Retain call counts, ranges, and totals alongside means.
+The immediate sequence is step 0 attribution, goal-source investigation, then the home task scan.
+The earlier workout priority below is historical; its completed changes and measurements remain under the workout section.
+
+### Supplied live spans
+
+All non-handler spans from the supplied report are retained below.
+Handler spans and route clock totals are in the route summary above.
+Repeated span labels remain separate rows, as supplied.
+
+```text
+Span | Calls | Mean | Total | Min | Max
+
+get-app
+calendar-event | 1 | 1.38ms | 1.38ms | 1.38ms | 1.38ms
+defn_active-timers-for-user | 5 | 167.91ms | 839.53ms | 1.54ms | 725.24ms
+meditation-log | 1 | 474.78ms | 474.78ms | 474.78ms | 474.78ms
+reading-log | 1 | 8.61ms | 8.61ms | 8.61ms | 8.61ms
+calendar-event | 1 | 8.81ms | 8.81ms | 8.81ms | 8.81ms
+defn_direct-sensitivity-clauses | 1 | 20.50µs | 20.50µs | 20.50µs | 20.50µs
+defn_recent-activity-across-types | 1 | 1.51s | 1.51s | 1.51s | 1.51s
+defn_all-entities-for-user | 1 | 15.26ms | 15.26ms | 15.26ms | 15.26ms
+defn_fetch-entities-by-ids | 13 | 1.91ms | 24.85ms | 301ns | 13.19ms
+recent-activity-pull | 1 | 13.36ms | 13.36ms | 13.36ms | 13.36ms
+defn_resolve-user-settings_1 | 13 | 14.95µs | 194.39µs | 1.28µs | 110.80µs
+symptom-episode | 1 | 1.11ms | 1.11ms | 1.11ms | 1.11ms
+boulder-session | 1 | 1.23ms | 1.23ms | 1.23ms | 1.23ms
+symptom-log | 1 | 2.54ms | 2.54ms | 2.54ms | 2.54ms
+mood-log | 1 | 861.43µs | 861.43µs | 861.43µs | 861.43µs
+defn_dashboard-upcoming-events | 1 | 15.51ms | 15.51ms | 15.51ms | 15.51ms
+defn_resolve-user-settings_2 | 13 | 764.0ns | 9.93µs | 172ns | 1.36µs
+defn_pinned-goals-for-user | 5 | 1.53ms | 7.64ms | 334.91µs | 5.51ms
+defn_bounded-pmap | 1 | 1.46s | 1.46s | 1.46s | 1.46s
+defn_get-user-authz | 3 | 631.63µs | 1.89ms | 424.06µs | 979.61µs
+defn_windowed-scan | 13 | 223.02ms | 2.90s | 850.03µs | 1.45s
+project-log | 1 | 113.44ms | 113.44ms | 113.44ms | 113.44ms
+habit-log | 1 | 603.10ms | 603.10ms | 603.10ms | 603.10ms
+exercise-session | 1 | 97.65ms | 97.65ms | 97.65ms | 97.65ms
+defn_get-user-settings | 3 | 932.71µs | 2.80ms | 839.59µs | 1.12ms
+task | 1 | 1.45s | 1.45s | 1.45s | 1.45s
+bm-log | 1 | 47.83ms | 47.83ms | 47.83ms | 47.83ms
+defn_resolve-user-settings | 26 | 12.15µs | 315.92µs | 578ns | 113.02µs
+defn_get-entity-by-id | 145 | 3.81ms | 552.58ms | 178.04µs | 420.88ms
+defn_count-tasks-by-state | 1 | 59.56ms | 59.56ms | 59.56ms | 59.56ms
+calendar-event | 1 | 66.18µs | 66.18µs | 66.18µs | 66.18µs
+medication-log | 1 | 92.74ms | 92.74ms | 92.74ms | 92.74ms
+
+get-app-goal-uuid
+defn_goal-source-records | 2 | 3.78s | 7.56s | 3.55s | 4.00s
+defn_fetch-entities-by-ids | 14 | 103.18ms | 1.44s | 213ns | 448.36ms
+defn_resolve-user-settings_1 | 4 | 13.47µs | 53.87µs | 5.61µs | 25.56µs
+defn_get-entity-for-user | 2 | 2.38ms | 4.77ms | 1.91ms | 2.86ms
+defn_resolve-user-settings_2 | 4 | 1.09µs | 4.36µs | 829ns | 1.72µs
+defn_pinned-goals-for-user | 2 | 1.13ms | 2.26ms | 747.09µs | 1.51ms
+defn_get-user-authz | 2 | 18.46ms | 36.92ms | 2.98ms | 33.94ms
+defn_get-user-settings | 2 | 3.56ms | 7.12ms | 2.31ms | 4.81ms
+defn_resolve-user-settings | 8 | 9.12µs | 72.97µs | 1.85µs | 26.59µs
+defn_get-entity-by-id | 4 | 10.98ms | 43.91ms | 2.30ms | 33.87ms
+
+get-app-goal-uuid-edit
+defn_all-entities-for-user | 1 | 685.81ms | 685.81ms | 685.81ms | 685.81ms
+defn_fetch-entities-by-ids | 2 | 238.25ms | 476.50ms | 396ns | 476.50ms
+defn_resolve-user-settings_1 | 1 | 39.28µs | 39.28µs | 39.28µs | 39.28µs
+defn_get-entity-for-user | 1 | 1.28ms | 1.28ms | 1.28ms | 1.28ms
+exercise | 1 | 208.88ms | 208.88ms | 208.88ms | 208.88ms
+defn_resolve-user-settings_2 | 2 | 946.0ns | 1.89µs | 792ns | 1.10µs
+defn_pinned-goals-for-user | 1 | 799.14µs | 799.14µs | 799.14µs | 799.14µs
+defn_get-user-authz | 1 | 2.24ms | 2.24ms | 2.24ms | 2.24ms
+defn_all-for-user-query | 1 | 685.86ms | 685.86ms | 685.86ms | 685.86ms
+defn_get-user-settings | 1 | 5.25ms | 5.25ms | 5.25ms | 5.25ms
+defn_resolve-user-settings | 3 | 16.45µs | 49.35µs | 3.56µs | 40.28µs
+defn_get-entity-by-id | 3 | 2.68ms | 8.05ms | 617.54µs | 5.23ms
+
+get-app-goals
+defn_reading-logs-for-book | 3 | 11.88ms | 35.64ms | 9.14ms | 13.79ms
+defn_goal-source-records | 12 | 1.44s | 17.31s | 12.24ms | 4.20s
+defn_goals-for-user | 6 | 4.52ms | 27.15ms | 2.01ms | 6.48ms
+defn_all-entities-for-user | 6 | 4.48ms | 26.87ms | 1.99ms | 6.41ms
+defn_fetch-entities-by-ids | 57 | 39.38ms | 2.24s | 396ns | 508.56ms
+defn_resolve-user-settings_1 | 12 | 53.39µs | 640.71µs | 4.45µs | 441.43µs
+goal | 6 | 3.16ms | 18.98ms | 1.17ms | 4.66ms
+defn_resolve-user-settings_2 | 12 | 878.6666666666666ns | 10.54µs | 463ns | 2.67µs
+defn_pinned-goals-for-user | 6 | 1.51ms | 9.05ms | 704.60µs | 4.66ms
+defn_get-user-authz | 6 | 1.40ms | 8.39ms | 507.63µs | 4.90ms
+defn_get-user-settings | 6 | 4.08ms | 24.50ms | 806.18µs | 11.40ms
+defn_resolve-user-settings | 24 | 28.66µs | 687.76µs | 1.47µs | 442.89µs
+defn_get-entity-by-id | 12 | 2.69ms | 32.29ms | 500.68µs | 11.34ms
+
+get-app-goals-suggestion
+defn_goal-source-records | 1 | 11.95s | 11.95s | 11.95s | 11.95s
+defn_fetch-entities-by-ids | 5 | 469.26ms | 2.35s | 422.98ms | 557.99ms
+defn_resolve-user-settings | 2 | 7.67µs | 15.34µs | 4.88µs | 10.46µs
+defn_resolve-user-settings_1 | 1 | 9.21µs | 9.21µs | 9.21µs | 9.21µs
+defn_resolve-user-settings_2 | 1 | 758.0ns | 758.0ns | 758ns | 758ns
+defn_get-user-settings | 1 | 1.15ms | 1.15ms | 1.15ms | 1.15ms
+defn_get-entity-by-id | 1 | 1.11ms | 1.11ms | 1.11ms | 1.11ms
+
+get-app-monitoring-performance
+defn_entity-history-desc | 2 | 455.63µs | 911.26µs | 247.52µs | 663.74µs
+defn_fetch-entities-by-ids | 1 | 298.0ns | 298.0ns | 298ns | 298ns
+defn_resolve-user-settings_1 | 1 | 23.94µs | 23.94µs | 23.94µs | 23.94µs
+defn_resolve-user-settings_2 | 1 | 918.0ns | 918.0ns | 918ns | 918ns
+defn_pinned-goals-for-user | 1 | 932.16µs | 932.16µs | 932.16µs | 932.16µs
+defn_get-user-authz | 2 | 734.69µs | 1.47ms | 634.63µs | 834.74µs
+defn_get-user-settings | 1 | 6.08ms | 6.08ms | 6.08ms | 6.08ms
+defn_resolve-user-settings | 2 | 14.50µs | 29.00µs | 4.17µs | 24.83µs
+defn_get-entity-by-id | 3 | 2.49ms | 7.48ms | 622.47µs | 6.03ms
+
+other
+defn_put-performance-report! | 1 | 4.20s | 4.20s | 4.20s | 4.20s
+defn_get-user-authz | 1 | 519.52µs | 519.52µs | 519.52µs | 519.52µs
+defn_get-entity-by-id | 2 | 2.34ms | 4.68ms | 512.57µs | 4.17ms
+defn_get-user-settings | 1 | 4.21ms | 4.21ms | 4.21ms | 4.21ms
+```
 
 ## Priorities
 
