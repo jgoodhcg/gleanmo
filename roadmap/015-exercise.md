@@ -5,7 +5,7 @@ description: "Exercise tracking with superset support and Airtable backfill"
 tags: []
 priority: high
 created: 2026-02-02
-updated: 2026-11-09
+updated: 2026-11-11
 ---
 
 # Exercise Tracking Requirements
@@ -375,3 +375,39 @@ Open questions:
 - [ ] Load time after the tap matters as much as the tap count.
       [105-slow-content-after-shell.md](./105-slow-content-after-shell.md) records the workout screen at 13–571ms per request after the 2026-11-05 deploy.
 - [ ] The same question applies to bouldering (`/app/boulder/session`, [009](./009-bouldering.md)); decide both together.
+
+## Inbox note: quick edit of timer start and end (2026-11-11) — to consider
+
+Inbox item from triage in `personal-console` on 2026-11-11.
+This is an idea with open questions, not a decision.
+
+> Quickly edit the beginning and end times of a timer. Workout session sets need it most (`Stop timer`, `Resume timer`), but other timers may benefit too.
+
+Current state (read 2026-11-11 from `app/workout.clj`, not confirmed with the user):
+
+- A **running** set or session already has `−`/`+` one-minute controls (`duration-adjustment-controls`, `POST /set/:id/adjust`, `POST /session/:id/adjust`).
+  They move `beginning` only, accept only ±60 seconds, and clamp so a set cannot start after now and a session cannot start after its first set.
+- A running set can also restart its clock at now (`restart-set!`).
+- A **stopped or finished** set has no quick control.
+  Its `end` is editable only through `edit` on the set card, which opens the generic `exercise-set` CRUD form with the unbounded Session select (see "Still open" above and [069](./069-crud-relation-select-scale.md)).
+- Other timers (project-log, reading-log, meditation, and the [066](./066-unified-timer-page.md) workspace) have no quick time edit.
+  [026](./026-roam-integration.md) lists ±5, ±15, ±30 minute buttons for project timers as an unchecked MVP item, and [052](./052-activity-timeline.md) suggests inline timestamp adjustment on the timeline.
+
+Open questions:
+
+- [ ] Inline edit on the set card, or a small dialog?
+      A dialog could use the shared modal from [067](./067-global-action-modal.md).
+- [ ] Nudge buttons, typed time values, or both?
+      Which step sizes: the current 1 minute, or the 5/15/30 from 026?
+- [ ] Minute or second precision?
+      Sets are short, so a minute step may be too coarse for an `end`; the set clock shows seconds.
+- [ ] How does editing interact with a **running** timer?
+      Only `beginning` exists to edit; does an end edit on a running set stop it?
+- [ ] How does it interact with **`Resume timer`**?
+      Resume clears `end` and keeps counting from the original beginning, so an edited end is lost on resume.
+      Should resume be offered after an end edit, or should resume keep the edited end as a pause?
+- [ ] Which validations apply?
+      End after beginning; sets inside their session's interval; no overlap with the neighbouring set; the `running` flag ([071](./071-timer-running-flag.md)) re-derived when `end` changes.
+- [ ] Does the bare-set `auto-started` provenance change when the user edits a fabricated beginning?
+- [ ] Should the control be generic in `timer/routes.clj` so every timer entity gets it, or start with workout sets and generalize later?
+      Bouldering attempts ([009](./009-bouldering.md)) have the same stop/resume shape.
