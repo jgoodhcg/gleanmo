@@ -114,6 +114,7 @@ PWA notification scaffolding does not establish working reminder delivery.
 
 ### Draft
 
+- [107-api-exercise-line-list-500.md](./107-api-exercise-line-list-500.md) - `GET /api/v1/entities/exercise-line` returns 500 at every offset (including 0) after one successful first page on 2026-11-13; other types paginate fine
 - [106-standard-script-names.md](./106-standard-script-names.md) - Migrate callers to standard commands after the initial compatibility aliases; preserve existing workflows.
 
 - [104-recorded-time-zone.md](./104-recorded-time-zone.md) - Every entity with a timestamp or interval stores the zone it was recorded in (12 lack it), defaulted from the user setting and used to both parse and render its instants; m008 backfill, converter fix, and an enforcing registry test
