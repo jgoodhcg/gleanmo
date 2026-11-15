@@ -114,6 +114,7 @@ PWA notification scaffolding does not establish working reminder delivery.
 
 ### Draft
 
+- [108-time-align.md](./108-time-align.md) - Daily planning, tracking, and variance review (`plan-item` anchored windows and flexible budgets compared at read time against activity logs on `/app/align`)
 - [107-api-exercise-line-list-500.md](./107-api-exercise-line-list-500.md) - `GET /api/v1/entities/exercise-line` returns 500 at every offset (including 0) after one successful first page on 2026-11-13; other types paginate fine
 - [106-standard-script-names.md](./106-standard-script-names.md) - Migrate callers to standard commands after the initial compatibility aliases; preserve existing workflows.
 
