@@ -3,7 +3,7 @@ title: "Slow Content After the Shell"
 status: active
 description: "The shells from 098 paint fast, but the regions you act on still take 1–5s in prod; attribute each deferred region's cost, rank the regions, and fix the queries behind them"
 created: 2026-10-25
-updated: 2026-11-11
+updated: 2026-11-15
 tags: [performance, xtdb, queries]
 priority: high
 ---
@@ -271,6 +271,9 @@ check is.
    window is so much more expensive than every other type. Candidates: task
    volume in the window, or the scan's sort key. See 013's "a bound clause
    defeats range push-down" finding.
+   - Diagnosed 2026-11-15: it's the sort key. The fix and the overall home
+     query shape are in
+     [Home timeline: union of range scans](#home-timeline-union-of-range-scans-2026-11-15).
 4. **Running timers: `active-timers-for-user` spikes.** The max is 625ms
    against a 1.5ms min. Confirm that every timer entity declares `running` and
    that prod docs were backfilled ([071](./071-timer-running-flag.md)). If
@@ -320,6 +323,138 @@ step 0):
   [021-performance.md](./021-performance.md),
   [074-query-shape-audit.md](./074-query-shape-audit.md),
   [076-performance-regression-tracking.md](./076-performance-regression-tracking.md)
+
+## Home timeline: union of range scans (2026-11-15)
+
+Guidance for priority 3. This comes from reading the code against the
+2026-11-11 snapshot. None of it is measured yet; the checks at the end come
+first.
+
+### What the timeline is for
+
+> "The timeline is meant to be a quick reference for me to get back to
+> somethign I just made or changed or is configured to be relevant at a time
+> near "now"."
+> — 2026-11-15
+
+A task can therefore belong on home for four reasons: created or edited
+recently, finished recently, due near today, or focused near today.
+
+### Why the task scan is the wall
+
+`recent-activity-order-keys` (`app/overview.clj:36`) has no `"task"` entry, so
+the task scan falls back to `::sm/created-at`. `build-windowed-scan-query`
+(`db/queries.clj:342`) lets the range drive and filters user and type on the
+returned tuples. For the other twelve types that works, because the sort key
+is a domain field only that type carries (`:habit-log/timestamp`), so the
+attribute's index works as a per-type index. `::sm/created-at` is on every
+document, so the task scan walks every document of every type written in the
+90-day window (exercise lines, sets, Cronometer imports) and discards almost
+all of them. That accounts for the ~0.84s minimum.
+
+It's also wrong, not just slow. `task-anchor` (`app/overview.clj:198`) places a
+task at `done-at`, then `due-on`, then `focus-date`. Selection still uses
+`created-at`, so a task created four months ago and finished today never
+enters the window.
+
+### Scan-shape rules
+
+XTDB 1.x has no tables and no composite indexes. Each attribute has its own
+value-sorted index. A range seeks into the index of the attribute it compares
+and reads forward, and it prunes only if that attribute drives the join.
+Clause order in `:where` doesn't pick the driver. The planner reorders by
+estimated cardinality, and a bound equality (constant or `:in` value) looks
+selective, so it wins. To make a range drive, leave user and type unbound
+(output variables) and filter the tuples afterwards. Keep the user filter;
+only where it runs changes. With one user, `[?e :user/id me]` matches the
+whole database, so letting it drive is a full scan.
+
+- **A question about one type in a time range** ranges over a domain field
+  that type owns.
+- **A question about all types** ("what did I touch recently") ranges over a
+  universal attribute, scanned **once**, with the tuples sent to their types
+  in Clojure.
+- **Never** a per-type query ranging over a universal attribute. That is
+  this bug: one walk of every recent write per type.
+
+Universal attributes (`:user/id`, `::sm/type`, `::sm/created-at`, sparse
+`::sm/deleted-at`) are still right for identity, ownership, generic CRUD code
+and sparse flags. Don't add per-type copies of them to fake an index.
+`:task/created-at` was considered and rejected: it would duplicate
+`::sm/created-at`, need a prod backfill, and keep the selection mismatch above.
+
+### Design
+
+Home's timeline becomes a union of range scans:
+
+| Scan | Runs | Catches | Window |
+|---|---|---|---|
+| `::sm/created-at >= since` | once, all types | anything just made | days, not 90 |
+| `::sm/edited-at >= since` (phase 2) | once, all types | anything just changed | days |
+| Existing per-type domain keys (`:habit-log/timestamp`, `:project-log/beginning`, …) | per type, unchanged | activity that happened near now | current |
+| `:task/done-at >= since` | task only | finished recently | days |
+| `:task/due-on`, `:task/focus-date` in `[today-N, today+N]` | task only | scheduled near now | days on both sides of today |
+
+1. Run the scans index-only (`[?e ?sort ?user ?type]`, no pull).
+2. Keep tuples for this user whose type is a timeline type.
+3. Deduplicate by id, keeping **which scan matched and its time**. A habit
+   log made today comes back from its own scan and from `created-at`.
+4. Sort, cut to the page, then one `fetch-entities-by-ids`.
+5. Place each item on the timeline at the time it matched on, not the
+   generic `task-anchor` order. Otherwise a task edited today with a due date
+   next month shows up under next month.
+
+Notes:
+
+- `due-on` and `focus-date` are `:local-date`. `since`/`until` must be
+  `LocalDate`s in the user's zone, or the range silently matches nothing
+  (`windowed-scan` docstring).
+- The shared `created-at` scan is the same walk that costs ~0.84s today. It
+  becomes cheap only because it runs once and its window shrinks to days. At
+  90 days it would just move the wall.
+- Drop `"task"`'s fallback to `::sm/created-at`. No type should fall back
+  to a universal key.
+- The scans stay in `db/queries.clj` under `defnp`, each with its own span,
+  behind an intent-shaped public function (`:since`, `:limit`, the reasons
+  wanted). How it's built from scans is a private detail.
+
+### Phase 2: `::sm/edited-at`
+
+Nothing records when a document last changed. Edit time exists only as
+`tx-time` in entity history (`db/queries.clj:1128`), which is per entity and
+can't be range-scanned across documents. "Recently changed" needs an
+attribute:
+
+- Set `::sm/edited-at` on every write in `db/mutations.clj`, creation
+  included, so it also covers "created". The `created-at` scan may then be
+  dropped.
+- This is a real domain fact you want shown, not an index workaround, so it
+  is allowed under the AGENTS.md rule against invented index attributes.
+- It's accretive: optional in every schema, no backfill. Old documents gain it
+  on their next edit. Schemas are `:closed true`, and 23 schema files list
+  `::sm/created-at` explicitly, so each needs the new optional field.
+- Universal versus per-type is a measurement call. Start universal with a
+  short window. If bulk writes (Cronometer imports, workout lines) make the
+  single scan slow, use per-type `edited-at` only on timeline types.
+
+### Check before building
+
+- `xt/attribute-stats` for `::sm/created-at`, `:task/done-at`,
+  `:task/due-on`, `:task/focus-date`.
+- Documents written per day by type, especially on Cronometer import days.
+  This sets the shared scan's window and decides universal versus per-type
+  for `edited-at`.
+- `-Dorg.slf4j.simpleLogger.log.xtdb.query=debug` on each new scan, confirming
+  the range attribute drives (`:join-order`), per
+  [074-query-shape-audit.md](./074-query-shape-audit.md).
+- A prod before/after snapshot, per the Specification above.
+
+### Out of scope here
+
+- Shrinking the other per-type windows from 90 days, and the fan-out
+  concurrency of 3. Revisit once the task wall is gone.
+- Carrying the time zone in ctx (141 `get-entity-by-id` calls per home load)
+  and the `active-timers-for-user` ordering are separate items.
 
 ## Workout screen (2026-11-02)
 
