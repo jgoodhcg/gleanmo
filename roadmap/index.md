@@ -8,19 +8,19 @@ goal: "Get off Neon/Hikari pain and Airtable dependency while keeping Gleanmo fa
 ## Current Focus
 
 - [017-infrastructure.md](./017-infrastructure.md) - Database migration from Neon to DigitalOcean (now the top priority — see note below)
-- [014-data-migration-status.md](./014-data-migration-status.md) - Tracker for Airtable backfills and remaining imports (Airtable exit complete; retirement housekeeping left)
-- [063-qol-quick-actions.md](./063-qol-quick-actions.md) - Navigation & logging QOL (analytics-backed; items 3-5 remain)
+- [014-data-migration-status.md](./014-data-migration-status.md) - Airtable retirement and non-Airtable source tracking
+- [063-qol-quick-actions.md](./063-qol-quick-actions.md) - Navigation & logging QOL (analytics-backed; items 1–4 implemented, home strip needs reconciliation)
 - [039-local-dev-db-locking.md](./039-local-dev-db-locking.md) - RocksDB file lock prevents running REPL and CLI migrations concurrently
 - [078-data-export.md](./078-data-export.md) - One `/app/export` page: generic per-entity exports plus named composite exports, feeding the health-coach agent by copy-paste (interim to 061-ai-assistance.md)
-- [075-exercise-export.md](./075-exercise-export.md) - The exercise composite (session → set → line) registered in the data-export page
-- [061-ai-assistance.md](./061-ai-assistance.md) - Priority raised to high 2026-10-04: the dev-only `export-tasks` / `apply-task-changes` stopgap has now been used twice for task cleanup
+- [075-exercise-export.md](./075-exercise-export.md) - Build the exercise export assembler (sessions → sets → lines). Page registration depends on 078.
+- [061-ai-assistance.md](./061-ai-assistance.md) - Scoped API v1 and agent discovery are implemented. The task adoption check remains open.
 
 ## Prioritization Lens
 
 Immediate work should remove infrastructure friction or reduce dependency on Airtable as a system of record. Prioritize in this order:
 
 1. Move production database hosting off Neon and stabilize connection behavior.
-2. Finish remaining Airtable imports and make Gleanmo the source of truth.
+2. Archive the final Airtable export and retire the base.
 3. Fix local migration workflow friction that slows data-porting work.
 4. Preserve lineage and cleanup metadata only where it helps migration confidence.
 5. Resume product polish after the database and Airtable exit paths are complete.
@@ -31,18 +31,16 @@ on same-day exports: 1,132 symptom-logs, 24 mood-logs, 277 boulder-problems /
 lines. No Airtable-backed dataset remains — see
 [014-data-migration-status.md](./014-data-migration-status.md). Remaining exit work is
 retirement housekeeping: a final archive export and shutting the base down.
-With item 2 of the lens discharged, priority 1 (Neon → DigitalOcean,
+With imports complete, priority 1 (Neon → DigitalOcean,
 [017-infrastructure.md](./017-infrastructure.md)) is now the top of the list, and the
-unfinished QOL batch items 3-5 are no longer competing with a migration.
+remaining home quick-actions work are no longer competing with a migration.
 
 ## Secondary Focus
 
-- [061-ai-assistance.md](./061-ai-assistance.md) - First task priority: conversational backlog cleanup and approved updates, followed by a one-week adoption check
 - [021-performance.md](./021-performance.md) - Performance monitoring and profiling dashboard
 - [013-dashboard-performance.md](./013-dashboard-performance.md) - Home page dashboard performance improvements
 - [105-slow-content-after-shell.md](./105-slow-content-after-shell.md) - The regions behind the fast shells still take 1–5s; attribute, rank, and fix them
 - [012-daily-focus.md](./012-daily-focus.md) - Existing daily task workflow; evaluate a manageable chosen list after conversational cleanup
-- [083-lucide-icon-consolidation.md](./083-lucide-icon-consolidation.md) - All three phases implemented on `dev` 2026-09-16; mark done and archive once shipped
 - [010-calendar.md](./010-calendar.md) - Year-at-a-glance calendar with event interactions and external sync
 - [008-backlog.md](./008-backlog.md) - Minor improvements without full work-unit docs
 
@@ -52,7 +50,7 @@ Task use stopped after the backlog became overwhelming.
 Within task work, prioritize renewed use before expanding organization features.
 This sequence does not reorder the infrastructure priorities above.
 
-1. Deliver scoped agent access for conversational cleanup, next-action selection, and approved batch updates in [061-ai-assistance.md](./061-ai-assistance.md).
+1. Use the scoped agent API for conversational cleanup, next-action selection, and approved batch updates in [061-ai-assistance.md](./061-ai-assistance.md).
 2. Evaluate one week of normal use for voluntary return, useful task choices, and reduced review effort.
 3. Address observed daily friction through [012-daily-focus.md](./012-daily-focus.md), including a proposed review of automatic carry-forward; the direction for today is now [094-today-plan.md](./094-today-plan.md).
 4. Add [inbox quick capture](./093-inbox-quick-capture.md) so Reminders stops being a capture queue. Decided 2026-10-05: build it offline-first from the start, since a cached page also opens instantly.
@@ -66,9 +64,11 @@ PWA notification scaffolding does not establish working reminder delivery.
 
 ### Active
 
+- [048-inline-entity-creation.md](./048-inline-entity-creation.md) - Phases 1–2 shipped. See the work unit for later phases.
+
 - [105-slow-content-after-shell.md](./105-slow-content-after-shell.md) - Workout requests improved to 13–571ms on 2026-11-05. Current baseline recorded 2026-11-11: goal suggestion 11.98s, goal detail 3.84s mean, goals list 6.12s max, home timeline 1.51s. Home task scan diagnosed 2026-11-15 (it ranges over universal `::sm/created-at`); the fix is a union-of-range-scans design. Next: shell/full and goal-source attribution, goal queries, then the home task scan.
 - [097-cronometer-recipe-export.md](./097-cronometer-recipe-export.md) - Standalone custom recipe JSON and ingredient CSV export; live catalog discovery requires a user-run check.
-- [099-security-audit.md](./099-security-audit.md) - Security audit walkthrough (2026-10-14): findings 1–7 decided and fixed on `security-audit` (ownership checks, e2e sign-in guard, tooltip escaping, vendored libraries, verified email change, log redaction); 8 roadmapped as 103, 9–11 fixed (local-only redirects, prod requires sign-in keys, build/hosting hygiene); awaiting review and merge
+- [099-security-audit.md](./099-security-audit.md) - Fixes shipped. User closeout and optional follow-up decisions remain.
 - [056-cronometer-integration.md](./056-cronometer-integration.md) - Food, recipes, biometrics and daily summaries from Cronometer for the agent API; slices A–C built and tested 2026-10-12 (sync, encrypted per-user credentials, read-only API groups, `/app/cronometer`), plus a dev-only fake API for local and CI sync; activity observations readable via a read-only Activities API group (2026-10-13); live sync, CSV backfill, and configurable scheduled sync pending
 - [061-ai-assistance.md](./061-ai-assistance.md) - Agent API v1 built 2026-10-08: scoped bearer tokens, permission-checked reads, one checked all-or-nothing `tx` write endpoint with dry run; agent discovery built 2026-10-20 (`/agents` guide + `/llms.txt`, Agent Skill, generated OpenAPI, api-catalog, token-page setup prompt; MCP deferred); 2026-10-13 note pending: per-document writes to generic imported entities (food logs, biometrics, activities)
   Follow-up requested 2026-10-18: edit existing API token permissions without replacing the token.
@@ -79,7 +79,7 @@ PWA notification scaffolding does not establish working reminder delivery.
   AI-created attribute on entities recorded 2026-11-09: mark agent-created records so the user can see, filter, and review them; open questions only.
 - [100-agent-api-security.md](./100-agent-api-security.md) - Agent API security review (2026-10-18): every area given a verdict with a test; fixed pre-auth body size, malformed-body 500s, response caching, profiler key growth, and relations to hidden parents on `agent-api-security`, plus token expiry and a site-wide body cap; awaiting review
 - [017-infrastructure.md](./017-infrastructure.md) - Database migration from Neon to DigitalOcean
-- [014-data-migration-status.md](./014-data-migration-status.md) - Tracker for Airtable backfills and remaining imports
+- [014-data-migration-status.md](./014-data-migration-status.md) - Airtable retirement and non-Airtable source tracking
 - [015-exercise.md](./015-exercise.md) - Exercise tracking with superset support; notes on sets and lines re-requested 2026-10-04; browse definitions by body part, isometric work, loading, and equipment alongside label search; fix stale `#wk-log-primary` button label after inline exercise creation (2026-10-22); to consider: a menu entry straight to the active workout session, or one that starts one (2026-11-09); quick edit of timer start and end times, sets first, other timers later (2026-11-11, open questions only)
 - [021-performance.md](./021-performance.md) - Performance monitoring dashboard; quick copy of the visible report; research questions and sources for single-core server lessons from Arjay McCandless's videos (2026-11-09, not started)
 - [013-dashboard-performance.md](./013-dashboard-performance.md) - Home page dashboard performance improvements
@@ -106,7 +106,6 @@ PWA notification scaffolding does not establish working reminder delivery.
 - [075-exercise-export.md](./075-exercise-export.md) - The exercise composite export (session → set → line as nested Markdown or JSON, denormalized to CSV); depends on 078-data-export.md
 - [074-query-shape-audit.md](./074-query-shape-audit.md) - Find clauses that cost without narrowing, and ranges that never prune, across db/queries.clj
 - [063-qol-quick-actions.md](./063-qol-quick-actions.md) - Navigation & logging QOL: sidebar reorder, stop-in-place timers, boulder problem discoverability, home quick actions
-- [048-inline-entity-creation.md](./048-inline-entity-creation.md) - Create related entities mid-form without losing context (executed as item 3 of 063-qol-quick-actions.md)
 - [059-heatmap-performance.md](./059-heatmap-performance.md) - Heatmap viz page perf via year-bounded projection scans, shared rel-cache, parallel lazy-loaded year cards
 - [027-screenshot-runner.md](./027-screenshot-runner.md) - Manifest-driven series capture for the visual timeline (manifest + runner + agent policy shipped; Biff-task glue + CI archive pending)
 - [069-crud-relation-select-scale.md](./069-crud-relation-select-scale.md) - Relationship selects render every related entity; ~10k options froze the exercise-line edit form on mobile
@@ -182,6 +181,8 @@ PWA notification scaffolding does not establish working reminder delivery.
 - [055-reading-log-pages.md](./archived/055-reading-log-pages.md) - Superseded by the reading-position and goals implementation plan in 081
 
 ### Done
+
+- [083-lucide-icon-consolidation.md](./archived/083-lucide-icon-consolidation.md) - Shared Lucide icon system shipped.
 
 - [051-email-auth.md](./archived/051-email-auth.md) - Passwordless email sign-in — magic links and 6-digit codes — through MailerSend under reCAPTCHA; shipped 2026-07-04
 - [068-labeled-rating-scales.md](./archived/068-labeled-rating-scales.md) - Store ratings as numbers, pick them by label (`:crud/scale`); shipped 2026-07-31 ahead of the m003/m006 prod imports

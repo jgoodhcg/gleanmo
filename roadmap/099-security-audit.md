@@ -1,9 +1,9 @@
 ---
 title: "Security audit (2026-10)"
 status: active
-description: "Walk through a static security audit finding by finding, fixing or deciding each; all 11 decided; fixes committed on security-audit, awaiting user review and merge"
+description: "Walk through a static security audit finding by finding, fixing or deciding each; all 11 decided; fixes shipped, user closeout pending"
 created: 2026-10-14
-updated: 2026-10-22
+updated: 2026-11-17
 tags: [security]
 priority: high
 ---
@@ -46,7 +46,8 @@ was re-checked during finding 1 and scopes the record it writes to the user.
 - [x] Each fix has unit tests against a real XTDB node, written failing first where it was a bug
 - [x] `just validate` and `just e2e-test-all` green after each batch (last: 2026-10-22, after the rebase onto `5fb2ad6`)
 - [x] Findings 8–11 each have a decision
-- [ ] User reviews the branch, merges `security-audit` → `dev`, then ships
+- [x] Audit commits reached the production build `b41cee67` recorded in roadmap 105.
+- [ ] User decides whether to close the audit and promote any optional follow-ups.
 
 ## Scope
 
@@ -55,7 +56,7 @@ the merge to `main` are the user's. No history rewrite for finding 2.
 
 ## Context
 
-- Fix commits: `git log dev..security-audit`
+- Fix commits: `git log 5fb2ad6..dd7655f6`
 - CSP follow-up: [102-content-security-policy.md](./102-content-security-policy.md)
 - Relation ownership follow-up: [103-relation-ownership-checks.md](./103-relation-ownership-checks.md)
 - Vendored libraries: `resources/public/vendor/README.md`
@@ -63,9 +64,9 @@ the merge to `main` are the user's. No history rewrite for finding 2.
 
 ## Progress
 
-- Checkout: `~/projects/gleanmo.worktrees/security-audit`, branch `security-audit`, 24 commits ahead of local `dev` (`5fb2ad6`), not pushed. Renumbered 097→099 (and its follow-ups 098→102, 099→103) on 2026-10-22 because dev took 097, 098 and 100; the email-change `defnp` commit was dropped as dev had already converted the db layer
+- Historical checkout (2026-10-22): `~/projects/gleanmo.worktrees/security-audit`, branch `security-audit`, 24 commits ahead of local `dev` (`5fb2ad6`), not pushed. Renumbered 097→099 (and its follow-ups 098→102, 099→103) on 2026-10-22 because dev took 097, 098 and 100; the email-change `defnp` commit was dropped as dev had already converted the db layer
 - Completed: all 11 findings decided (8 roadmapped as 103; 9, 10, 11 fixed); 1, 3, 4, 5, 6, 7 fixed and verified (unit + e2e, live checks against `biff dev` for 3 and 5)
-- Remaining: user review; first deploy confirms the non-root container (`b5260dc`, revert alone if it fails), then the follow-ups below
+- Remaining: user closeout and follow-up decisions.
 - Validation: `just validate` and `just e2e-test-all` all 26 pass after the rebase onto `5fb2ad6` (2026-10-22, 257 tests / 0 failures); Docker image not built locally
 - Blockers: none
 - Next action: user decides on the follow-ups below and whether 099 moves to done

@@ -3,7 +3,7 @@ title: "Navigation & Logging QOL"
 status: ready
 description: "Analytics-backed sidebar reorder, unified timer workspace, stop-in-place timers, boulder problem discoverability, and home quick actions"
 created: 2026-07-26
-updated: 2026-07-27
+updated: 2026-11-17
 tags: [ux, navigation, sidebar, timers, analytics]
 priority: high
 ---
@@ -172,3 +172,5 @@ bouldering, symptom, mood, meditation, reading, calendar event, task),
 Tasks section moved below Quick Add, everything else retained — validated
 by the smoke e2e. Remaining here: items 3–5 (screenshots for item 1 can
 ride along with item 5's home strip work).
+
+As of 2026-11-17, 048 records both inline-create phases shipped for item 3. The entities dashboard and session header link to the boulder problem library (item 4). For item 5, shared quick actions exist in the sidebar and logging hub. Reconcile the proposed home strip with the current home layout before adding it.

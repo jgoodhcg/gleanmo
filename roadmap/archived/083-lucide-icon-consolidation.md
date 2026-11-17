@@ -1,9 +1,9 @@
 ---
 title: "Lucide icon consolidation"
-status: active
+status: done
 description: "One inline-Lucide icon system, one icon per entity type, replacing emoji, hand-drawn SVGs, and stray Heroicons in three phases"
 created: 2026-09-16
-updated: 2026-09-16
+updated: 2026-11-17
 tags: [ui, icons]
 priority: medium
 ---
@@ -165,7 +165,7 @@ Allowlist: inline typographic ✓ in `goals.clj` status text ("Reached ✓", "�
 - No webfont, icon CDN, or JS icon runtime (`lucide.createIcons`, Iconify). Inline SVGs
   need no HTMX `afterSettle` hook and no `sw.js` cache entries — that is why they won.
 - No icon-picker UI for entities. `calendar-event/icon` in
-  [010-calendar.md](./010-calendar.md) is a separate question.
+  [010-calendar.md](../010-calendar.md) is a separate question.
 - No per-entity colour changes; the dashboard `neon-*` accents stay as they are.
 - Favicon and PWA touch icons untouched.
 
@@ -234,3 +234,5 @@ All three phases landed together on `dev`.
   differentiate attempt/problem during Phase 3 rather than before.
 - Each phase is independently shippable; Phase 3 depends on the registry introduced in
   Phase 1.
+
+All three phases shipped in `bc13136f`, an ancestor of the production build `b41cee67` recorded in [105](../105-slow-content-after-shell.md).

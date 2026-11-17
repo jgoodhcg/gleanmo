@@ -3,7 +3,7 @@ title: "Timer Stale Start Time"
 status: done
 description: "Fix timer starting with old timestamp when PWA has been idle on timers page"
 created: 2026-03-14
-updated: 2026-03-14
+updated: 2026-11-17
 completed: 2026-03-14
 tags: [area/timers, type/bug, pwa]
 priority: high
@@ -64,7 +64,7 @@ In the timer start mutation handler:
 
 ## Context
 
-This is related to [043-pwa-experience.md](./043-pwa-experience.md) as it affects the reliability of the PWA timer functionality. The timers system is a core feature of Gleanmo, so timestamp accuracy is critical for meaningful time tracking data.
+This is related to [043-pwa-experience.md](../043-pwa-experience.md) as it affects the reliability of the PWA timer functionality. The timers system is a core feature of Gleanmo, so timestamp accuracy is critical for meaningful time tracking data.
 
 Relevant files likely include:
 - Timer mutation handlers (probably in `src/tech/jgood/gleanmo/db/mutations.clj`)

@@ -3,7 +3,7 @@ title: "Essential-information UI redesign"
 status: draft
 description: "Reduce every page to its essential information, then use those findings to decide on a holistic minimal redesign with clear hierarchy, efficient use of space, and good ergonomics on phone and desktop"
 created: 2026-09-18
-updated: 2026-10-08
+updated: 2026-11-17
 tags: [ui, ux, design, redesign, mobile]
 priority: medium
 ---
@@ -112,7 +112,7 @@ Mock data stays fictional.
 - [screen-inventory.md](./screen-inventory.md): running redesign checklist.
 - `e2e/scripts/manifest.ts`: curated visual-timeline routes.
 - `027-screenshot-runner.md`: series capture used for before/after.
-- `083-lucide-icon-consolidation.md`: the shared icon set to design with.
+- `archived/083-lucide-icon-consolidation.md`: the shared icon set to design with.
 
 ## Open Questions (draft only)
 

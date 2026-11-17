@@ -3,7 +3,7 @@ title: "Exercise Data Export"
 status: ready
 description: "The exercise composite export — session → set → line as nested Markdown or JSON (denormalized to CSV), the first consumer of the data-export page"
 created: 2026-08-07
-updated: 2026-11-04
+updated: 2026-11-17
 tags: [export, exercise, integration, llm-context]
 priority: high
 ---
@@ -133,7 +133,7 @@ assembly is format-agnostic — one `assemble`, three renderers over its output.
 - Relationship to the bigger goal: [061-ai-assistance.md](./061-ai-assistance.md) is
   the eventual API/CLI/MCP; this copy-paste path is retired (or kept as a
   no-auth convenience) when that ships.
-- The API serves the same JSON shape from the same `assemble`
+- The planned API reader should serve the same JSON shape from the same `assemble`
   (2026-11-04, "Agent read ergonomics" in
   [061-ai-assistance.md](./061-ai-assistance.md)).
   Build `assemble` independent of the export page so both can call it.

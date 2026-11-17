@@ -3,7 +3,7 @@ title: "Auth Expired Home Page Layout Bug"
 status: done
 description: "Home page shows login form inside authenticated layout with sidebar when session expires"
 created: 2026-05-02
-updated: 2026-06-20
+updated: 2026-11-17
 completed: 2026-06-20
 tags: [area/auth, type/bug, ux]
 priority: high
@@ -98,7 +98,7 @@ full-page navigation, not which clean page it lands on.
 
 - Biff auth middleware likely controls layout rendering
 - Relevant files: route handler for home page, auth middleware, layout wrapper
-- Related to [051-email-auth.md](./051-email-auth.md) and [043-pwa-experience.md](./043-pwa-experience.md)
+- Related to [051-email-auth.md](./051-email-auth.md) and [043-pwa-experience.md](../043-pwa-experience.md)
 
 ## Open Questions
 
