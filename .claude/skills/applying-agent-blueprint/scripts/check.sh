@@ -69,6 +69,65 @@ else
   flunk "BP-ADOPT-02" "references/ is missing:$missing"
 fi
 
+# BP-CORE-14: AGENTS.md surfaces session-start triggers as executable lines
+# (identifier + exact command). Only the mandatory trigger (BP-WF-HERDR) is
+# machine-checkable; optional adopted triggers are checked during alignment.
+if [ -f "$ROOT/AGENTS.md" ] && grep -q "BP-WF-HERDR" "$ROOT/AGENTS.md" &&
+  grep -qF 'herdr pane current --current' "$ROOT/AGENTS.md" &&
+  grep -qF 'herdr-app ls' "$ROOT/AGENTS.md" &&
+  grep -qF 'HC_TERMINAL_ID' "$ROOT/AGENTS.md" &&
+  grep -qF 'HERDR_ENV' "$ROOT/AGENTS.md" &&
+  grep -qF 'herdr tab rename "<resolved-tab-id>" "<label>"' "$ROOT/AGENTS.md" &&
+  grep -qF 'herdr-app do tab.rename --id "<resolved-tab-id>" --name "<label>"' "$ROOT/AGENTS.md"; then
+  pass "BP-CORE-14" "AGENTS.md carries TUI and desktop discovery and rename commands"
+else
+  flunk "BP-CORE-14" "AGENTS.md must surface BP-WF-HERDR with TUI and desktop discovery and rename commands"
+fi
+
+# BP-WF-HERDR-02: the tab label must be derived from the task, not hardcoded.
+# A fixed project label cannot "name the primary task", so the trigger line
+# must carry the <label> placeholder rather than a literal string.
+if [ -f "$ROOT/AGENTS.md" ] && grep -q "herdr tab rename" "$ROOT/AGENTS.md"; then
+  if grep -q 'herdr tab rename .*"<label>"' "$ROOT/AGENTS.md"; then
+    pass "BP-WF-HERDR" "tab label uses the <label> placeholder"
+  else
+    flunk "BP-WF-HERDR" "tab label is hardcoded; use \"<label>\" derived from the task"
+  fi
+fi
+
+# BP-CORE-15: AGENTS.md surfaces the public-repository safety trigger.
+if [ -f "$ROOT/AGENTS.md" ] && grep -q "BP-PUBLIC" "$ROOT/AGENTS.md" && grep -q "Before staging or committing" "$ROOT/AGENTS.md"; then
+  pass "BP-CORE-15" "AGENTS.md surfaces the pre-stage public-repository safety check"
+else
+  flunk "BP-CORE-15" "AGENTS.md does not surface BP-PUBLIC before staging or committing"
+fi
+
+# BP-SYNC: the project's AGENT_BLUEPRINT.md is a verbatim copy of canonical.
+# Enforces the blueprint header rule "Do not edit a project's copy; propose
+# changes in the agent-blueprint repo and re-sync". BP-VERSION compares a
+# project against its own copy, so it cannot see drift from canonical.
+# Canonical source: $AGENT_BLUEPRINT_CANONICAL, else a discovered
+# agent-blueprint/ ancestor. Skipped (not failed) when unavailable.
+canon="${AGENT_BLUEPRINT_CANONICAL:-}"
+if [ -z "$canon" ]; then
+  probe=$(cd "$ROOT" 2>/dev/null && pwd)
+  while [ -n "$probe" ] && [ "$probe" != "/" ]; do
+    if [ -f "$probe/agent-blueprint/AGENT_BLUEPRINT.md" ]; then
+      canon="$probe/agent-blueprint/AGENT_BLUEPRINT.md"; break
+    fi
+    probe=$(dirname "$probe")
+  done
+fi
+if [ ! -f "$ROOT/AGENT_BLUEPRINT.md" ]; then
+  flunk "BP-SYNC" "AGENT_BLUEPRINT.md is missing"
+elif [ -z "$canon" ] || [ ! -f "$canon" ]; then
+  printf 'SKIP  %-12s %s\n' "BP-SYNC" "canonical blueprint not found; set AGENT_BLUEPRINT_CANONICAL to check drift"
+elif cmp -s "$canon" "$ROOT/AGENT_BLUEPRINT.md"; then
+  pass "BP-SYNC" "AGENT_BLUEPRINT.md matches canonical verbatim"
+else
+  flunk "BP-SYNC" "AGENT_BLUEPRINT.md differs from canonical ($canon); re-sync, do not edit the copy"
+fi
+
 # BP-VERSION: AGENTS.md carries the same version string as the blueprint.
 bp_ver=$(sed -n 's/^version:[[:space:]]*"\{0,1\}\([^"]*\)"\{0,1\}$/\1/p' "$ROOT/AGENT_BLUEPRINT.md" 2>/dev/null | head -n 1)
 if [ -z "$bp_ver" ]; then
@@ -77,6 +136,60 @@ elif [ -f "$ROOT/AGENTS.md" ] && grep -qF "$bp_ver" "$ROOT/AGENTS.md"; then
   pass "BP-VERSION" "AGENTS.md matches blueprint version $bp_ver"
 else
   flunk "BP-VERSION" "AGENTS.md does not carry blueprint version $bp_ver"
+fi
+
+# BP-AGENT-WRAPPER: a CLAUDE.md wrapper must make Claude Code *load* AGENTS.md
+# via an unquoted @import, not merely mention it in prose. Claude Code reads
+# CLAUDE.md, never AGENTS.md, and skips import parsing inside code spans and
+# fenced blocks -- so a backticked `@AGENTS.md` or a "See AGENTS.md" pointer
+# silently loads nothing and the project's rules never enter context.
+# The wrapper itself is optional; a wrapper that does not import is a failure.
+if [ ! -f "$ROOT/CLAUDE.md" ]; then
+  pass "BP-WRAPPER" "no CLAUDE.md wrapper (optional)"
+else
+  # Collect standalone @path import lines, ignoring fenced code blocks.
+  imports=$(awk '
+    /^[[:space:]]*```/ { infence = !infence; next }
+    infence { next }
+    /^[[:space:]]*@[^[:space:]`]+[[:space:]]*$/ {
+      line = $0
+      sub(/^[[:space:]]*@/, "", line)
+      sub(/[[:space:]]*$/, "", line)
+      print line
+    }
+  ' "$ROOT/CLAUDE.md")
+
+  if [ -z "$imports" ]; then
+    if grep -qE '`@[^`]*AGENTS\.md`' "$ROOT/CLAUDE.md"; then
+      flunk "BP-WRAPPER" "CLAUDE.md backticks its @AGENTS.md import; imports inside code spans are inert -- unquote it"
+    else
+      flunk "BP-WRAPPER" "CLAUDE.md does not import AGENTS.md; a prose pointer is never loaded -- use an unquoted @AGENTS.md line"
+    fi
+  else
+    unresolved=""
+    found_agents=""
+    while IFS= read -r imp; do
+      [ -z "$imp" ] && continue
+      case "$imp" in
+        /*) target="$imp" ;;
+        "~/"*) target="$HOME/${imp#\~/}" ;;
+        *) target="$ROOT/$imp" ;;
+      esac
+      if [ -f "$target" ]; then
+        case "$imp" in *AGENTS.md) found_agents=1 ;; esac
+      else
+        unresolved="$unresolved $imp"
+      fi
+    done <<< "$imports"
+
+    if [ -n "$unresolved" ]; then
+      flunk "BP-WRAPPER" "CLAUDE.md imports a file that does not exist:$unresolved (the wrapper loads nothing, with no error)"
+    elif [ -z "$found_agents" ]; then
+      flunk "BP-WRAPPER" "CLAUDE.md has imports but none resolve to AGENTS.md"
+    else
+      pass "BP-WRAPPER" "CLAUDE.md imports AGENTS.md and the target resolves"
+    fi
+  fi
 fi
 
 # BP-WRITE-04: the project declares its persuasive-text exemptions, or "none".

@@ -1,5 +1,5 @@
 ---
-version: "2026-10-29.1"
+version: "2026-11-18.1"
 ---
 
 # Agent Blueprint
@@ -292,45 +292,80 @@ Always print the chosen port so the user (and agent) knows where to connect. Doc
 
 ## Workflow [BP-WF]
 
-### Herdr Tab Naming [BP-WF-HERDR]
+### Herdr Commands and Tab Naming [BP-WF-HERDR]
 
-- `BP-WF-HERDR-01` After the first user prompt, when `HERDR_ENV=1`, rename the calling tab before other task work.
+- `BP-WF-HERDR-01` After the first user prompt, resolve the Herdr interface before other task work.
+  Use `herdr-app` for desktop layout and `hc` for core terminals by default.
+  When `HC_TERMINAL_ID` is set or `HERDR_ENV=1`, start with `herdr-app ls`.
+  When `HC_TERMINAL_ID` is set, match that terminal to its containing tab.
+  If the terminal is absent from a successful desktop listing, verify it with `hc get "<terminal ID>"`.
+  When `HC_TERMINAL_ID` is unset, look for a unique desktop caller and verify it under `BP-WF-HERDR-03`.
+  A verified core terminal without an app tab needs no rename.
+  When desktop discovery does not verify the caller and `HERDR_ENV=1`, run `herdr pane current --current` to check the legacy TUI.
+  If the TUI reports `server_not_running`, report that the TUI caller could not be resolved.
+  An installed binary or running window alone does not establish caller identity.
+  When both interfaces exist, use the interface containing the verified caller.
   Apply this rule in every agent harness and execution environment.
-  Outside Herdr, skip this procedure.
+  Outside Herdr, skip tab naming.
 - `BP-WF-HERDR-02` Prefix the label with one relevant emoji.
   Use at most five words, excluding the emoji, to identify the primary task.
-- `BP-WF-HERDR-03` Run `herdr pane current --current` first.
-  Read `.result.pane.tab_id` from the successful JSON response.
+- `BP-WF-HERDR-03` Before renaming, verify the returned caller against the current task, agent kind, and working directory.
+  Conflicting task metadata requires recovery, even when a session ID matches.
+  For the desktop app, read the containing tab ID from `herdr-app ls`.
+  When app metadata lacks directory or agent details, inspect the matched terminal with `hc get "<terminal ID>"`.
+  Compare the current directory from `foreground.cwd`, falling back to the launch `cwd` when unavailable.
+  Run `herdr-app do tab.rename --id "<resolved-tab-id>" --name "<label>"` with that returned ID.
+  For the TUI, read `.result.pane.tab_id` from the successful caller response.
   Run `herdr tab rename "<resolved-tab-id>" "<label>"` with that returned ID.
+  `HC_TERMINAL_ID` identifies a core terminal, not an app pane or tab.
   Treat inherited `HERDR_TAB_ID`, `HERDR_PANE_ID`, and `HERDR_WORKSPACE_ID` as hints that can become stale.
   Complete one successful rename per session; discovery and recovery attempts do not count as completion.
-  Run each Herdr command as its own shell call.
-  Never chain it with other commands or wrap it in a conditional; a later command's success hides its failure, and a wrapped command does not match harness allow rules.
-- `BP-WF-HERDR-04` On a sandbox permission error, retry the same command once with elevated permissions.
-  `PermissionDenied` and `Operation not permitted` from a Herdr command are sandbox permission errors.
+- `BP-WF-HERDR-04` For any `herdr`, `herdr-app`, or `hc` command, use a standalone shell call.
+  Keep the command outside chains and conditionals so its exit status stays visible and harness prefix rules can match.
+  If the sandbox blocks the connection before dispatch, retry the same authorized command once with elevated permissions.
+  Signs of a blocked connection include `PermissionDenied` and `Operation not permitted` when opening the local socket.
+  For `server_not_running` without evidence of a sandbox denial, follow interface discovery or report the connection error.
+  If a command can change state and dispatch is uncertain, check live state before retrying.
+  Retry only if the check confirms that the command had no effect.
   In Codex, set `sandbox_permissions: "require_escalated"` and include a short approval question in `justification`.
-  After elevation succeeds, use that execution context for the remaining Herdr commands.
-  Approval does not prove that a command succeeded; inspect its exit status and JSON response.
-  In Codex, after a sandbox denial, suggest once per session that the user add these rules to `~/.codex/rules/default.rules`.
-  The rules remove the elevation step in later sessions.
+  When subsequent commands need the same socket access, request elevation for those commands as needed.
+  Check the exit status and response before continuing.
+  Keep the original authorization requirements for handoffs, command execution, focus changes, and closure.
+  In Codex, after a sandbox denial, suggest relevant command-specific rules from this example once per session.
+  The user can add them to `~/.codex/rules/default.rules` to allow those command prefixes in later sessions.
   Do not edit that file without user approval.
 
   ```text
   prefix_rule(pattern=["herdr", "pane", "current"], decision="allow")
+  prefix_rule(pattern=["herdr", "pane", "list"], decision="allow")
+  prefix_rule(pattern=["herdr", "pane", "layout"], decision="allow")
   prefix_rule(pattern=["herdr", "tab", "rename"], decision="allow")
+  prefix_rule(pattern=["herdr-app", "ls"], decision="allow")
+  prefix_rule(pattern=["herdr-app", "status"], decision="allow")
+  prefix_rule(pattern=["herdr-app", "do", "tab.rename"], decision="allow")
+  prefix_rule(pattern=["hc", "get"], decision="allow")
   ```
-- `BP-WF-HERDR-05` On `pane_not_found` or `tab_not_found`, run `herdr pane list` without an inherited workspace filter.
+- `BP-WF-HERDR-05` On missing IDs or conflicting caller metadata, repeat discovery in the selected interface.
+  For the TUI, run `herdr pane list` without an inherited workspace filter.
+  For the desktop app, run `herdr-app ls`.
   Identify the calling pane through a unique session identity or the current session's unique task title.
   Cross-check its agent kind and working directory.
-  Read its `tab_id` from the returned metadata, then retry the rename once with that ID.
+  Read the containing tab ID from that interface's returned metadata.
+  Retry the rename once with that ID.
   Never select a target from focus, list order, agent status, or working directory alone.
   Never construct IDs by replacing characters in stale IDs.
 - `BP-WF-HERDR-06` If caller identity remains ambiguous, stop Herdr mutations and continue the user's task.
   If elevation is denied, unavailable, or recovery fails, continue the user's task.
   Report the unresolved tab rename and its reason briefly; never claim success or silently discard the failure.
   Do not create tabs, change focus, or restart Herdr to recover a rename.
-- `BP-WF-HERDR-07` If installed syntax or response fields differ, inspect `herdr --skill` and relevant `--help` output.
+- `BP-WF-HERDR-07` For interface discovery, read the selected CLI's installed manual.
+  For the TUI, inspect `herdr --skill` and relevant `--help` output.
+  For the desktop app, inspect `herdr-app --skill` and `herdr-app commands`.
+  For core terminal operations, inspect `hc --skill` and relevant `--help` output.
   Use the installed CLI's documented syntax and returned IDs.
+  Never launch bare `herdr-app`, start a TUI server, or restart the app or core for discovery.
+- `BP-WF-HERDR-08` After renaming, repeat discovery and check the verified tab's label.
+  A successful command response proves neither caller identity nor a visible UI check.
 
 Example, after resolving the caller's live tab ID:
 
@@ -338,12 +373,18 @@ Example, after resolving the caller's live tab ID:
 herdr tab rename "<resolved-tab-id>" "🧭 Audit Payment Flow"
 ```
 
+Desktop equivalent, after resolving the caller's containing tab:
+
+```sh
+herdr-app do tab.rename --id "<resolved-tab-id>" --name "🧭 Audit Payment Flow"
+```
+
 ### Agent Handoff [BP-WF-HANDOFF]
 
 Optional. Use this workflow to hand off work to a new agent in Herdr.
 
 - `BP-WF-HANDOFF-01` Classify each handoff as `tangent`, `continue`, or `side`.
-  A `tangent` gets a Git worktree (new, or existing for its branch) in its own Herdr workspace.
+  A `tangent` gets a Git worktree in its own TUI workspace or desktop space.
   A `continue` requires a clean working tree and a new tab; the caller stops work and stays open by default.
   A `side` gets a new split pane.
   Default to `tangent` when the new agent will edit files.
@@ -351,7 +392,7 @@ Optional. Use this workflow to hand off work to a new agent in Herdr.
 - `BP-WF-HANDOFF-02` Before the handoff, show a one-sentence task summary, mode, location, agent kind, and model ID.
   Use at most three short lines, plus one checkout line for `tangent` details.
   Name the location in Herdr terms, and state whether it shares the caller's checkout.
-  A `tangent` is a new worktree workspace, shown under the repository in the Herdr sidebar.
+  For `tangent`, name the TUI workspace or desktop space and its worktree.
   After user approval, complete the handoff without further questions.
 - `BP-WF-HANDOFF-03` Write a self-contained brief to `/tmp/herdr-handoff/`.
   Default to 200 words or fewer; include extra context only when essential for safe execution.
@@ -373,10 +414,17 @@ Optional. Use this workflow to hand off work to a new agent in Herdr.
 - `BP-WF-HANDOFF-08` When the user's approval names a different location than the proposal, ask one question before you create anything.
   Example: the user replies "make a new tab" to a `tangent` proposal.
 - `BP-WF-HANDOFF-09` Unless the user explicitly requests a focus change, leave focus untouched throughout setup, completion, and failure recovery.
-  Use `--no-focus` when creating or opening locations.
+  For the TUI, use `--no-focus` when creating or opening locations.
+  For desktop creation, check the installed command's focus behavior before proposing the handoff.
+  If creation changes focus, include that effect in the proposal and require explicit approval.
   Target recorded caller IDs, even when the user switches elsewhere.
   Never restore focus to the caller after the user switches away.
   Handoff approval alone does not authorize a focus change or caller closure.
+- `BP-WF-HANDOFF-10` Resolve the interface through `[BP-WF-HERDR]` before selecting handoff commands.
+  Use `herdr-app` for desktop spaces, tabs, and panes by default.
+  Use `hc` for core terminal orchestration.
+  Use `herdr` for workspaces, panes, and agents when the caller is verified in the legacy TUI.
+  Never translate TUI IDs or flags into desktop equivalents by substitution.
 
 To adopt this workflow:
 
@@ -392,7 +440,7 @@ Skill template:
 `````markdown
 ---
 name: herdr-handoff
-description: Hand off work to a new agent in Herdr. Modes are a tangent in a new worktree workspace (the default when the work edits files), a context-clearing continuation in a new tab, or a side task in a split pane. Use when the user says handoff, hand off, or spin off, or asks for another Herdr agent to take a tangent, next step, plan, or side question.
+description: Hand off work to a new agent in the Herdr TUI or desktop app. Modes are a tangent in a separate worktree (the default for file edits), a continuation in a new tab, or a side task in a split pane. Use when the user says handoff, hand off, or spin off, or requests another Herdr agent.
 ---
 
 # Herdr Handoff
@@ -403,7 +451,9 @@ Agree on the plan in one short exchange, then run every step without more questi
 ## Focus
 
 - Unless the user explicitly requests a focus change, leave focus untouched throughout every handoff mode.
-- Use `--no-focus` when creating or opening locations.
+- For the TUI, use `--no-focus` when creating or opening locations.
+- For desktop creation, check focus behavior with `herdr-app --skill` and `herdr-app commands`.
+- If creation changes focus, name that effect in the proposal and require explicit approval.
 - Never restore focus to the caller after the user switches elsewhere.
 - Target the recorded caller IDs throughout setup, even when the user switches tabs or workspaces.
 - Handoff approval alone does not authorize a focus change or caller closure.
@@ -411,8 +461,15 @@ Agree on the plan in one short exchange, then run every step without more questi
 
 ## Preconditions
 
-- If `HERDR_ENV` is not `1`, tell the user that the session is not in Herdr and stop.
-- Run `herdr pane current --current`.
+- Resolve the interface and verify caller identity through `AGENT_BLUEPRINT.md` `[BP-WF-HERDR]`.
+- Use `herdr-app` and `hc` by default. Use the TUI procedure for a verified TUI caller.
+- Apply `BP-WF-HERDR-04` to every Herdr command during the handoff.
+- If no caller can be verified, report the unresolved identity and stop the handoff.
+- For the desktop app, read `herdr-app --skill`, `herdr-app commands`, and `hc --skill`.
+  Record the caller's space, tab, pane, terminal, and directory from live metadata.
+  For directory and agent details absent from app metadata, use `hc get "<caller terminal ID>"`.
+  Use the desktop procedure below instead of the TUI commands in Steps 3 through 5.
+- For the TUI, run `herdr pane current --current`.
   Record `workspace_id`, `tab_id`, `pane_id`, and `cwd` from `.result.pane`.
 - If installed syntax or response fields differ from this skill, read `herdr --skill` and the relevant `--help` output.
 
@@ -420,8 +477,8 @@ Agree on the plan in one short exchange, then run every step without more questi
 
 | Mode | Use when | Location | Checkout | Focus after handoff |
 |------|----------|----------|----------|---------------------|
-| `tangent` | The new agent edits files (default), or the work branches away from the current task | New worktree workspace, shown under the repository in the Herdr sidebar | New Git worktree | Untouched by default |
-| `continue` | The current task continues with a clear context | New tab in the caller's workspace | Same checkout; the caller stops work and stays open by default | Untouched by default |
+| `tangent` | The new agent edits files (default), or the work branches away from the current task | New TUI workspace or desktop space | New Git worktree | Untouched unless explicitly approved |
+| `continue` | The current task continues with a clear context | New tab in the caller's TUI workspace or desktop space | Same checkout; the caller stops work and stays open by default | Untouched unless explicitly approved |
 | `side` | A small task or question that does not edit files, or the user asks for the current checkout | New pane split from the caller pane | Same checkout | Untouched by default |
 
 Infer the mode from the user's words and the session.
@@ -436,7 +493,7 @@ Summarize the task in one sentence; keep the agent brief out of the proposal.
 ```text
 Task: <one-sentence goal>
 Where: <mode>; <location in Herdr terms>; <shared or separate checkout>
-Agent: <kind>, <model ID>; focus unchanged
+Agent: <kind>, <model ID>; <focus unchanged or explicit focus change>
 ```
 
 Example:
@@ -448,14 +505,16 @@ Agent: codex, gpt-5.6-sol; focus unchanged
 ```
 
 - Write the location as Herdr shows it:
-  - `tangent`: new worktree workspace, shown under `<repository>` in the sidebar; new checkout on branch `<branch>`.
-  - `continue`: new tab in this workspace; same checkout.
+  - `tangent`: new TUI workspace or desktop space; new checkout on branch `<branch>`.
+  - `continue`: new tab in this TUI workspace or desktop space; same checkout.
   - `side`: new pane in this tab; same checkout.
 - Use the current harness and the exact current model ID unless the user names others.
 - Make the agent name match `[a-z][a-z0-9_-]{0,31}`, for example `tangent-trailer-parser`.
 - For `tangent`, show the branch name, base ref, and worktree path.
   If the working tree has uncommitted changes, state that they will not move to the worktree.
-  Run `herdr worktree list`; if a worktree for the branch exists, propose to open it instead of creating one.
+  For the TUI, run `herdr worktree list` to check existing worktrees.
+  For the desktop app, run `git worktree list --porcelain`.
+  If the branch has a worktree, propose to open it instead of creating one.
 - For `continue`, run `git status --porcelain`.
   If the output is not empty, show the changes and offer to commit them or stop.
   Commit only with user approval and the project's commit rules.
@@ -487,7 +546,39 @@ When essential context cannot fit, exceed the limit only for that context.
 - Send the brief to the agent; show the user its path only, unless they request its contents.
 - Do not put secrets or credentials in the brief.
 
-## Step 3: Create the Location
+## Desktop Procedure: Steps 3 through 5
+
+Use Steps 1 and 2 for the proposal and brief.
+Use the installed manuals for exact arguments and response fields.
+The TUI commands below do not apply to the desktop app.
+
+1. For `tangent`, resolve the main checkout and worktree root as described in Step 3.
+   Check `git worktree list --porcelain` before creating a worktree with `git worktree add`.
+   If that worktree already has an app space, stop and report its returned ID.
+   Use `space.new` with the approved worktree folder and an explicit name.
+2. For `continue`, use `tab.new` with the recorded caller space, directory, and an explicit name.
+3. For `side`, verify the caller terminal's current directory before creating the split.
+   If it differs from the approved checkout, stop before creation.
+   Use `pane.split` with the recorded caller pane and the approved direction.
+4. Start the approved interactive agent with its model arguments and brief as its first prompt.
+   App creation commands accept `argv`; `space.new` and `tab.new` also accept `task`.
+   When separate terminal orchestration is needed, use `hc run --bg` and the installed core manual.
+   If core creates the terminal, use documented app placement or core labels to bind it to the approved location.
+   For Codex under core, include `--no-daemon` so commands remain inside the core terminal.
+   For a continuation, ensure the new terminal can outlive the caller before any approved caller closure.
+5. Record returned space, tab, pane, and terminal IDs as separate values.
+   Use `herdr-app ls` to check placement and naming.
+   Use `hc get "<new terminal ID>"` to check the agent's reported status.
+   Confirm `working` before reporting successful handoff; creation alone does not prove startup or prompt delivery.
+   If startup is blocked or fails, report the state and keep the caller open.
+6. Apply Step 5's reporting and caller-stop rules.
+   For approved focus changes or caller closure, use installed desktop commands with recorded IDs.
+   Never restore focus after the user switches elsewhere.
+
+If installed commands cannot preserve an approved constraint, stop before creation and report the unsupported constraint.
+Do not add undocumented `--no-focus` flags or use TUI IDs with desktop commands.
+
+## Step 3: Create the Location (TUI)
 
 `tangent`:
 
@@ -532,6 +623,9 @@ herdr tab create --workspace "<caller workspace ID>" --cwd "<caller cwd>" --labe
 
 ```sh
 herdr pane layout --pane "<caller pane ID>"
+```
+
+```sh
 herdr pane split --pane "<caller pane ID>" --direction <right|down> --cwd "<caller cwd>" --no-focus
 ```
 
@@ -542,6 +636,9 @@ herdr pane split --pane "<caller pane ID>" --direction <right|down> --cwd "<call
 
 ```sh
 herdr agent start "<agent name>" --kind <kind> --pane "<new pane ID>" -- <model args>
+```
+
+```sh
 herdr agent prompt "<agent name>" "$(cat <brief path>)" --wait --until working --until blocked --timeout 30000
 ```
 
@@ -582,7 +679,7 @@ Run no command after it.
 
 ## Failure Rules
 
-- If a command fails, stop and report the command, the error, and the IDs created so far.
+- If a command still fails after any retry under `BP-WF-HERDR-04`, stop and report the command, error, and IDs created so far.
 - Without explicit user instructions, leave focus untouched during failure recovery.
 - Close only locations this handoff created, plus the caller pane when closure is explicitly requested in `continue` mode.
 - Never derive IDs from examples, list order, or focus; parse them from JSON responses.
@@ -885,18 +982,23 @@ Follows `AGENT_BLUEPRINT.md` (version: [BLUEPRINT_VERSION])
 
 ## Session Start
 
-- Herdr tab naming `[BP-WF-HERDR]`: when `HERDR_ENV=1`, run `herdr pane current --current` before other task work.
-  Read the returned pane's `tab_id`, then run `herdr tab rename "<resolved-tab-id>" "<label>"`.
+- Herdr tab naming `[BP-WF-HERDR]`: use `herdr-app` and `hc` by default.
+  Before other task work, run `herdr-app ls` when `HC_TERMINAL_ID` is set or `HERDR_ENV=1`.
+  Use `HC_TERMINAL_ID` to find the terminal's containing tab when available.
+  If that terminal is absent from a successful listing, verify it with `hc get "<terminal ID>"`.
+  If only the core terminal is verified and it has no tab, skip renaming.
+  If desktop discovery does not verify the caller and `HERDR_ENV=1`, run `herdr pane current --current` for the legacy TUI.
+  Verify caller identity against task context, agent kind, and directory before renaming.
+  For the desktop app, run `herdr-app do tab.rename --id "<resolved-tab-id>" --name "<label>"`.
+  For the TUI, run `herdr tab rename "<resolved-tab-id>" "<label>"` with the returned tab ID.
   Use one relevant emoji and at most five task words for `<label>`.
-  Run each Herdr command as its own shell call; never chain it with other commands or wrap it in a conditional.
-  On sandbox denial (`PermissionDenied` or `Operation not permitted`), retry once with elevated permissions (Codex: `sandbox_permissions: "require_escalated"`).
-  In Codex, after a denial, suggest the `herdr` prefix rules from `[BP-WF-HERDR]` to the user.
-  On `pane_not_found` or `tab_not_found`, run `herdr pane list` without a workspace filter.
-  Match a unique session identity or task title; cross-check agent kind and working directory.
-  Retry once with that pane's returned `tab_id`; never guess from focus or directory alone.
-  Inspect the rename response; approval or an attempted command does not count as success.
-  If resolution or recovery fails, report the reason briefly and continue the task.
-  Follow `AGENT_BLUEPRINT.md` `[BP-WF-HERDR]` for the full procedure.
+  Run each Herdr command as its own shell call.
+  On a sandbox connection denial, retry once with elevated permissions per `BP-WF-HERDR-04`.
+  On missing IDs or conflicting metadata, repeat discovery in the selected interface.
+  Never select a target from focus, list order, or directory alone.
+  After renaming, repeat discovery and check the verified tab's label.
+  If identity remains unresolved or access fails, report the reason and continue the task.
+  Follow `AGENT_BLUEPRINT.md` `[BP-WF-HERDR]` for discovery, recovery, and Codex permission rules.
 
 ## Project Overview
 

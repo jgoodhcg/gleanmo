@@ -1,21 +1,26 @@
 # AGENTS
 
-Follows `AGENT_BLUEPRINT.md` (version: 2026-10-29.1)
+Follows `AGENT_BLUEPRINT.md` (version: 2026-11-18.1)
 
 ## Session Start
 
-- Herdr tab naming `[BP-WF-HERDR]`: when `HERDR_ENV=1`, run `herdr pane current --current` before other task work.
-  Read the returned pane's `tab_id`, then run `herdr tab rename "<resolved-tab-id>" "<label>"`.
+- Herdr tab naming `[BP-WF-HERDR]`: use `herdr-app` and `hc` by default.
+  Before other task work, run `herdr-app ls` when `HC_TERMINAL_ID` is set or `HERDR_ENV=1`.
+  Use `HC_TERMINAL_ID` to find the terminal's containing tab when available.
+  If that terminal is absent from a successful listing, verify it with `hc get "<terminal ID>"`.
+  If only the core terminal is verified and it has no tab, skip renaming.
+  If desktop discovery does not verify the caller and `HERDR_ENV=1`, run `herdr pane current --current` for the legacy TUI.
+  Verify caller identity against task context, agent kind, and directory before renaming.
+  For the desktop app, run `herdr-app do tab.rename --id "<resolved-tab-id>" --name "<label>"`.
+  For the TUI, run `herdr tab rename "<resolved-tab-id>" "<label>"` with the returned tab ID.
   Use one relevant emoji and at most five task words for `<label>`.
-  Run each Herdr command as its own shell call; never chain it with other commands or wrap it in a conditional.
-  On sandbox denial (`PermissionDenied` or `Operation not permitted`), retry once with elevated permissions (Codex: `sandbox_permissions: "require_escalated"`).
-  In Codex, after a denial, suggest the `herdr` prefix rules from `[BP-WF-HERDR]` to the user.
-  On `pane_not_found` or `tab_not_found`, run `herdr pane list` without a workspace filter.
-  Match a unique session identity or task title; cross-check agent kind and working directory.
-  Retry once with that pane's returned `tab_id`; never guess from focus or directory alone.
-  Inspect the rename response; approval or an attempted command does not count as success.
-  If resolution or recovery fails, report the reason briefly and continue the task.
-  Follow `AGENT_BLUEPRINT.md` `[BP-WF-HERDR]` for the full procedure.
+  Run each Herdr command as its own shell call.
+  On a sandbox connection denial, retry once with elevated permissions per `BP-WF-HERDR-04`.
+  On missing IDs or conflicting metadata, repeat discovery in the selected interface.
+  Never select a target from focus, list order, or directory alone.
+  After renaming, repeat discovery and check the verified tab's label.
+  If identity remains unresolved or access fails, report the reason and continue the task.
+  Follow `AGENT_BLUEPRINT.md` `[BP-WF-HERDR]` for discovery, recovery, and Codex permission rules.
 
 ## Project Overview
 
@@ -369,7 +374,7 @@ Code style
 - Prefer data-driven validation over `try/catch`.
 
 Testing philosophy
-- When work touches UI, apply `AGENT_BLUEPRINT.md` `[BP-WF-VISUAL]` before edits.
+- When work touches UI, run `just e2e-shot-series` before edits under `AGENT_BLUEPRINT.md` `[BP-WF-VISUAL]`.
 - Unit tests for logic and compilation verification; avoid brittle tests.
 - E2E for user-facing flows and UI changes.
 - Before/after screenshots for UI changes: run the relevant `just e2e-test <name>`
