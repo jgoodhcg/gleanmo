@@ -211,11 +211,29 @@
                         (conj ks k))))]
     (if (contains? seen k) k :other)))
 
+(defn tier-suffix
+  "`\"-full\"` or `\"-full-<tier>\"` for a deferred page's full request
+   (`?full=1`, optionally `&tier=<tier>`; see `app/deferred.clj`), else nil.
+
+   A shell and its full request share a route, so without this the handler
+   span averages a millisecond shell with a multi-second full render
+   (roadmap/105 step 0). Read from the raw query string with patterns rather
+   than by decoding it: params are not parsed this far out, and a malformed
+   query string must not fail the request. Only short slug-like tier names
+   are kept; anything else counts as a plain full request."
+  [query-string]
+  (when (and query-string (re-find #"(?:^|&)full=1(?:&|$)" query-string))
+    (if-let [[_ tier] (re-find #"(?:^|&)tier=([a-z0-9-]{1,40})(?:&|$)" query-string)]
+      (str "-full-" tier)
+      "-full")))
+
 (defn wrap-request-profiling
-  "Ring middleware that profiles each incoming request."
+  "Ring middleware that profiles each incoming request. A deferred page's
+   full request is keyed apart from its shell (see `tier-suffix`)."
   [handler]
   (fn [req]
-    (let [{:keys [request-method uri]} req
+    (let [{:keys [request-method uri query-string]} req
+          suffix (tier-suffix query-string)
           match     (:reitit.core/match req)
           route-key (if-let [named-route (some-> match
                                                  :data
@@ -233,7 +251,10 @@
                                      (str/replace #"[^a-z0-9]+" "-")
                                      (str/replace #"^-+" "")
                                      (str/replace #"-+$" ""))]
-                        (keyword (if (str/blank? slug) "request" slug))))]
+                        (keyword (if (str/blank? slug) "request" slug))))
+          route-key (if suffix
+                      (keyword (namespace route-key) (str (name route-key) suffix))
+                      route-key)]
       (profile-request (bounded-route-key route-key) #(handler req)))))
 
 #_{:clj-kondo/ignore [:shadowed-var]}

@@ -69,3 +69,35 @@ clj -J-Xmx3g \
 The argument is the sample count. It prints a fingerprint of the exercise memory first: a query change must leave that value unchanged.
 Plans: add `WORKOUT_BENCH_PLANS=1` and `-J-Dorg.slf4j.simpleLogger.log.xtdb.query=debug`, as for goals.
 Results and the November 2026 prod baseline are in `roadmap/105-slow-content-after-shell.md`.
+
+# Slow content after the shell (roadmap/105)
+
+`slow_content.clj` times goal-source reads, the goals dashboard, and (for ranking only) the home timeline against a **copy** of local dev storage, not synthetic data.
+It opens a standalone RocksDB node at the directory you give it. Never point it at a checkout's live `storage/xtdb` while a dev server may start, and never at a JDBC topology.
+In a worktree, copy the main checkout's storage first, and only when no process holds its lock (see `roadmap/039-local-dev-db-locking.md`):
+
+```sh
+lsof +D ../../gleanmo/storage/xtdb   # must print nothing
+cp -R ../../gleanmo/storage/xtdb storage/xtdb
+clj -J-Xmx3g \
+  -J--enable-native-access=ALL-UNNAMED \
+  -J--sun-misc-unsafe-memory-access=allow \
+  -Sdeps '{:paths ["src" "resources" "dev"]}' \
+  -M -m benchmarks.slow-content storage/xtdb 9
+```
+
+Arguments: storage directory, sample count, and an optional fixed `now` instant (default `2026-11-18T12:00:00Z`) so runs compare.
+It measures the user with the most exercise lines. `BENCH_CASES=<regex>` runs only the cases whose printed label matches.
+Each case prints the first call, the median wall and calling-thread CPU time, the max, the row count, and an order-insensitive fingerprint of the result: a query change must leave the fingerprint unchanged.
+CPU time is the steadier number when the machine is busy.
+
+For a before/after on the same data, put the pre-change `queries.clj` first on the classpath; the first output line says which one loaded:
+
+```sh
+mkdir -p /tmp/before/tech/jgood/gleanmo/db
+git show HEAD:src/tech/jgood/gleanmo/db/queries.clj > /tmp/before/tech/jgood/gleanmo/db/queries.clj
+clj ... -Sdeps '{:paths ["/tmp/before" "src" "resources" "dev"]}' -M -m benchmarks.slow-content storage/xtdb 9
+```
+
+Alternate before and after runs; a single pair is not enough on a loaded machine.
+Results are in `roadmap/105-slow-content-after-shell.md`.

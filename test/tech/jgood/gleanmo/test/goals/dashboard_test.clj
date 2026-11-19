@@ -172,6 +172,67 @@
                                      {:entity-key :exercise-session :entity-id session})
       (is (empty? (read!)) "deleted session ancestry is excluded"))))
 
+(deftest measured-values-and-shared-ancestors-test
+  ;; Measured values come from the pulled documents, and the line pass reuses
+  ;; the set pass's ancestors (roadmap/105, 2026-11-18). Each row must still
+  ;; be judged by its own ancestry.
+  (with-open [node (test-xtdb-node [])]
+    (let [user     (random-uuid)
+          live     (create! node :exercise {:user/id user :exercise/label "Row"})
+          gone     (create! node :exercise {:user/id user :exercise/label "Gone"})
+          session  (create! node :exercise-session
+                            {:user/id user :exercise-session/beginning (at "2026-07-02T09:00")})
+          set-id   (create! node :exercise-set
+                            {:user/id user :exercise-set/session-id session
+                             :exercise-set/beginning (at "2026-07-02T09:05")})
+          line     (fn [ex data]
+                     (create! node :exercise-line
+                              (merge {:user/id user :exercise-line/set-id set-id
+                                      :exercise-line/exercise-id ex}
+                                     data)))
+          full     (line live {:exercise-line/reps 5 :exercise-line/weight 20.5
+                               :exercise-line/weight-unit :kg
+                               :exercise-line/duration-seconds 30})
+          bare     (line live {:exercise-line/reps 8})
+          _        (line gone {:exercise-line/reps 3})
+          _        (mutations/soft-delete-entity! (ctx node) {:entity-key :exercise
+                                                              :entity-id gone})
+          problem  (create! node :boulder-problem {:user/id user :boulder-problem/gym "Gym"
+                                                   :boulder-problem/difficulty "Easy"})
+          bsession (create! node :boulder-session
+                            {:user/id user :boulder-session/gym "Gym"
+                             :boulder-session/beginning (at "2026-07-02T18:00")})
+          attempt  (fn [b e n]
+                     (create! node :boulder-attempt
+                              (cond-> {:user/id user :boulder-attempt/session-id bsession
+                                       :boulder-attempt/problem-id problem
+                                       :boulder-attempt/sent false
+                                       :boulder-attempt/beginning (at b)
+                                       :boulder-attempt/attempts n}
+                                e (assoc :boulder-attempt/end (at e)))))
+          closed   (attempt "2026-07-02T18:05" "2026-07-02T18:06" 3)
+          open     (attempt "2026-07-02T18:10" nil 1)
+          window   {:since (at "2026-07-01T00:00") :until (at "2026-07-05T00:00")
+                    :user-settings visible}
+          by-id    #(into {} (map (juxt :id identity)) %)
+          lines    (by-id (queries/goal-source-records
+                           (xt/db node) user (assoc window :source :exercise-line)))
+          attempts (by-id (queries/goal-source-records
+                           (xt/db node) user (assoc window :source :boulder-attempt)))]
+      (testing "lines sharing a set keep their own ancestry"
+        (is (= #{full bare} (set (keys lines))) "the deleted exercise hides only its line"))
+      (testing "line values are the document's"
+        (is (= {:reps 5 :weight 20.5 :weight-unit :kg :duration 30
+                :at (at "2026-07-02T09:05") :relations #{live}}
+               (dissoc (get lines full) :id)))
+        (is (= [8 nil nil nil]
+               ((juxt :reps :weight :weight-unit :duration) (get lines bare)))))
+      (testing "interval end and extra attributes are the document's"
+        (is (= {:end (at "2026-07-02T18:06") :open? false :attempts 3}
+               (select-keys (get attempts closed) [:end :open? :attempts])))
+        (is (= {:end nil :open? true :attempts 1}
+               (select-keys (get attempts open) [:end :open? :attempts])))))))
+
 (deftest deleted-parent-and-long-overlap-test
   (with-open [node (test-xtdb-node [])]
     (let [user (random-uuid)

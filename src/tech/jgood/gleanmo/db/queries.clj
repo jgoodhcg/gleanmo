@@ -1518,52 +1518,84 @@
           since until)
        (into [] (keep (fn [[e t u]] (when (= u user-id) [e t]))))))
 
-(defn- attr-values
-  "`{id value}` of a single-valued `attr` for `ids`. Index-only."
-  [db ids attr]
-  (if (seq ids)
-    (into {} (q db {:find  '[?e ?v]
-                    :where [['?e attr '?v]]
-                    :in    '[[?e ...]]}
-                (vec ids)))
-    {}))
-
 (defn- as-id-set
   [v]
   (cond (set? v) v (some? v) #{v} :else #{}))
 
+(def ^:private relation-field-keys
+  "Relationship field keys of one entity schema, parsed once per schema value.
+
+   `visible-rows` asks for these for every document it touches, several times
+   each. Parsing the schema on every call (`extract-relationship-fields`
+   builds input names and labels for every field) cost ~20µs a call, and a
+   year of exercise lines makes ~90k calls: seconds of CPU per goals request.
+   Keyed by the schema value, so a reloaded schema gets its own entry."
+  (memoize
+   (fn [ent-schema]
+     (mapv :field-key
+           (schema-utils/extract-relationship-fields ent-schema
+                                                     :remove-system-fields true)))))
+
 (defn- goal-parent-ids
   [doc]
-  (mapcat #(as-id-set (get doc (:field-key %)))
-          (schema-utils/extract-relationship-fields
-           (get schema-registry/schema (::sm/type doc))
-           :remove-system-fields true)))
+  (mapcat #(as-id-set (get doc %))
+          (relation-field-keys (get schema-registry/schema (::sm/type doc)))))
+
+(defn- own-visible?
+  "The checks `visible-rows` applies to one document by itself: present,
+   typed, owned by the user, live, and not hidden by the settings."
+  [user-id settings doc]
+  (let [t (some-> (::sm/type doc) name)]
+    (boolean
+     (and doc t (= user-id (:user/id doc))
+          (not (::sm/deleted-at doc))
+          (or (:show-sensitive settings)
+              (not (true? (get doc (keyword t "sensitive")))))
+          (or (:show-archived settings)
+              (not (true? (get doc (keyword t "archived")))))))))
+
+(defn- with-ancestors
+  "`known` extended with `ids` and every ancestor they reference, fetched by
+   id level by level. Each entry is `{:doc :own? :parents}`: the document,
+   its own visibility check, and its parent ids, computed once per document.
+   Ids already in `known` are not fetched again, so a second pass over
+   related rows (exercise lines after their sets) reuses the first pass."
+  [db user-id settings ids known]
+  (loop [pending (into #{} (remove known) ids), seen (set (keys known)), docs known]
+    (if (empty? pending)
+      docs
+      (let [fetched (mapv (fn [doc]
+                            {:doc     doc
+                             :own?    (own-visible? user-id settings doc)
+                             :parents (vec (goal-parent-ids doc))})
+                          (fetch-entities-by-ids db pending))
+            seen    (into seen pending)]
+        (recur (into #{} (comp (mapcat :parents) (remove seen)) fetched)
+               seen
+               (into docs (map (juxt (comp :xt/id :doc) identity)) fetched))))))
+
+(defn- keep-visible
+  "The `rows` whose document and every ancestor pass their own checks in
+   `known` (see `with-ancestors`), each merged over its document."
+  [known rows]
+  (let [visible? (fn visible? [id seen]
+                   (let [{:keys [own? parents]} (get known id)]
+                     (and own?
+                          (or (contains? seen id)
+                              (every? #(visible? % (conj seen id)) parents)))))]
+    (into [] (comp (filter #(visible? (:xt/id %) #{}))
+                   (map #(merge (:doc (get known (:xt/id %))) %))) rows)))
 
 (defn- visible-rows
   "Pull candidate rows and their referenced ancestors by ID, checking ownership
-   and visibility at every level. No user-wide exclusion scans are needed."
+   and visibility at every level. No user-wide exclusion scans are needed.
+
+   Each document's own check and parent ids are computed once; the ancestor
+   walk then reads only those. Rows share ancestors (thousands of lines, a
+   few hundred sets, one exercise), so recomputing them per visit dominated
+   the cost of a long window."
   [db user-id _entity-type settings rows]
-  (let [docs (loop [pending (set (map :xt/id rows)), seen #{}, docs {}]
-               (if (empty? pending)
-                 docs
-                 (let [fetched (fetch-entities-by-ids db pending)
-                       seen (into seen pending)]
-                   (recur (into #{} (remove seen) (mapcat goal-parent-ids fetched))
-                          seen (into docs (map (juxt :xt/id identity)) fetched)))))
-        visible? (fn visible? [id seen]
-                   (let [doc (get docs id)
-                         t (some-> (::sm/type doc) name)]
-                     (and doc t (= user-id (:user/id doc))
-                          (not (::sm/deleted-at doc))
-                          (or (:show-sensitive settings)
-                              (not (true? (get doc (keyword t "sensitive")))))
-                          (or (:show-archived settings)
-                              (not (true? (get doc (keyword t "archived")))))
-                          (or (contains? seen id)
-                              (every? #(visible? % (conj seen id))
-                                      (goal-parent-ids doc))))))]
-    (into [] (comp (filter #(visible? (:xt/id %) #{}))
-                   (map #(merge (get docs (:xt/id %)) %))) rows)))
+  (keep-visible (with-ancestors db user-id settings (map :xt/id rows) {}) rows))
 
 (defn- overlap-scan
   "Index-only candidates with a beginning before until and an end after since."
@@ -1581,37 +1613,37 @@
 
 (defn- exercise-line-records
   "Exercise lines dated by their parent set's beginning. Parent-bound: sets
-   in the window are found first, then only their lines are read."
+   in the window are found first, then only their lines are read. The line
+   pass reuses the sets and sessions the set pass fetched, and measured
+   values come from the pulled line documents."
   [db user-id {:keys [since until relation-ids]} settings]
-  (let [set-at   (->> (range-scan db user-id :exercise-set/beginning since until)
-                      (map (fn [[e t]] {:xt/id e, ::at t}))
-                      (visible-rows db user-id :exercise-set settings)
+  (let [set-rows (->> (range-scan db user-id :exercise-set/beginning since until)
+                      (mapv (fn [[e t]] {:xt/id e, ::at t})))
+        known    (with-ancestors db user-id settings (map :xt/id set-rows) {})
+        set-at   (->> (keep-visible known set-rows)
                       (into {} (map (juxt :xt/id ::at))))
         lines    (when (seq set-at)
-                   (->> (q db
-                           '{:find  [?l ?s]
-                             :where [[?l :exercise-line/set-id ?s]]
-                             :in    [[?s ...]]}
-                           (vec (keys set-at)))
-                        (map (fn [[l _]] {:xt/id l}))
-                        (visible-rows db user-id :exercise-line settings)
-                        (filter #(or (nil? relation-ids)
-                                     (contains? relation-ids
-                                                (:exercise-line/exercise-id %))))
-                        vec))
-        ids      (mapv :xt/id lines)
-        reps     (attr-values db ids :exercise-line/reps)
-        weight   (attr-values db ids :exercise-line/weight)
-        unit     (attr-values db ids :exercise-line/weight-unit)
-        duration (attr-values db ids :exercise-line/duration-seconds)]
-    (mapv (fn [{:keys [xt/id] :as line}]
-            {:id          id
+                   (let [line-rows (->> (q db
+                                           '{:find  [?l ?s]
+                                             :where [[?l :exercise-line/set-id ?s]]
+                                             :in    [[?s ...]]}
+                                           (vec (keys set-at)))
+                                        (mapv (fn [[l _]] {:xt/id l})))
+                         known     (with-ancestors db user-id settings
+                                     (map :xt/id line-rows) known)]
+                     (->> (keep-visible known line-rows)
+                          (filter #(or (nil? relation-ids)
+                                       (contains? relation-ids
+                                                  (:exercise-line/exercise-id %))))
+                          vec)))]
+    (mapv (fn [line]
+            {:id          (:xt/id line)
              :at          (get set-at (:exercise-line/set-id line))
              :relations   (as-id-set (:exercise-line/exercise-id line))
-             :reps        (get reps id)
-             :weight      (get weight id)
-             :weight-unit (get unit id)
-             :duration    (get duration id)})
+             :reps        (:exercise-line/reps line)
+             :weight      (:exercise-line/weight line)
+             :weight-unit (:exercise-line/weight-unit line)
+             :duration    (:exercise-line/duration-seconds line)})
           lines)))
 
 (defnp goal-source-records
@@ -1629,30 +1661,33 @@
   {:pre [(map? user-settings)]}
   (let [settings user-settings
         rel-ids  (some-> relation-ids set)]
-    (if (= :exercise-line source)
-      (exercise-line-records db user-id {:since since, :until until,
-                                         :relation-ids rel-ids}
-                             settings)
-      (let [{time-key :time, end-key :end, attrs :attrs} (goal-source-shapes source)
-            rel-field (get-in goal-registry/sources [source :relation :field])
-            rows      (->> (if (and overlap? end-key)
-                             (overlap-scan db user-id time-key end-key since until)
-                             (range-scan db user-id time-key since until))
-                           (map (fn [[e t]] {:xt/id e, ::at t}))
-                           (visible-rows db user-id source settings)
-                           (filter #(or (nil? rel-ids)
-                                        (some rel-ids (as-id-set (get % rel-field)))))
-                           vec)
-            ids       (mapv :xt/id rows)
-            ends      (when end-key (attr-values db ids end-key))
-            extras    (into {} (for [[k attr] attrs] [k (attr-values db ids attr)]))]
-        (mapv (fn [{:keys [xt/id] :as row}]
-                (cond-> {:id        id
-                         :at        (::at row)
-                         :relations (as-id-set (get row rel-field))}
-                  end-key (assoc :end (get ends id), :open? (nil? (get ends id)))
-                  true    (merge (into {} (for [[k vs] extras] [k (get vs id)])))))
-              rows)))))
+    ;; One span per source, so a slow goals request names the source behind
+    ;; it (roadmap/105 step 0). The dashboard shows the name without its
+    ;; namespace, hence the prefix.
+    (p {:id (keyword "goal-source" (str "goal-source-" (name source)))}
+       (if (= :exercise-line source)
+         (exercise-line-records db user-id {:since since, :until until,
+                                            :relation-ids rel-ids}
+                                settings)
+         (let [{time-key :time, end-key :end, attrs :attrs} (goal-source-shapes source)
+               rel-field (get-in goal-registry/sources [source :relation :field])
+               rows      (->> (if (and overlap? end-key)
+                                (overlap-scan db user-id time-key end-key since until)
+                                (range-scan db user-id time-key since until))
+                              (map (fn [[e t]] {:xt/id e, ::at t}))
+                              (visible-rows db user-id source settings)
+                              (filter #(or (nil? rel-ids)
+                                           (some rel-ids (as-id-set (get % rel-field)))))
+                              vec)]
+           ;; Rows are merged over their pulled documents, so the end and
+           ;; measured values are read from them, not by more index queries.
+           (mapv (fn [row]
+                   (cond-> {:id        (:xt/id row)
+                            :at        (::at row)
+                            :relations (as-id-set (get row rel-field))}
+                     end-key (assoc :end (get row end-key), :open? (nil? (get row end-key)))
+                     true    (merge (into {} (for [[k attr] attrs] [k (get row attr)])))))
+                 rows))))))
 
 (defnp reading-logs-for-book
   "Every live reading log of one book. Equality-bound on the book, so cost

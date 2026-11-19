@@ -3,7 +3,7 @@ title: "Slow Content After the Shell"
 status: active
 description: "The shells from 098 paint fast, but the regions you act on still take 1–5s in prod; attribute each deferred region's cost, rank the regions, and fix the queries behind them"
 created: 2026-10-25
-updated: 2026-11-15
+updated: 2026-11-18
 tags: [performance, xtdb, queries]
 priority: high
 ---
@@ -662,6 +662,111 @@ on 10-25. `active-timers-for-user` still spikes to 380–480ms on each route
 Priority 4's "cold cache, no work" exit looks less likely. The persist is
 still 3x its 10-25 cost.
 
+## Goal sources and step 0 (2026-11-18, local only, uncommitted)
+
+An unattended overnight run. Nothing was deployed, so there is no prod
+before/after yet. All numbers are local.
+
+### Data
+
+A copy of the main checkout's local dev storage (RocksDB, 93,084 docs; last
+written 2026-11-02), opened in this worktree. No process held its lock. The
+measured user has the imported workout history: 2,581 exercise sessions,
+10,227 sets and 10,229 lines from 2021-04 to 2026-11, plus 684 boulder
+attempts. Their local goals are 4 exercise-line rep goals, a reading duration
+goal, a book completion and a habit goal. Habit, project, meditation and
+reading logs are sparse locally (under 10 per year), so those sources can't
+show slowness here.
+
+### Ranking
+
+From the 2026-11-11 prod spans, code reading, and local timings.
+
+| Rank | Region | Prod (2026-11-11) | Local (before) | Cause | Tonight |
+|---|---|---|---|---|---|
+| 1 | Goals: list, detail, suggestion (`goal-source-records`) | 1.44s mean / 4.20s max per call; 11.95s on suggestion | exercise-line, 365 days: ~190ms; 5 years: ~2.0s; dashboard ~330ms | CPU in `visible-rows`, plus the same documents fetched twice (below) | Fixed |
+| 2 | Home timeline, `task` windowed scan | 1.45s (wall of the fan-out) | 29ms | Range over universal `::sm/created-at` (see 2026-11-15 section). Locally only ~3.6k docs were created in the last 90 days, so it can't reproduce | Not changed: the planned fix changes which tasks show |
+| 3 | Goal edit, exercise picker (`all-for-user-query`) | 686ms | not measured | Fetches every exercise document; the workout screen already has the index-only `exercise-labels-for-user` | Not changed |
+| 4 | `active-timers-for-user` spikes | 1.5–725ms | ~1ms | Unknown; local can't reproduce | Not changed |
+| 5 | Timers `recent-completed-timer-logs` | 20–649ms (11-05) | not measured | — | Not changed |
+
+Why goals were slow (measured on the local copy):
+
+- `visible-rows` checks each row and every ancestor. For each document visit
+  it called `goal-parent-ids`, which re-parsed the entity schema with
+  `extract-relationship-fields` (input names and labels with string splits
+  for every field): ~22µs a call. Rows share ancestors and nothing was
+  cached, so a 5-year exercise-line read made ~87k calls.
+- Exercise lines ran `visible-rows` twice: once for sets, once for lines.
+  The second pass fetched every set and session again. That was ~32k document
+  fetches where ~21k are needed. In prod, document fetches go to the Postgres
+  document store over the network, so this share is likely bigger there.
+- After the pull, 1–4 extra index queries (`attr-values`) re-read the end,
+  attempts, reps, weight, unit and duration that were already on the pulled
+  documents.
+- The 11-11 suggestion span fits an exercise-line source: 5
+  `fetch-entities-by-ids` calls (lines, sets, sessions, each pass) and ~9.6s
+  outside the fetches.
+
+### Change
+
+All in `db/queries.clj`, private helpers of `goal-source-records` and
+`reading-logs-for-book`; public signatures are unchanged.
+
+- `relation-field-keys`: an entity schema's relationship keys, parsed once
+  per schema value (memoized; keyed by the value, so a reloaded schema gets a
+  new entry).
+- `with-ancestors` + `keep-visible` replace the body of `visible-rows`. Each
+  document's own check (owner, live, sensitive, archived) and parent ids are
+  computed once; the ancestor walk is unchanged and only reads them.
+  `with-ancestors` takes the documents already known, so the line pass reuses
+  the set pass's sets and sessions.
+- Readers take the end and measured values from the pulled documents.
+  `attr-values` is removed.
+- Step 0, goals half: `goal-source-records` wraps its work in a span named
+  `goal-source-<source>` (the dashboard drops keyword namespaces, hence the
+  prefix).
+- Step 0, tier half: `observability/wrap-request-profiling` keys `?full=1`
+  requests as `<route>-full`, and `?full=1&tier=<t>` as `<route>-full-<t>`.
+  It reads the raw query string with patterns (params are not parsed that far
+  out); odd tier values fall back to `-full`. The route-key cap still applies.
+
+### Local before/after
+
+`dev/benchmarks/slow_content.clj` (see `dev/benchmarks/README.md`), the same
+copied storage, `now` fixed at 2026-11-18T12:00Z. Before = HEAD 7aeb5ce's
+`queries.clj` first on the classpath. Three alternating before/after rounds,
+median of 9 each; the machine was loaded (load average up to 22 from another
+job), so each cell gives the three medians. The result fingerprint was the
+same before and after in every case and round.
+
+| Case | Before (ms) | After (ms) |
+|---|---|---|
+| exercise-line, 365 days (the suggestion's window) | 179 / 192 / 199 | 45 / 50 / 41 |
+| exercise-line, 5 years | 2013 / 2208 / 1962 | 448 / 522 / 444 |
+| exercise-line, 5 years, first call | 2484 / 2736 / 2782 | 1433 / 931 / 807 |
+| exercise-session, 5 years | 347 / 142 / 118 | 58 / 64 / 56 |
+| boulder-attempt, 5 years | 222 / 89 / 76 | 22 / 29 / 23 |
+| Goals dashboard (the user's 7 local goals) | 868 / 381 / 332 | 84 / 100 / 86 |
+
+A warm breakdown of the 5-year exercise-line read after the change: 448ms
+total; document fetches 261ms for 20,868 docs; `range-scan` 83ms; the
+visibility walk 15ms.
+
+Expectation for prod: the CPU share should go almost to zero and the
+exercise-line fetches should drop by about a third. Local gives ~4x. Prod's
+gain depends on how much of its cost is document fetch latency, which this
+benchmark can't show. Check the per-source spans in the first snapshot after
+deploy.
+
+### Not done
+
+- The home task scan. The 2026-11-15 design changes which tasks show, and
+  it needs prod `attribute-stats` first.
+- Pulling full line documents only to check ownership. An index-only owner
+  and deleted check for lines could cut the remaining fetches. Measure in
+  prod first.
+
 ## Progress
 
 - Completed: baseline recorded (2026-10-25)
@@ -673,7 +778,16 @@ still 3x its 10-25 cost.
 - Completed: post-deploy prod comparison for the workout screen (2026-11-05,
   SHA b41cee67). Workout requests fell from 4–6s to 13–571ms, and every
   expectation was met. Untouched regions are back near 10-25 levels.
-- Next action: step 0 (per-tier handler spans, per-source goal spans)
+- Completed (local, uncommitted): step 0 code — `-full`/`-full-<tier>`
+  handler keys and `goal-source-<source>` spans, with tests (2026-11-18)
+- Completed (local, uncommitted): goal-source reads — schema parsed once,
+  per-document checks once, set/session fetches shared, measured values from
+  pulled docs. Local copy of dev data: exercise-line 365 days ~190ms → ~45ms,
+  5 years ~2.0s → ~0.47s, goals dashboard ~330ms → ~90ms; identical results.
+  `just validate` green: 265 tests, 0 failures (2026-11-18)
+- Next action: review and commit, deploy, then take a prod snapshot that
+  opens Goals (list, a detail, a suggestion) and Home, to fill the step 0
+  table and get the goals prod before/after
 
 ## Raw snapshot (2026-11-05)
 
