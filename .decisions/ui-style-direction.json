@@ -205,7 +205,7 @@
     "Icon source (2026-11-21): option 1. Keep Lucide per roadmap/archived/083 and draw solid variants of the glyphs the app uses in ui/icons.clj with the mockup's body-plus-cutout method (filled body, inner details cut out via mask), so each icon has a line and a solid rendering from one geometry."
   ],
   "open_questions": [
-    "Condensed typeface to bundle (openly licensed), since the mockups rely on system condensed fonts.",
+    "Condensed typeface: shortlisted 2026-11-21 to Saira Condensed or IBM Plex Sans Condensed (both SIL OFL). The user wants easy to read with a hint of playful sci-fi; the more show-like faces (Antonio, Big Shoulders) were judged too hard to read. Compare with the Font control in mockup-claude-code-34-spacedash-lieutenant.html; samples of all seven candidates in mockup-claude-code-35-spacedash-fonts.html.",
     "Name: 'Spacedash' is the working name; alternatives were Helm, Ops Panel, Warp Dash and Bridge.",
     "Should timeline rows, which open the entry when tapped, get an actionable cue (for example a cap on hover)? Left plain in v1."
   ],
