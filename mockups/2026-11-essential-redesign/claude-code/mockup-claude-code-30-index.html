@@ -80,7 +80,8 @@ th { font-weight: 600; } td:first-child { color: var(--sub); white-space: nowrap
 
   <section class="dir" data-file="mockup-claude-code-34-spacedash-lieutenant.html" data-first="home" data-second="today">
     <div>
-      <h2>Lieutenant <small>Ensign under a bold top-and-left frame</small></h2>
+      <h2>Lieutenant <small>Spacedash v1, chosen 2026-11-21</small></h2>
+      <p><b>This is the chosen direction.</b> Defaults: solid icons and a segmented border. The decision and the full v1 rules are in <code>.decisions/ui-style-direction.json</code>.</p>
       <p>Ensign's content, header and line icons under a heavy frame on the top and left only, joined by one rounded elbow. The frame is split into a few color segments, and the clock sits in one of the top segments. The <b>Border</b> control switches between Segmented and one Solid color.</p>
       <p><b>Action hierarchy.</b> The <b>primary</b> action in an area is a filled pill in the main accent (Save, Add, New book). A <b>running</b> item's control is a filled pill in the warning color, next to a blinking record mark. <b>Secondary</b> actions are outlined pills (Cancel, Add from backlog, row actions). <b>Destructive</b> actions are quiet warning-colored text that gets an outline only on hover. <b>Choices from a set</b> (desktop nav, view modes, phone nav) use one component, the button bar, following the LCARS grouping rule. Segments are joined with a 4px gap and rounded only at the outer ends. Unselected segments get a soft tint, and the selected one is a solid accent. A standalone pill is a single action, and a joined bar is a choice. <b>Inputs</b> are outlined pills with a bold left cap that holds the field's icon. Selects add a bold right cap with a chevron, and task toggles are small outlined pills with a left cap. Information never gets a color block: section headers and timeline rows use colored text and line icons only. On phones the side frame narrows to 10px and drops into a rounded elbow, and the bottom nav grows out of it. The nav always sits at the bottom of the viewport.</p>
       <div class="screens"></div>
@@ -127,7 +128,7 @@ th { font-weight: 600; } td:first-child { color: var(--sub); white-space: nowrap
   </table></div>
 
   <p class="note"><b>Things to try.</b> Open the Icon set screen on each level, and switch between Line and Solid to compare the two styles on the same color blocks. Try Custom with a few accents. The solid icons are cut out of the fill, so they keep working on any color.</p>
-  <p class="note"><b>Sourcing.</b> The 34 icons here are drawn for these mockups. For the app there are two options: keep extending this set (about 30 more for every entity type), or start from an openly licensed set that has matching line and fill weights. Phosphor (MIT) is the closest. Lucide (ISC) only has a line style, so it would need a solid variant drawn for each icon. Either way, the set would be copied into the repo, with no CDN.</p>
+  <p class="note"><b>Sourcing.</b> The icons here were drawn for these mockups. The app already uses inline Lucide icons (roadmap 083), and Lucide only has an outline style. Solid icons in the real app therefore mean either drawing solid variants of the Lucide glyphs with this body-and-cutout method, or switching sets. That is an open question in the decision record.</p>
   <p class="note"><b>Same constraints as before.</b> Choices.js is restyled, not replaced, and changed-field marking still works. Each page is one self-contained file with system fonts and no network requests.</p>
 </div>
 <script>

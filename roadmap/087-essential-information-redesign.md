@@ -3,7 +3,7 @@ title: "Essential-information UI redesign"
 status: draft
 description: "Reduce every page to its essential information, then use those findings to decide on a holistic minimal redesign with clear hierarchy, efficient use of space, and good ergonomics on phone and desktop"
 created: 2026-09-18
-updated: 2026-11-17
+updated: 2026-11-21
 tags: [ui, ux, design, redesign, mobile]
 priority: medium
 ---
@@ -41,6 +41,8 @@ Use a list, form, daily workspace, and chart to test typography, spacing, densit
 Record the chosen direction and alternatives in `.decisions/`.
 The style can evolve as screen iterations reveal shared needs.
 Design tooling remains an open choice.
+
+**Chosen 2026-11-21: Spacedash v1 (Lieutenant level).** Recorded in `.decisions/ui-style-direction.json` with the alternatives and the v1 style rules. Mockup: `mockups/2026-11-essential-redesign/claude-code/mockup-claude-code-34-spacedash-lieutenant.html` (index: `mockup-claude-code-30-index.html`). Open before the shared layer: icon source (solid icons vs the Lucide outline set from 083), the bundled condensed typeface, and the final name.
 
 ### Phase 2: Iterate through every screen
 
@@ -91,7 +93,7 @@ Mock data stays fictional.
 
 - [ ] Every inventory screen has a brief and review status
 - [ ] Registered page routes and important embedded states are reconciled against the inventory
-- [ ] A design direction is chosen and recorded in `.decisions/`
+- [x] A design direction is chosen and recorded in `.decisions/`
 - [ ] Each redesigned page is reviewed on a phone-width and desktop viewport
 - [ ] Series capture (`just e2e-shot-series`) before the shared layer lands and
   after each page moves onto it

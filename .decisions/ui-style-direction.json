@@ -1,0 +1,88 @@
+{
+  "id": "ui-style-direction",
+  "title": "App-wide visual style for the essential-information redesign (roadmap 087 phase 1)",
+  "created": "2026-11-21",
+  "status": "accepted",
+  "decided": "2026-11-21",
+  "decision": "Option G: Spacedash v1, the Lieutenant level. Ensign's calm content sits under a bold top-and-left console frame cut into color segments, and bold color is reserved for things you can press. Preview defaults chosen by the user: solid icons and a segmented border. The user called it v1 on 2026-11-21. It is the style for phase 2 screen iteration and can evolve as screens surface needs.",
+  "context": {
+    "problem": "Phase 1 of roadmap 087 needs one shared visual direction (type, spacing, density, colour, emphasis) before every screen is reduced to its essentials and rebuilt on a shared layer.",
+    "constraints": [
+      "The user wants palette and accent customization (presets plus a custom hex), and explicitly does not want layout-level theme swapping, which would be too much to maintain.",
+      "Choices.js stays. It is restyled, not replaced (AGENTS.md UI/UX patterns).",
+      "Changed-field highlighting via data-original-value must keep working on every input, including Choices widgets.",
+      "Must work on phone (one-handed, reachable nav) and on desktop, in light and dark.",
+      "Public repository: the console style is inspired by a well-known TV franchise, so names, logos, insignia, the commercial typeface and traced layouts stay out. The visual language (rounded bars, elbows, color blocks, condensed type) is a style, not a protected work. This is a judgment call, not legal advice.",
+      "System fonts and no CDNs in the mockups. The real build would bundle an openly licensed condensed face."
+    ]
+  },
+  "options": [
+    { "id": "A", "label": "Ledger", "description": "Round one. Dense, ruled, bookkeeping feel. mockup-claude-code-01-ledger.html" },
+    { "id": "B", "label": "Margin", "description": "Rounds one and two. Quiet editorial layout with generous margins. mockup-claude-code-02-margin.html, -11-margin-v2.html" },
+    { "id": "C", "label": "Onebit", "description": "Rounds one and two. Late-90s one-bit look, later with color. mockup-claude-code-03-onebit.html, -12-onebit-v2.html" },
+    { "id": "D", "label": "Spacedash Ensign", "description": "Rounds three and four. A normal app with a console header tab and line, pill nav, and condensed labels. mockup-claude-code-21-spacedash-ensign.html, -31-...-icons.html" },
+    { "id": "E", "label": "Spacedash Commander", "description": "Rounds two to four. One elbow frame with a column of colored nav blocks; content plain. mockup-claude-code-13-lcars.html, -22-..., -32-..." },
+    { "id": "F", "label": "Spacedash Admiral", "description": "Rounds three and four. Full console: split frame, readout panel, color blocks on headers, times, tags and toggles. mockup-claude-code-23-..., -33-..." },
+    { "id": "G", "label": "Spacedash Lieutenant (v1)", "description": "Round four, iterated with the user. Ensign content under a bold segmented top-and-left frame; strict action hierarchy; bold color only on pressable things. mockup-claude-code-34-spacedash-lieutenant.html" }
+  ],
+  "criteria": [
+    { "id": "readability", "label": "Dense screens stay readable", "description": "Timelines, lists and forms read quickly; status signals (running, behind) stand out.", "weight": "high" },
+    { "id": "character", "label": "Character the user wants to live with", "description": "Distinctive, striking, matches the user's affinity for the console look.", "weight": "high" },
+    { "id": "action-clarity", "label": "Clear what is pressable", "description": "Primary, secondary, destructive, navigation and inputs are distinguishable at a glance.", "weight": "high" },
+    { "id": "phone-ergonomics", "label": "Phone ergonomics", "description": "Reachable nav, no wasted width, works one-handed.", "weight": "medium" },
+    { "id": "customization", "label": "Palette customization without layout swapping", "description": "Presets plus a custom accent recolor everything from a few tokens.", "weight": "medium" },
+    { "id": "build-cost", "label": "Shared-layer build cost", "description": "Effort to implement as tokens plus a small set of components over Rum, Tailwind and Choices.js. Lower burden scores higher.", "weight": "medium" }
+  ],
+  "matrix": [
+    { "option": "A", "criteria_scores": { "readability": 4, "character": 1, "action-clarity": 3, "phone-ergonomics": 3, "customization": 3, "build-cost": 4 }, "notes": "Disliked by the user in round two and dropped." },
+    { "option": "B", "criteria_scores": { "readability": 5, "character": 3, "action-clarity": 3, "phone-ergonomics": 4, "customization": 4, "build-cost": 5 }, "notes": "Liked ('really good') but lost to the console look on character." },
+    { "option": "C", "criteria_scores": { "readability": 3, "character": 4, "action-clarity": 3, "phone-ergonomics": 4, "customization": 4, "build-cost": 4 }, "notes": "Liked after adding color; the user found the console look more readable." },
+    { "option": "D", "criteria_scores": { "readability": 5, "character": 3, "action-clarity": 3, "phone-ergonomics": 4, "customization": 5, "build-cost": 5 }, "notes": "User: 'Ensign looks pretty good' but wanted the bold color border. Became the base of G." },
+    { "option": "E", "criteria_scores": { "readability": 4, "character": 4, "action-clarity": 3, "phone-ergonomics": 4, "customization": 5, "build-cost": 4 }, "notes": "Good balance, but the colored nav column costs about 150px of desktop width and color blocks mark information as well as actions." },
+    { "option": "F", "criteria_scores": { "readability": 2, "character": 5, "action-clarity": 2, "phone-ergonomics": 4, "customization": 5, "build-cost": 2 }, "notes": "User: 'Admiral is too much noise.' Color everywhere competes with running and behind signals." },
+    { "option": "G", "criteria_scores": { "readability": 5, "character": 4, "action-clarity": 5, "phone-ergonomics": 5, "customization": 5, "build-cost": 4 }, "notes": "Chosen. Character from the frame, calm content from Ensign, and an explicit hierarchy for pressable elements, refined over five review passes." }
+  ],
+  "rationale": [
+    "The frame carries the console identity, so content can stay quiet and dense screens read like Ensign.",
+    "Color as meaning: a bold block means pressable and a blinking record mark means running. Information gets color only as text or line icons. This is what kept Admiral from working.",
+    "Every pressable kind has exactly one look, which the user asked for after spotting inconsistencies between Cancel, the nav and the view switcher.",
+    "Palette customization is six tokens (a1-a4, warn, hl) plus a custom-hex derivation, with no layout variants to maintain."
+  ],
+  "style_rules_v1": {
+    "frame": "Bold bar along the top and left only, joined by one rounded elbow, split into color segments with small gaps. Desktop: 32px top, 22px left. Phone: 28px top, 10px left; the left side drops into an elbow that the bottom nav grows out of, with a short break above it so the frame scrolls behind.",
+    "primary_action": "Filled pill in the main accent (a1). One per area. Examples: Save, Add, New book.",
+    "running": "Anything actively running (timer, workout) shows a blinking record mark in the warning color: a vertical bar on cards and a dot beside live durations. Its control (Stop) is a filled warning pill. Respects prefers-reduced-motion.",
+    "secondary_action": "2px outlined pill, ink text. Examples: Cancel, Add from backlog, row actions (icon-only, labelled for screen readers).",
+    "destructive_action": "Quiet warning-colored text with an icon; outline only on hover. Example: Delete.",
+    "choice_groups": "Button bar, following the LCARS grouping rule: joined segments with a 4px gap, rounded only at the outer ends, unselected segments in a soft accent tint, the selected segment solid. Used for desktop nav, phone nav and view modes. A standalone pill is a single action; a joined bar is a choice.",
+    "inputs": "2px outlined pill with a bold left cap that holds the field's icon (a plain half-disc when there is no icon). Selects add a bold right cap with a chevron. Focus and changed state turn the whole outline and caps to a1. Task toggles are small outlined pills with a left cap, filled when checked.",
+    "information": "Never a color block. Section headers are colored condensed labels with an icon; timeline rows use colored solid icons; KPIs are colored text.",
+    "type": "System sans for body and user text at normal case; condensed uppercase for labels, buttons and headings.",
+    "icons": "Solid style by default (user preference, 2026-11-21): filled body with details cut out, drawn in currentColor.",
+    "tokens": "a1-a4 frame and accent colors, warn, hl; text-safe darker variants (a1t...) in light theme; presets Classic, Ice and Rose plus Custom derived from one hex."
+  },
+  "resolved_questions": [
+    "Layout-level theme swapping: rejected by the user. Customization is palette only.",
+    "Full border around the page: tried and rejected; top and left only.",
+    "Bold left caps on information rows: rejected; reserved for actionable elements.",
+    "Navigation affordance: plain text nav read as unclickable; settled on the button bar.",
+    "Preview defaults: solid icons and segmented border."
+  ],
+  "open_questions": [
+    "Icon source. roadmap/archived/083-lucide-icon-consolidation.md (done) standardized the app on inline Lucide, which is outline only, after surveying Phosphor and others. Solid icons need one of: (1) draw solid variants of the Lucide glyphs in ui/icons.clj using the body-plus-cutout method from the mockup, (2) switch to Phosphor's fill weight, which reverses 083, or (3) keep Lucide outlines and drop the solid preference. Needs the user's call before the shared layer is built.",
+    "Condensed typeface to bundle (openly licensed), since the mockups rely on system condensed fonts.",
+    "Name: 'Spacedash' is the working name; alternatives were Helm, Ops Panel, Warp Dash and Bridge.",
+    "Should timeline rows, which open the entry when tapped, get an actionable cue (for example a cap on hover)? Left plain in v1."
+  ],
+  "follow_ups": [
+    "Write the Spacedash style guide (tokens, components, rules) from style_rules_v1.",
+    "Phase 2 of roadmap 087: iterate every screen in roadmap/screen-inventory.md against v1.",
+    "Phase 3: build the shared layer (tokens, frame shell, button bar, pills, input wrapper, Choices.js restyle) and move pages over."
+  ],
+  "references": [
+    "roadmap/087-essential-information-redesign.md",
+    "roadmap/archived/083-lucide-icon-consolidation.md",
+    "mockups/2026-11-essential-redesign/claude-code/mockup-claude-code-30-index.html",
+    "mockups/2026-11-essential-redesign/claude-code/mockup-claude-code-34-spacedash-lieutenant.html"
+  ]
+}
