@@ -357,10 +357,8 @@ textarea.fld { border-radius: 14px; resize: vertical; line-height: 1.4; }
 .ef .pill.ghost, .ef .foot .pill.a4 { background: transparent; color: var(--ink); border: 2px solid var(--a3); padding: 3px 16px 2px; }
 .ef .pill.ghost:hover, .ef .foot .pill.a4:hover { background: color-mix(in oklab, var(--a3) 16%, transparent); filter: none; }
 .ef .pill.ghost.ico { padding: 3px 8px; }
-.ef .modes .pill.on { border: 2px solid var(--a3); padding: 3px 13px 2px; }
 .ef .actions .pill.warn { background: transparent; color: var(--warnt); border: 2px solid transparent; padding: 3px 12px 2px; }
 .ef .actions .pill.warn:hover { border-color: var(--warn); filter: none; }
-.ef .e1-nav a:not(.on):hover { background: var(--row); }
 
 .ef .inp { display: block; position: relative; }
 .ef .toolbar .inp { flex: 1; min-width: 0; }
@@ -407,11 +405,25 @@ textarea.fld { border-radius: 14px; resize: vertical; line-height: 1.4; }
 .ef .e1-nav { gap: 6px; }
 :root[data-border="solid"] .ef { --elb: var(--a1); }
 .app:has(> .ef) { display: flex; flex-direction: column; }
-/* navigation: a segmented control. One outline says "these are tabs"; the current tab is filled */
-.ef .e1-nav { border: 2px solid var(--a3); border-radius: 999px; padding: 2px; gap: 2px; }
-.ef .e1-nav a { color: var(--ink); padding: 6px 13px 5px; }
-.ef .e1-nav a:not(.on):hover { background: color-mix(in oklab, var(--a3) 18%, transparent); }
-.ef .e1-nav a.on { color: var(--on); }
+
+/* ===== button bar: one component for every "pick one of these" (LCARS grouping rule) =====
+   joined solid segments, a 4px gap, rounded caps only at the outer ends.
+   unselected = soft tint of the accent, selected = solid accent. */
+.ef { --tint: color-mix(in oklab, var(--a3) 28%, var(--bg)); --tint-h: color-mix(in oklab, var(--a3) 42%, var(--bg)); }
+.ef .e1-nav, .ef .modes { display: inline-flex; gap: 4px; border: 0; padding: 0; }
+.ef .e1-nav a, .ef .modes .pill { background: var(--tint); color: var(--ink); border: 0; border-radius: 4px; padding: 7px 14px 6px; min-height: 32px; }
+.ef .modes .pill { font-size: 13px; }
+.ef .e1-nav a:first-child, .ef .modes .pill:first-child { border-radius: 16px 4px 4px 16px; padding-left: 18px; }
+.ef .e1-nav a:last-child, .ef .modes .pill:last-child { border-radius: 4px 16px 16px 4px; padding-right: 18px; }
+.ef .e1-nav a:not(.on):hover, .ef .modes .pill:not(.on):hover { background: var(--tint-h); filter: none; }
+.ef .e1-nav a.on, .ef .modes .pill.on { background: var(--a3); color: var(--on); }
+@container app (max-width: 720px) {
+  .ef .ef-bnav a.sg { background: var(--tint); color: var(--ink); }
+  .ef .ef-bnav a.sg.on { background: var(--a3); color: var(--on); }
+  .ef .modes .pill { padding: 7px 12px 6px; }
+  .ef .modes .pill:first-child { padding-left: 15px; } .ef .modes .pill:last-child { padding-right: 15px; }
+}
+@container app (max-width: 720px) { .ef .ef-head .e1-nav { display: none; } }
 
 </style>
 </head>
