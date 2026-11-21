@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Spacedash icons</title>
+<meta name="description" content="Round four of the Gleanmo restyle: the Spacedash theme at all three levels with an icon set in line and solid styles. All data is fictional.">
+<style>
+:root { --bg: #f6f4f0; --ink: #1d1914; --sub: #6e665d; --line: #dcd6cc; --card: #ffffff; --acc: #c96f00; color-scheme: light; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) { --bg: #0c0b0a; --ink: #eee7dd; --sub: #9a9187; --line: #2b2824; --card: #161412; --acc: #ff9c00; color-scheme: dark; }
+}
+:root[data-theme="dark"] { --bg: #0c0b0a; --ink: #eee7dd; --sub: #9a9187; --line: #2b2824; --card: #161412; --acc: #ff9c00; color-scheme: dark; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+a { color: inherit; }
+.wrap { max-width: 1180px; margin: 0 auto; padding: 32px 16px 64px; }
+header { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px 16px; margin-bottom: 8px; }
+h1 { font-size: 24px; margin: 0; letter-spacing: -.01em; }
+h3 { font-size: 16px; margin: 26px 0 6px; }
+.lede { color: var(--sub); max-width: 780px; margin: 0 0 12px; }
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; margin-left: auto; font-size: 13px; }
+.seg button { font: inherit; color: inherit; background: none; border: 0; padding: 3px 10px; cursor: pointer; }
+.seg button + button { border-left: 1px solid var(--line); }
+.seg button.on { background: var(--ink); color: var(--bg); }
+.name { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px 32px; padding: 18px 0 24px; }
+.name p { margin: 0 0 10px; }
+.name ul { margin: 0; padding-left: 18px; }
+.name li { margin-bottom: 4px; }
+.tag { display: inline-block; background: var(--acc); color: #000; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; font-size: 12px; padding: 2px 12px 1px 14px; border-radius: 10px 0 0 10px; margin-right: 6px; }
+.dir { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); gap: 28px; padding: 28px 0; border-top: 1px solid var(--line); }
+.dir h2 { font-size: 20px; margin: 0 0 4px; }
+.dir h2 small { font-weight: 400; color: var(--sub); font-size: 14px; margin-left: 8px; }
+.dir p { margin: 0 0 14px; }
+.screens { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; font-size: 13px; }
+.screens a { border: 1px solid var(--line); border-radius: 6px; padding: 2px 9px; text-decoration: none; background: var(--card); }
+.screens a:hover { border-color: var(--ink); }
+.previews { display: flex; gap: 14px; align-items: flex-start; }
+.frame { border: 1px solid var(--line); border-radius: 8px; overflow: hidden; background: var(--card); position: relative; flex: none; }
+.frame iframe { border: 0; transform-origin: 0 0; display: block; pointer-events: none; }
+.frame a { position: absolute; inset: 0; }
+.f-desk { width: 448px; height: 280px; } .f-desk iframe { width: 1280px; height: 800px; transform: scale(.35); }
+.f-phone { width: 156px; height: 338px; } .f-phone iframe { width: 390px; height: 844px; transform: scale(.4); }
+table { width: 100%; border-collapse: collapse; font-size: 14px; margin-top: 8px; }
+th, td { text-align: left; padding: 8px 10px 8px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font-weight: 600; } td:first-child { color: var(--sub); white-space: nowrap; }
+.note { color: var(--sub); font-size: 13px; margin-top: 22px; max-width: 860px; }
+@media (max-width: 900px) {
+  .dir, .name { grid-template-columns: 1fr; }
+  .previews { overflow-x: auto; padding-bottom: 6px; }
+  .f-desk { width: 320px; height: 200px; } .f-desk iframe { transform: scale(.25); }
+  .f-phone { width: 117px; height: 253px; } .f-phone iframe { transform: scale(.3); }
+  .tblwrap { overflow-x: auto; }
+  table { min-width: 640px; }
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header><h1>Round four: Spacedash with icons</h1><span class="seg" id="theme"><button data-v="auto" class="on">Auto</button><button data-v="light">Light</button><button data-v="dark">Dark</button></span></header>
+  <p class="lede">The three round-three levels again, with icons added. The source style has almost no icons, so this part is ours. The icons are drawn to match it: flat shapes with rounded ends on a 24px grid. Every page has a new <b>Icons</b> control in its toolbar (Line, Solid, Mixed, Off) and a new <b>Icon set</b> screen that shows all 34. Off gives you round three back, so you can compare. All data is fictional. Earlier rounds: <a href="mockup-claude-code-20-index.html">round three</a>, <a href="mockup-claude-code-10-index.html">round two</a>, <a href="mockup-claude-code-00-index.html">round one</a>.</p>
+
+  <div class="name">
+    <div>
+      <h3><span class="tag">Set</span>One geometry, two renderings</h3>
+      <p>Each icon is drawn once, from three kinds of part: a body, details inside the body, and free lines. <b>Line</b> outlines everything. <b>Solid</b> fills the body and cuts the details out of it, so a solid icon on a color block looks punched through, like a console label. <b>Mixed</b> uses solid on color blocks and line on plain ground. It is the default for Commander and Admiral, and Ensign defaults to Line.</p>
+      <p>Icons draw in the current text color, so the palettes and the Custom accent recolor them with no extra work. In the app this becomes one SVG sprite plus a small helper, something like <code>(icon :book)</code>.</p>
+    </div>
+    <div>
+      <h3>Where they go</h3>
+      <ul>
+        <li><b>Entity types</b>, the main use: the book, meditation, workout and other icons on timeline rows, in the running card, and in section caps.</li>
+        <li><b>Navigation</b>, with icon and label. On Admiral phones, the side strip turns into the nav, and stays put while you scroll.</li>
+        <li><b>Actions</b>: Add, Stop, Save, Cancel, Delete and New. The Today row actions (move to tomorrow, remove) become icon-only buttons with labels for screen readers.</li>
+        <li><b>Readouts and KPIs</b>: a small icon next to each label.</li>
+        <li><b>Not</b> on the frame's decorative bars, and not on every list row. The books list stays text.</li>
+      </ul>
+    </div>
+  </div>
+
+  <section class="dir" data-file="mockup-claude-code-31-spacedash-ensign-icons.html" data-first="home" data-second="today">
+    <div>
+      <h2>Ensign <small>line icons in accent color</small></h2>
+      <p>Line icons replace the colored type dots on the timeline, and each takes its type's accent color. Nav items, section headers and buttons get an icon before the label. On phones, the bottom bar shows an icon above each label. This is the most ordinary-app use and the easiest to scan.</p>
+      <div class="screens"></div>
+    </div>
+    <div class="previews"></div>
+  </section>
+
+  <section class="dir" data-file="mockup-claude-code-32-spacedash-commander-icons.html" data-first="home" data-second="today">
+    <div>
+      <h2>Commander <small>solid icons in color tabs</small></h2>
+      <p>The thin type bar on each entry becomes a small colored tab with a solid icon cut out of it. Section header caps hold an icon in the same way. The nav blocks carry an icon next to the number. On phones, the bottom bar has an icon in the corner of each block, and the active block is drawn dark so it stands out from the frame colors.</p>
+      <div class="screens"></div>
+    </div>
+    <div class="previews"></div>
+  </section>
+
+  <section class="dir" data-file="mockup-claude-code-33-spacedash-admiral-icons.html" data-first="home" data-second="home">
+    <div>
+      <h2>Admiral <small>icons in every block</small></h2>
+      <p>Entry times carry their type icon inside the colored time block, and header bars put their icon in front of the label. Readouts get small line icons. The largest change is on phones: the empty side strip becomes icon-only navigation that stays in place while you scroll, and the bottom bar goes away. Switch Icons to Off and the bottom bar returns.</p>
+      <div class="screens"></div>
+    </div>
+    <div class="previews"></div>
+  </section>
+
+  <h3>Side by side</h3>
+  <div class="tblwrap"><table>
+    <tr><th></th><th>Ensign</th><th>Commander</th><th>Admiral</th></tr>
+    <tr><td>Default style</td><td>Line</td><td>Mixed</td><td>Mixed</td></tr>
+    <tr><td>Entry type</td><td>Line icon in accent color</td><td>Solid icon in a color tab</td><td>Solid icon inside the time block</td></tr>
+    <tr><td>Section headers</td><td>Icon in accent color</td><td>Icon in the color cap</td><td>Icon on the solid bar</td></tr>
+    <tr><td>Desktop nav</td><td>Icon and label in header</td><td>Icon in each nav block</td><td>Icon in each nav block</td></tr>
+    <tr><td>Phone nav</td><td>Bottom bar, icon above label</td><td>Bottom blocks, icon in corner</td><td>Side strip, icons only, stays put</td></tr>
+    <tr><td>Icon-only buttons</td><td>Today row actions</td><td>Today row actions, list modes on phone</td><td>Today row actions, list modes on phone, nav on phone</td></tr>
+  </table></div>
+
+  <p class="note"><b>Things to try.</b> Open the Icon set screen on each level, and switch between Line and Solid to compare the two styles on the same color blocks. Try Custom with a few accents. The solid icons are cut out of the fill, so they keep working on any color.</p>
+  <p class="note"><b>Sourcing.</b> The 34 icons here are drawn for these mockups. For the app there are two options: keep extending this set (about 30 more for every entity type), or start from an openly licensed set that has matching line and fill weights. Phosphor (MIT) is the closest. Lucide (ISC) only has a line style, so it would need a solid variant drawn for each icon. Either way, the set would be copied into the repo, with no CDN.</p>
+  <p class="note"><b>Same constraints as before.</b> Choices.js is restyled, not replaced, and changed-field marking still works. Each page is one self-contained file with system fonts and no network requests.</p>
+</div>
+<script>
+(function () {
+  const SCREENS = [['home', 'Home'], ['today', 'Today'], ['list', 'List'], ['form', 'Form'], ['chart', 'Chart'], ['icons', 'Icon set']];
+  let theme = 'auto';
+  function render() {
+    if (theme === 'auto') document.documentElement.removeAttribute('data-theme'); else document.documentElement.setAttribute('data-theme', theme);
+    document.querySelectorAll('.dir').forEach((d) => {
+      const f = d.dataset.file;
+      d.querySelector('.screens').innerHTML = SCREENS.map(([k, l]) => `<a href="${f}#screen=${k}&theme=${theme}&frame=fit">${l}</a>`).join('');
+      d.querySelector('.previews').innerHTML =
+        `<div class="frame f-desk"><iframe tabindex="-1" title="Desktop preview" src="${f}#screen=${d.dataset.first}&theme=${theme}&frame=fit&bare=1"></iframe><a href="${f}#screen=${d.dataset.first}&theme=${theme}&frame=desktop" aria-label="Open desktop"></a></div>` +
+        `<div class="frame f-phone"><iframe tabindex="-1" title="Phone preview" src="${f}#screen=${d.dataset.second}&theme=${theme}&frame=fit&bare=1"></iframe><a href="${f}#screen=${d.dataset.second}&theme=${theme}&frame=phone" aria-label="Open phone"></a></div>`;
+    });
+    document.querySelectorAll('#theme button').forEach((b) => b.classList.toggle('on', b.dataset.v === theme));
+  }
+  document.getElementById('theme').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) { theme = b.dataset.v; render(); } });
+  render();
+})();
+</script>
+</body>
+</html>
