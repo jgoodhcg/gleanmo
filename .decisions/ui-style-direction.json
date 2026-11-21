@@ -192,7 +192,7 @@
     "choice_groups": "Button bar, following the LCARS grouping rule: joined segments with a 4px gap, rounded only at the outer ends, unselected segments in a soft accent tint, the selected segment solid. Used for desktop nav, phone nav and view modes. A standalone pill is a single action; a joined bar is a choice.",
     "inputs": "2px outlined pill with a bold left cap that holds the field's icon (a plain half-disc when there is no icon). Selects add a bold right cap with a chevron. Focus and changed state turn the whole outline and caps to a1. Task toggles are small outlined pills with a left cap, filled when checked.",
     "information": "Never a color block. Section headers are colored condensed labels with an icon; timeline rows use colored solid icons; KPIs are colored text.",
-    "type": "System sans for body and user text at normal case; condensed uppercase for labels, buttons and headings.",
+    "type": "Saira Condensed (500/600) for UI chrome: page titles, section headers, nav, buttons, field labels, chips, status tags, KPI and timer numbers, the frame's brand and clock, and placeholders; uppercase except page titles. System sans at normal case for everything a person wrote or reads at length: entry titles, notes, details, list rows, goal names, input values, timeline times.",
     "icons": "Solid style by default (user preference, 2026-11-21): filled body with details cut out, drawn in currentColor. Source: Lucide glyphs (083) with hand-drawn solid variants.",
     "tokens": "a1-a4 frame and accent colors, warn, hl; text-safe darker variants (a1t...) in light theme; presets Classic, Ice and Rose plus Custom derived from one hex."
   },
@@ -202,10 +202,10 @@
     "Bold left caps on information rows: rejected; reserved for actionable elements.",
     "Navigation affordance: plain text nav read as unclickable; settled on the button bar.",
     "Preview defaults: solid icons and segmented border.",
-    "Icon source (2026-11-21): option 1. Keep Lucide per roadmap/archived/083 and draw solid variants of the glyphs the app uses in ui/icons.clj with the mockup's body-plus-cutout method (filled body, inner details cut out via mask), so each icon has a line and a solid rendering from one geometry."
+    "Icon source (2026-11-21): option 1. Keep Lucide per roadmap/archived/083 and draw solid variants of the glyphs the app uses in ui/icons.clj with the mockup's body-plus-cutout method (filled body, inner details cut out via mask), so each icon has a line and a solid rendering from one geometry.",
+    "Condensed typeface (2026-11-21): Saira Condensed (SIL OFL), weights 500 and 600, bundled and served by the app as subset WOFF2. Chosen over IBM Plex Sans Condensed for its hint of sci-fi at good readability; Antonio and Big Shoulders were judged too hard to read."
   ],
   "open_questions": [
-    "Condensed typeface: shortlisted 2026-11-21 to Saira Condensed or IBM Plex Sans Condensed (both SIL OFL). The user wants easy to read with a hint of playful sci-fi; the more show-like faces (Antonio, Big Shoulders) were judged too hard to read. Compare with the Font control in mockup-claude-code-34-spacedash-lieutenant.html; samples of all seven candidates in mockup-claude-code-35-spacedash-fonts.html.",
     "Name: 'Spacedash' is the working name; alternatives were Helm, Ops Panel, Warp Dash and Bridge.",
     "Should timeline rows, which open the entry when tapped, get an actionable cue (for example a cap on hover)? Left plain in v1."
   ],
