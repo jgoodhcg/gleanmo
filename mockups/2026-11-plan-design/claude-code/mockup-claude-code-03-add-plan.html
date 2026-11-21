@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Plan · manual add</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg:#0d1117; --surface:#161b22; --surface-2:#1c232c; --border:#30363d;
+  --text:#c9d1d9; --text-2:#8b949e; --white:#f0f6fc; --cyan:#06b6d4; --lime:#32cd32;
+}
+* { box-sizing:border-box; }
+html,body { margin:0; }
+body { background:var(--bg); color:var(--text); font-family:'Space Mono',monospace; font-size:13px; line-height:1.4; }
+.mock-bar { padding:8px 16px; border-bottom:1px dashed #444c56; font-size:11px; color:var(--text-2);
+  background:repeating-linear-gradient(135deg,#12161c 0 8px,#141920 8px 16px); }
+.mock-bar a { color:var(--cyan); }
+.page { max-width:440px; margin:0 auto; padding:12px 16px 40px; }
+h1 { font-size:16px; color:var(--white); margin:0 0 12px; }
+label { display:block; font-size:11px; color:var(--text-2); margin:14px 0 4px; }
+.input, select { width:100%; background:var(--surface); border:1px solid var(--border); color:var(--white); border-radius:6px; padding:8px; font-family:inherit; font-size:13px; }
+.choices { position:relative; }
+.choices .input::after { content:'▾'; position:absolute; right:10px; color:var(--text-2); }
+.dd { background:var(--surface); border:1px solid var(--border); border-top:0; border-radius:0 0 6px 6px; max-height:170px; overflow:auto; font-size:12px; }
+.dd .g { color:var(--text-2); font-size:10px; text-transform:uppercase; padding:6px 8px 2px; }
+.dd .o { padding:4px 8px 4px 16px; }
+.dd .o.sel { background:color-mix(in srgb, var(--cyan) 18%, var(--surface)); color:var(--white); }
+.seg { display:grid; grid-template-columns:repeat(3,1fr); border:1px solid var(--border); border-radius:6px; overflow:hidden; }
+.seg button { background:var(--surface); color:var(--text-2); border:0; border-left:1px solid var(--border); padding:8px 4px; font-family:inherit; font-size:11px; cursor:pointer; }
+.seg button:first-child { border-left:0; }
+.seg button.on { background:color-mix(in srgb, var(--cyan) 20%, var(--surface)); color:var(--white); }
+.two { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+.chips { display:flex; gap:6px; flex-wrap:wrap; margin-top:6px; }
+.chips span { border:1px solid var(--border); border-radius:12px; padding:2px 8px; font-size:11px; color:var(--text-2); }
+.hint { font-size:11px; color:var(--text-2); margin-top:4px; }
+.save { margin-top:18px; width:100%; background:var(--cyan); color:#001318; border:0; border-radius:6px; padding:10px; font-family:inherit; font-weight:700; }
+pre { background:var(--surface); border:1px solid var(--border); border-radius:8px; padding:10px; font-size:11px; overflow:auto; color:var(--text); }
+h2 { font-size:11px; text-transform:uppercase; letter-spacing:.08em; color:var(--text-2); margin:26px 0 6px; font-weight:400; }
+[hidden] { display:none !important; }
+</style>
+</head>
+<body>
+<div class="mock-bar">Mockup C · manual add (one form, three modes) · fictional data · <a href="mockup-claude-code-00-index.html">index</a></div>
+<div class="page">
+  <h1>Plan for Sat, Nov 21</h1>
+
+  <label>What</label>
+  <div class="choices">
+    <div class="input">Garden beds <span style="color:var(--text-2)">· project</span></div>
+    <div class="dd">
+      <div class="g">Projects</div><div class="o sel">Garden beds</div><div class="o">Gleanmo</div><div class="o">Taxes</div>
+      <div class="g">Books</div><div class="o">Dune Messiah</div>
+      <div class="g">Meditation</div><div class="o">Breath count</div>
+      <div class="g">Exercise &amp; climbing</div><div class="o">Exercise session</div><div class="o">Boulder session</div>
+      <div class="g">Habits</div><div class="o">Journal page</div><div class="o">Stretch</div>
+      <div class="g">Medications</div><div class="o">Vitamin D</div>
+    </div>
+  </div>
+  <div class="hint">Choices.js, grouped by source. Recent picks float to the top, as in the timer location picker.</div>
+
+  <label>When</label>
+  <div class="seg" id="seg">
+    <button data-m="window" class="on">At a time</button>
+    <button data-m="budget">For a while</button>
+    <button data-m="day">Sometime today</button>
+  </div>
+
+  <div id="m-window">
+    <div class="two">
+      <div><label>Start</label><input class="input" value="15:00"></div>
+      <div><label>End</label><input class="input" value="17:00"></div>
+    </div>
+    <div class="chips"><span>30m</span><span>1h</span><span>2h</span><span>next free slot</span></div>
+  </div>
+  <div id="m-budget" hidden>
+    <label>Minutes</label><input class="input" value="45">
+    <div class="chips"><span>15</span><span>30</span><span>45</span><span>60</span><span>90</span></div>
+    <div class="hint">Point sources (habits, medications) hide this mode: a habit log has no duration.</div>
+  </div>
+  <div id="m-day" hidden>
+    <div class="hint">Done when any matching log lands today.</div>
+  </div>
+
+  <label>Note <span style="color:var(--text-2)">(optional)</span></label>
+  <input class="input" placeholder="e.g. prep the north bed">
+
+  <button class="save">Add to plan</button>
+
+  <h2>Same thing from an agent</h2>
+  <pre id="json"></pre>
+  <div class="hint">No new endpoint: <code>plan-item</code> joins an API permission group, and the existing <code>POST /api/v1/tx</code> validates it with the same schema + rules as the form.</div>
+</div>
+<script>
+const J = {
+  window: { "plan-item/source":"project-log", "plan-item/project-id":"…", "plan-item/day":"2026-11-21", "plan-item/time-zone":"America/New_York", "plan-item/beginning":"2026-11-21T20:00:00Z", "plan-item/end":"2026-11-21T22:00:00Z" },
+  budget: { "plan-item/source":"reading-log", "plan-item/book-id":"…", "plan-item/day":"2026-11-21", "plan-item/time-zone":"America/New_York", "plan-item/budget":45, "plan-item/budget-unit":"minutes" },
+  day:    { "plan-item/source":"habit-log", "plan-item/habit-id":"…", "plan-item/day":"2026-11-21", "plan-item/time-zone":"America/New_York" },
+};
+const show = m => {
+  document.querySelectorAll('#seg button').forEach(b => b.classList.toggle('on', b.dataset.m === m));
+  ['window','budget','day'].forEach(k => document.getElementById('m-'+k).hidden = k !== m);
+  document.getElementById('json').textContent = 'POST /api/v1/tx\n' + JSON.stringify({ ops:[{ op:'create', type:'plan-item', set:J[m] }] }, null, 2);
+};
+document.querySelectorAll('#seg button').forEach(b => b.onclick = () => show(b.dataset.m));
+show('window');
+</script>
+</body>
+</html>

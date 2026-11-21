@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Plan · folded into Today</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg:#0d1117; --surface:#161b22; --surface-2:#1c232c; --border:#30363d;
+  --text:#c9d1d9; --text-2:#8b949e; --white:#f0f6fc;
+  --amber:#f59e0b; --cyan:#06b6d4; --lime:#32cd32; --violet:#8b5cf6; --pink:#ec4899; --gray:#6b7785; --red:#f43f5e;
+}
+* { box-sizing:border-box; }
+html,body { margin:0; }
+body { background:var(--bg); color:var(--text); font-family:'Space Mono',monospace; font-size:13px; line-height:1.4; }
+.mock-bar { padding:8px 16px; border-bottom:1px dashed #444c56; font-size:11px; color:var(--text-2);
+  background:repeating-linear-gradient(135deg,#12161c 0 8px,#141920 8px 16px); }
+.mock-bar a { color:var(--cyan); }
+.page { max-width:440px; margin:0 auto; padding:12px 16px 40px; }
+h1 { font-size:16px; color:var(--white); margin:0 0 2px; }
+.sub { color:var(--text-2); font-size:11px; margin-bottom:10px; }
+.tabs { display:flex; gap:6px; margin:10px 0 14px; }
+.tabs span { border:1px solid var(--border); border-radius:14px; padding:2px 10px; font-size:11px; color:var(--text-2); }
+.tabs span.on { border-color:var(--cyan); color:var(--cyan); }
+h2 { font-size:11px; text-transform:uppercase; letter-spacing:.08em; color:var(--text-2); margin:18px 0 6px; font-weight:400; display:flex; justify-content:space-between; }
+h2 a { color:var(--cyan); text-decoration:none; text-transform:none; letter-spacing:0; }
+.card { background:var(--surface); border:1px solid var(--border); border-radius:10px; }
+.row { display:grid; grid-template-columns:44px 4px 1fr auto; gap:8px; align-items:center; padding:8px 10px; border-top:1px solid var(--border); }
+.row:first-child { border-top:0; }
+.row .when { color:var(--text-2); font-size:11px; text-align:right; }
+.row .stripe { align-self:stretch; border-radius:2px; }
+.row .name { color:var(--white); }
+.row .meta { font-size:11px; color:var(--text-2); }
+.row.past .name { color:var(--text); }
+.row.now { background:color-mix(in srgb, var(--cyan) 7%, var(--surface)); }
+.tag { font-size:10px; border-radius:4px; padding:1px 5px; border:1px solid; white-space:nowrap; }
+.hit { color:var(--lime); border-color:color-mix(in srgb,var(--lime) 50%,transparent); }
+.slip { color:var(--amber); border-color:color-mix(in srgb,var(--amber) 50%,transparent); }
+.miss { color:var(--red); border-color:color-mix(in srgb,var(--red) 50%,transparent); }
+.btn { border:1px solid var(--border); color:var(--text); background:var(--surface-2); border-radius:6px; padding:3px 8px; font-size:11px; font-family:inherit; }
+.mini { height:4px; background:var(--surface-2); border-radius:2px; margin-top:4px; overflow:hidden; display:flex; }
+.mini i { display:block; height:100%; }
+.task { display:flex; gap:8px; padding:8px 10px; border-top:1px solid var(--border); }
+.task:first-child { border-top:0; }
+.box { width:14px; height:14px; border:1px solid var(--text-2); border-radius:3px; margin-top:2px; flex:none; }
+.note { margin-top:16px; color:var(--text-2); font-size:11px; border-left:2px solid var(--border); padding-left:10px; }
+</style>
+</head>
+<body>
+<div class="mock-bar">Mockup B · plan as a section of Today (094) · fictional data · <a href="mockup-claude-code-00-index.html">index</a></div>
+<div class="page">
+  <h1>Today</h1>
+  <div class="sub">Sat, Nov 21 · 14:20 · 6.4h planned of 16h awake</div>
+
+  <h2>Plan <a href="mockup-claude-code-03-add-plan.html">+ add</a></h2>
+  <div class="card" id="plan"></div>
+
+  <h2>Tasks</h2>
+  <div class="card">
+    <div class="task"><span class="box"></span><div><div style="color:var(--white)">Order soil for raised beds</div><div class="meta" style="font-size:11px;color:var(--text-2)">Garden beds</div></div></div>
+    <div class="task"><span class="box"></span><div><div style="color:var(--white)">File quarterly estimate</div><div style="font-size:11px;color:var(--text-2)">Taxes · due Mon</div></div></div>
+  </div>
+
+  <h2>Unplanned so far</h2>
+  <div class="card">
+    <div class="row past"><span class="when">07:10</span><span class="stripe" style="background:var(--amber)"></span><div><div class="name">Read</div><div class="meta">20m</div></div><span></span></div>
+    <div class="row past"><span class="when">12:30</span><span class="stripe" style="background:var(--cyan)"></span><div><div class="name">Email triage</div><div class="meta">20m</div></div><span></span></div>
+  </div>
+
+  <p class="note">No time grid: one chronological list, anchored items by start time, anytime items pinned to the top. Each row carries its own read-time verdict. Cheaper to build and sits beside tasks, but you can't see gaps or overlaps at a glance, and sleep compression doesn't apply.</p>
+</div>
+<script>
+const C = { project:'var(--cyan)', exercise:'var(--lime)', meditation:'var(--violet)', reading:'var(--amber)', habit:'var(--pink)', medication:'var(--gray)' };
+const rows = [
+  { when:'any', k:'reading', name:'Reading · Dune Messiah', meta:'20m of 45m', pct:44, act:'▶ Start' },
+  { when:'any', k:'project', name:'Taxes', meta:'0m of 30m', pct:0, act:'▶ Start' },
+  { when:'any', k:'habit', name:'Journal page', meta:'sometime today', act:'✓ Log' },
+  { when:'any', k:'habit', name:'Stretch', meta:'logged 07:30', tag:['hit','done'] },
+  { when:'08:00', k:'exercise', name:'Exercise', meta:'08:00–09:00 · did 08:15–09:05', tag:['hit','+15m'], past:1 },
+  { when:'08:00', k:'medication', name:'Vitamin D', meta:'by 10:00 · logged 08:40', tag:['hit','in window'], past:1 },
+  { when:'09:30', k:'project', name:'Gleanmo', meta:'2.5h planned · 2.3h recorded', pct:92, tag:['hit','92%'], past:1 },
+  { when:'13:00', k:'meditation', name:'Meditate', meta:'13:00–13:20 · did 13:50', tag:['slip','+50m'], past:1 },
+  { when:'15:00', k:'project', name:'Garden beds', meta:'15:00–17:00', now:1 },
+  { when:'21:30', k:'reading', name:'Read', meta:'21:30–22:30' },
+];
+document.getElementById('plan').innerHTML = rows.map(r => `
+  <div class="row ${r.past?'past':''} ${r.now?'now':''}">
+    <span class="when">${r.when}</span>
+    <span class="stripe" style="background:${C[r.k]}"></span>
+    <div><div class="name">${r.name}</div><div class="meta">${r.meta}</div>
+      ${r.pct!=null?`<div class="mini"><i style="width:${r.pct}%;background:${C[r.k]}"></i></div>`:''}</div>
+    ${r.tag?`<span class="tag ${r.tag[0]}">${r.tag[1]}</span>`:r.act?`<button class="btn">${r.act}</button>`:r.now?`<span class="tag" style="color:var(--text-2);border-color:var(--border)">next</span>`:'<span></span>'}
+  </div>`).join('');
+</script>
+</body>
+</html>

@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Plan · day lanes</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg:#0d1117; --surface:#161b22; --surface-2:#1c232c; --border:#30363d;
+  --text:#c9d1d9; --text-2:#8b949e; --white:#f0f6fc;
+  --amber:#f59e0b; --cyan:#06b6d4; --lime:#32cd32; --violet:#8b5cf6; --pink:#ec4899; --gray:#6b7785; --red:#f43f5e;
+}
+* { box-sizing:border-box; }
+html,body { margin:0; }
+body { background:var(--bg); color:var(--text); font-family:'Space Mono',monospace; font-size:13px; line-height:1.4; }
+.mock-bar { padding:8px 16px; border-bottom:1px dashed #444c56; font-size:11px; color:var(--text-2);
+  background:repeating-linear-gradient(135deg,#12161c 0 8px,#141920 8px 16px); }
+.mock-bar a { color:var(--cyan); }
+.page { max-width:440px; margin:0 auto; padding:12px 16px 40px; }
+header { display:flex; align-items:center; justify-content:space-between; margin-bottom:4px; }
+header h1 { font-size:16px; color:var(--white); margin:0; }
+header .nav { color:var(--text-2); font-size:18px; padding:0 6px; }
+.sub { color:var(--text-2); font-size:11px; margin-bottom:12px; }
+.sub b { color:var(--text); font-weight:400; }
+.add { display:inline-block; border:1px solid var(--cyan); color:var(--cyan); border-radius:6px; padding:2px 10px; font-size:12px; text-decoration:none; }
+
+h2 { font-size:11px; text-transform:uppercase; letter-spacing:.08em; color:var(--text-2); margin:16px 0 6px; font-weight:400; }
+.anytime { background:var(--surface); border:1px solid var(--border); border-radius:10px; }
+.row { display:grid; grid-template-columns:10px 1fr auto; gap:8px; align-items:center; padding:8px 10px; border-top:1px solid var(--border); }
+.row:first-child { border-top:0; }
+.dot { width:10px; height:10px; border-radius:50%; }
+.row .name { color:var(--white); }
+.row .meta { color:var(--text-2); font-size:11px; }
+.bar { height:4px; background:var(--surface-2); border-radius:2px; margin-top:4px; overflow:hidden; }
+.bar i { display:block; height:100%; }
+.btn { border:1px solid var(--border); color:var(--text); background:var(--surface-2); border-radius:6px; padding:3px 8px; font-size:11px; font-family:inherit; }
+.ok { color:var(--lime); }
+
+.legend { display:flex; gap:14px; font-size:11px; color:var(--text-2); margin:0 0 6px 46px; }
+.legend span { flex:1; }
+.tl { position:relative; background:var(--surface); border:1px solid var(--border); border-radius:10px; overflow:hidden; }
+.hour { position:absolute; left:0; right:0; border-top:1px solid #222a33; }
+.hour b { position:absolute; left:6px; top:-7px; font-size:10px; font-weight:400; color:var(--text-2); background:var(--surface); padding:0 2px; }
+.sleep { position:absolute; left:0; right:0; background:repeating-linear-gradient(135deg,#10151b 0 6px,#131921 6px 12px);
+  color:var(--text-2); font-size:10px; display:flex; align-items:center; justify-content:center; border-top:1px solid var(--border); border-bottom:1px solid var(--border); }
+.blk { position:absolute; border-radius:5px; padding:2px 5px; font-size:10px; line-height:1.25; overflow:hidden; color:var(--white); }
+.blk.plan { background:transparent; border:1.5px dashed; }
+.blk.act { border:1px solid transparent; }
+.blk small { display:block; color:var(--text-2); }
+.pt { position:absolute; height:2px; }
+.pt::after { content:''; position:absolute; right:-4px; top:-3px; width:8px; height:8px; border-radius:50%; background:inherit; }
+.now { position:absolute; left:40px; right:0; border-top:2px solid var(--red); }
+.now::before { content:'14:20'; position:absolute; left:-38px; top:-8px; font-size:10px; color:var(--red); background:var(--surface); }
+.unpl { outline:1px dotted var(--text-2); outline-offset:1px; }
+.foot { margin-top:14px; display:grid; grid-template-columns:repeat(3,1fr); gap:8px; }
+.stat { background:var(--surface); border:1px solid var(--border); border-radius:8px; padding:8px; }
+.stat .v { color:var(--white); font-size:15px; }
+.stat .l { color:var(--text-2); font-size:10px; }
+.note { margin-top:16px; color:var(--text-2); font-size:11px; border-left:2px solid var(--border); padding-left:10px; }
+</style>
+</head>
+<body>
+<div class="mock-bar">Mockup A · separate page <code>/app/plan</code> · fictional data · <a href="mockup-claude-code-00-index.html">index</a></div>
+<div class="page">
+  <header>
+    <span class="nav">◀</span>
+    <h1>Sat, Nov 21</h1>
+    <span class="nav">▶</span>
+    <a class="add" href="mockup-claude-code-03-add-plan.html">+ Plan</a>
+  </header>
+  <div class="sub">Awake <b>07:00–23:00</b> · planned <b>6.4h</b> of 16h · tracked <b>4.6h</b></div>
+
+  <h2>Anytime today</h2>
+  <div class="anytime" id="anytime"></div>
+
+  <h2>Timeline</h2>
+  <div class="legend"><span>Planned</span><span>Recorded</span></div>
+  <div class="tl" id="tl"></div>
+
+  <div class="foot">
+    <div class="stat"><div class="v">3 / 5</div><div class="l">anchored plans hit their window</div></div>
+    <div class="stat"><div class="v">20 / 75m</div><div class="l">of flexible budgets used</div></div>
+    <div class="stat"><div class="v">0.6h</div><div class="l">recorded but unplanned</div></div>
+  </div>
+  <p class="note">Sleeping hours collapse to a thin band, like HEY Calendar's day view. Tap a dashed block to edit the plan; tap a solid block to open the log. Dotted outline = recorded with no plan. The thin rail at each lane's left edge holds point items: a dashed bracket is a point plan's window (Vitamin D by 10:00), a dot is a point log (Stretch 07:30, Vitamin D 08:40).</p>
+</div>
+
+<script>
+const C = { project:'var(--cyan)', exercise:'var(--lime)', meditation:'var(--violet)', reading:'var(--amber)', habit:'var(--pink)', medication:'var(--gray)' };
+const anytime = [
+  { k:'reading', name:'Reading · Dune Messiah', budget:45, used:20, btn:'▶ Start' },
+  { k:'project', name:'Taxes', budget:30, used:0, btn:'▶ Start' },
+  { k:'habit', name:'Stretch', done:'07:30' },
+  { k:'habit', name:'Journal page', done:null, btn:'✓ Log' },
+];
+document.getElementById('anytime').innerHTML = anytime.map(a => {
+  const right = a.done ? `<span class="ok">✓ ${a.done}</span>` : `<button class="btn">${a.btn}</button>`;
+  const meta = a.budget != null
+    ? `<div class="meta">${a.used}m of ${a.budget}m</div><div class="bar"><i style="width:${100*a.used/a.budget}%;background:${C[a.k]}"></i></div>`
+    : `<div class="meta">${a.done ? 'done' : 'sometime today'}</div>`;
+  return `<div class="row"><span class="dot" style="background:${C[a.k]}"></span><div><div class="name">${a.name}</div>${meta}</div>${right}</div>`;
+}).join('');
+
+// Scale: sleep hours compressed to a fixed band, waking hours at 0.9px/min.
+const WAKE = 7*60, SLEEP = 23*60, BAND = 26, PPM = 0.9;
+const y = m => m < WAKE ? BAND*(m/WAKE) : m > SLEEP ? BAND + (SLEEP-WAKE)*PPM + BAND*((m-SLEEP)/(1440-SLEEP)) : BAND + (m-WAKE)*PPM;
+const t = s => { const [h,mm] = s.split(':').map(Number); return h*60+mm; };
+const H = y(1440);
+const tl = document.getElementById('tl');
+tl.style.height = H + 'px';
+let html = `<div class="sleep" style="top:0;height:${BAND}px">00:00–07:00 asleep</div>`;
+html += `<div class="sleep" style="top:${y(SLEEP)}px;height:${BAND}px">23:00–24:00 asleep</div>`;
+for (let h = 8; h < 23; h++) html += `<div class="hour" style="top:${y(h*60)}px"><b>${String(h).padStart(2,'0')}</b></div>`;
+// Two lanes after a 40px hour gutter: planned on the left, recorded on the right.
+// Each lane has an 8px rail on its left edge for point items (habit, medication).
+const lane = (which) => which === 'plan'
+  ? 'left:54px;width:calc(50% - 38px)'
+  : 'left:calc(50% + 32px);width:calc(50% - 38px)';
+const rail = (which) => which === 'plan' ? 'left:42px' : 'left:calc(50% + 20px)';
+const plans = [
+  { k:'exercise', name:'Exercise', a:'08:00', b:'09:00' },
+  { k:'medication', name:'Vitamin D', a:'08:00', b:'10:00', point:true },
+  { k:'project', name:'Gleanmo', a:'09:30', b:'12:00' },
+  { k:'meditation', name:'Meditate', a:'13:00', b:'13:20' },
+  { k:'project', name:'Garden beds', a:'15:00', b:'17:00' },
+  { k:'reading', name:'Read', a:'21:30', b:'22:30' },
+];
+const acts = [
+  { k:'reading', name:'Read', a:'07:10', b:'07:30', unpl:true },
+  { k:'habit', name:'Stretch', at:'07:30' },
+  { k:'exercise', name:'Exercise', a:'08:15', b:'09:05' },
+  { k:'medication', name:'Vitamin D', at:'08:40' },
+  { k:'project', name:'Gleanmo', a:'09:40', b:'11:10' },
+  { k:'project', name:'Gleanmo', a:'11:30', b:'12:20' },
+  { k:'project', name:'Email triage', a:'12:30', b:'12:50', unpl:true },
+  { k:'meditation', name:'Meditate', a:'13:50', b:'14:05' },
+];
+for (const p of plans) {
+  const top = y(t(p.a)), h = y(t(p.b)) - top;
+  if (p.point) {
+    html += `<div title="${p.name} ${p.a}–${p.b}" style="position:absolute;${rail('plan')};width:8px;top:${top}px;height:${h}px;border:1.5px dashed ${C[p.k]};border-radius:4px"></div>`;
+    continue;
+  }
+  html += `<div class="blk plan" style="${lane('plan')};top:${top}px;height:${h}px;border-color:${C[p.k]}">${p.name}<small>${p.a}–${p.b}</small></div>`;
+}
+for (const a of acts) {
+  if (a.at) {
+    html += `<div title="${a.name} ${a.at}" style="position:absolute;${rail('act')};top:${y(t(a.at))-4}px;width:8px;height:8px;border-radius:50%;background:${C[a.k]}"></div>`;
+    continue;
+  }
+  const top = y(t(a.a)), h = y(t(a.b)) - top;
+  html += `<div class="blk act ${a.unpl?'unpl':''}" style="${lane('act')};top:${top}px;height:${h}px;background:color-mix(in srgb, ${C[a.k]} 35%, var(--surface))">${a.name}${h>24?`<small>${a.a}–${a.b}</small>`:''}</div>`;
+}
+html += `<div class="now" style="top:${y(t('14:20'))}px"></div>`;
+tl.innerHTML = html;
+</script>
+</body>
+</html>

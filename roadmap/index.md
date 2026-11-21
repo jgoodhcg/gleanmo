@@ -103,6 +103,7 @@ PWA notification scaffolding does not establish working reminder delivery.
 
 ### Ready
 
+- [108-time-align.md](./108-time-align.md) - Daily planning on `/app/plan`: `plan-item` (anchored window, flexible budget, or sometime today) compared at read time against activity logs on a sleep-compressed timeline; v0 target 2026-11-22
 - [075-exercise-export.md](./075-exercise-export.md) - The exercise composite export (session → set → line as nested Markdown or JSON, denormalized to CSV); depends on 078-data-export.md
 - [074-query-shape-audit.md](./074-query-shape-audit.md) - Find clauses that cost without narrowing, and ranges that never prune, across db/queries.clj
 - [063-qol-quick-actions.md](./063-qol-quick-actions.md) - Navigation & logging QOL: sidebar reorder, stop-in-place timers, boulder problem discoverability, home quick actions
@@ -113,7 +114,6 @@ PWA notification scaffolding does not establish working reminder delivery.
 
 ### Draft
 
-- [108-time-align.md](./108-time-align.md) - Daily planning, tracking, and variance review (`plan-item` anchored windows and flexible budgets compared at read time against activity logs on `/app/align`)
 - [107-api-exercise-line-list-500.md](./107-api-exercise-line-list-500.md) - `GET /api/v1/entities/exercise-line` returns 500 at every offset (including 0) after one successful first page on 2026-11-13; other types paginate fine
 - [106-standard-script-names.md](./106-standard-script-names.md) - Migrate callers to standard commands after the initial compatibility aliases; preserve existing workflows.
 
