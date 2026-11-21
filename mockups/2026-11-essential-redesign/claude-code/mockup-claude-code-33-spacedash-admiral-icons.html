@@ -692,7 +692,7 @@ textarea.fld { border-radius: 14px; resize: vertical; line-height: 1.4; }
   /* ---------- mockup chrome + routing ---------- */
   const SCREENS = [['home', 'Home'], ['today', 'Today'], ['list', 'List'], ['form', 'Form'], ['chart', 'Chart']];
   G.SCREENS = SCREENS;
-  const state = { screen: '', theme: 'auto', frame: 'fit', palette: '', seed: '', icons: '', border: '' };
+  const state = { screen: '', theme: 'auto', frame: 'fit', palette: '', seed: '', icons: '', border: '', font: '' };
   let bare = false;
   function readHash() {
     const p = new URLSearchParams(location.hash.slice(1));
@@ -1133,7 +1133,7 @@ textarea.fld { border-radius: 14px; resize: vertical; line-height: 1.4; }
     palettes: [['classic', 'Classic'], ['ice', 'Ice'], ['rose', 'Rose'], ['custom', 'Custom']],
     custom: { seed: '#2fa37a', derive },
     shell: shells[window.SD.shell || L],
-    extraSegs: window.SD.shell === 'lt' ? [['border', 'Border', [['seg', 'Segmented'], ['solid', 'Solid']]]] : undefined,
+    extraSegs: window.SD.shell === 'lt' ? [['border', 'Border', [['seg', 'Segmented'], ['solid', 'Solid']]], ['font', 'Font', [['saira', 'Saira'], ['plex', 'IBM Plex'], ['system', 'System']]]] : undefined,
   };
 })();
 
