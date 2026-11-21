@@ -245,6 +245,10 @@ textarea.fld { border-radius: 14px; resize: vertical; line-height: 1.4; }
 .ig-sizes .ic { width: 1em; height: 1em; }
 .ig-sizes .ic-s { color: var(--a1t); }
 
+/* field wrapper: inert outside Lieutenant */
+.inp { display: contents; }
+.inp > .inp-ic { display: none; }
+
 /* ===== Level 1 — Ensign: a normal app with a few console details ===== */
 :root { --bg: #141413; --ink: #ece8e1; --sub: #9a948b; --row: #242320; color-scheme: dark; }
 @media (prefers-color-scheme: light) {
@@ -773,6 +777,8 @@ textarea.fld { border-radius: 14px; resize: vertical; line-height: 1.4; }
     done: [['b', '<circle cx="12" cy="12" r="8.5"/>'], ['k', '<path d="m8.3 12.3 2.5 2.5 4.9-5"/>']],
     list: [['d', '<path d="M9 6.5h11M9 12h11M9 17.5h11"/>'], ['b', '<circle cx="4.5" cy="6.5" r="1.2"/><circle cx="4.5" cy="12" r="1.2"/><circle cx="4.5" cy="17.5" r="1.2"/>']],
     table: [['b', '<rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/>'], ['k', '<path d="M3.5 10h17M3.5 14.8h17M10 10v9.5"/>']],
+    globe: [['b', '<circle cx="12" cy="12" r="8.5"/>'], ['k', '<path d="M3.5 12h17M12 3.5c-2.4 2.4-3.5 5.2-3.5 8.5s1.1 6.1 3.5 8.5M12 3.5c2.4 2.4 3.5 5.2 3.5 8.5s-1.1 6.1-3.5 8.5"/>']],
+    note: [['b', '<path d="M6 3.5h8.5l4 4V20a.5.5 0 0 1-.5.5H6a.5.5 0 0 1-.5-.5V4a.5.5 0 0 1 .5-.5z"/>'], ['k', '<path d="M9 12h6M9 16h4"/>']],
     cards: [['b', '<rect x="3.5" y="4" width="7.5" height="7.5" rx="2"/><rect x="13" y="4" width="7.5" height="7.5" rx="2"/><rect x="3.5" y="13.5" width="7.5" height="7" rx="2"/><rect x="13" y="13.5" width="7.5" height="7" rx="2"/>']],
   };
   const cls = (s, c) => s.replace(/^<(\w+)/, `<$1 class="${c}"`);
@@ -825,6 +831,7 @@ textarea.fld { border-radius: 14px; resize: vertical; line-height: 1.4; }
   const sec = (label, c = 'a2', right = '', icon = '') => `<div class="sec" style="${cv(c)}"><span class="cap">${icon && L === 2 ? ic(icon, true) : ''}</span><b>${icon && L !== 2 ? ic(icon, L === 3) : ''}<span>${label}</span></b>${right ? `<span class="r">${right}</span>` : ''}</div>`;
   const track = (n, filled, pacePct) => `<div class="track">${Array.from({ length: n }, (_, i) => `<i class="${i < filled ? 'f' : ''}"></i>`).join('')}${pacePct != null ? `<s style="left:${pacePct}%" title="Even pace"></s>` : ''}</div>`;
   const cap = (s) => s[0].toUpperCase() + s.slice(1);
+  const inp = (icon, inner) => `<div class="inp${icon && !off() ? ' has-ic' : ''}">${icon ? ic(icon, true, 'inp-ic') : ''}${inner}</div>`;
 
   const screens = {
     home() {
@@ -840,7 +847,7 @@ textarea.fld { border-radius: 14px; resize: vertical; line-height: 1.4; }
           <span class="n">${e.running ? '<span class="liven" data-timer></span>' : dur(e.dur)}</span></div>`).join('')).join('');
       return `<div class="cols">
         <div class="main-col">
-          <div class="toolbar">${ic('filter', false, 'tb-ic')}${G.choices({ name: 'types', multiple: true, options: Object.values(G.TYPES), selected: [], placeholder: 'Filter by type', track: false, attrs: 'data-type-filter' })}</div>
+          <div class="toolbar">${ic('filter', false, 'tb-ic')}${inp('filter', G.choices({ name: 'types', multiple: true, options: Object.values(G.TYPES), selected: [], placeholder: 'Filter by type', track: false, attrs: 'data-type-filter' }))}</div>
           ${days}
         </div>
         <aside>
@@ -864,7 +871,7 @@ textarea.fld { border-radius: 14px; resize: vertical; line-height: 1.4; }
         </div>`;
       return `<div class="solo narrow">
         <div class="score-row"><div class="score"><b>${done.length}</b><span class="sub"> / ${G.tasks.length} done</span></div>${track(G.tasks.length, done.length)}</div>
-        <form class="quick" data-quick-add><input class="fld" placeholder="Add a task" aria-label="Quick add a task"><button class="pill a1">${ic('plus', true)}Add</button></form>
+        <form class="quick" data-quick-add>${inp('today', '<input class="fld" placeholder="Add a task" aria-label="Quick add a task">')}<button class="pill a1">${ic('plus', true)}Add</button></form>
         ${sec('Open', 'a3', `${open.length} tasks`, 'today')}
         ${open.map(row).join('')}
         ${sec('Done', 'a2', `${done.length} tasks`, 'done')}
@@ -888,10 +895,10 @@ textarea.fld { border-radius: 14px; resize: vertical; line-height: 1.4; }
       const f = G.form;
       return `<form class="frm" onsubmit="return false">
         ${sec('Habit log', 'a3', 'changed fields are marked', 'habit')}
-        <div class="field"><label for="f-ts">When</label><input id="f-ts" class="fld" type="datetime-local" value="${f.timestamp}" data-original-value="${f.timestamp}"></div>
-        <div class="field"><label>Time zone</label>${G.choices({ name: 'tz', options: f.tzOptions, selected: f.tz })}</div>
-        <div class="field"><label>Habits</label>${G.choices({ name: 'habits', multiple: true, options: f.habitOptions, selected: f.habits, placeholder: 'Add habit' })}</div>
-        <div class="field"><label for="f-n">Notes</label><textarea id="f-n" class="fld" rows="3" data-original-value="${esc(f.notesOriginal)}">${esc(f.notes)}</textarea></div>
+        <div class="field"><label for="f-ts">When</label>${inp('clock', `<input id="f-ts" class="fld" type="datetime-local" value="${f.timestamp}" data-original-value="${f.timestamp}">`)}</div>
+        <div class="field"><label>Time zone</label>${inp('globe', G.choices({ name: 'tz', options: f.tzOptions, selected: f.tz }))}</div>
+        <div class="field"><label>Habits</label>${inp('habit', G.choices({ name: 'habits', multiple: true, options: f.habitOptions, selected: f.habits, placeholder: 'Add habit' }))}</div>
+        <div class="field"><label for="f-n">Notes</label>${inp('note', `<textarea id="f-n" class="fld" rows="3" data-original-value="${esc(f.notesOriginal)}">${esc(f.notes)}</textarea>`)}</div>
         <div class="actions"><button class="pill a1">${ic('check', true)}Save</button><a class="pill ghost" href="#" data-go="list">${ic('x', true)}Cancel</a><span class="sp"></span><button class="pill warn">${ic('trash', true)}Delete</button></div>
       </form>`;
     },
