@@ -31,6 +31,6 @@ mockups/<yyyy-mm>-<topic>/<agent>/mockup-<agent>-<nn>-<slug>.html
   - Claude Code: `claude-code/mockup-claude-code-00-index.html` — self-contained, no CDNs.
   - Round two (Margin v2, Onebit v2 with color, LCARS-style; timers, workout, goals): `claude-code/mockup-claude-code-10-index.html`
   - Round three (Spacedash console theme at three levels: Ensign, Commander, Admiral; home, today, list, form, chart): `claude-code/mockup-claude-code-20-index.html`
-  - Round four (Spacedash with an icon set, line and solid, at all three levels, plus Lieutenant: Ensign inside a bold segmented frame): `claude-code/mockup-claude-code-30-index.html`
+  - Round four (Spacedash with an icon set, line and solid, at all three levels, plus Lieutenant: Ensign under a bold top-and-left frame, with color blocks only on actionable elements): `claude-code/mockup-claude-code-30-index.html`
 - `2026-11-plan-design` — plan entity and day-planning view (roadmap 108): day timeline with planned and recorded lanes and compressed sleep (chosen), plan-on-Today list (shelved), manual add form.
   - Claude Code: `claude-code/mockup-claude-code-00-index.html`

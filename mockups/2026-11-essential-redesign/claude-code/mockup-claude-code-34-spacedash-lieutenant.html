@@ -310,55 +310,72 @@ textarea.fld { border-radius: 14px; resize: vertical; line-height: 1.4; }
 }
 .sec:has(b .ic)::before { display: none; }
 
-/* ===== Lieutenant: Ensign content inside a bold, segmented frame ===== */
-.ef { --fh: 32px; --fw: 22px; --gp: 5px;
-  --ctl: var(--a1); --ctr: var(--a3); --cbl: var(--a2); --cbr: var(--a4);
-  min-height: inherit; display: grid; grid-template-columns: var(--fw) minmax(0, 1fr) var(--fw); grid-template-rows: var(--fh) 1fr var(--fh); padding: 10px; }
+/* ===== Lieutenant: Ensign content under a bold top-and-left frame.
+   Rule: a bold color block means you can press it. Information gets color as text or thin marks only. ===== */
+.ef { --fh: 32px; --fw: 22px; --gp: 5px; --ctl: var(--a1);
+  min-height: inherit; display: grid; grid-template-columns: var(--fw) minmax(0, 1fr); grid-template-rows: var(--fh) 1fr; padding: 10px 10px 0; }
 :root[data-border="solid"] .ef { --gp: 0px; }
-:root[data-border="solid"] .ef .sg { --s: var(--a1) !important; }
-:root[data-border="solid"] .ef { --ctl: var(--a1); --ctr: var(--a1); --cbl: var(--a1); --cbr: var(--a1); }
-.sg { background: var(--s); min-width: 0; display: flex; align-items: center; }
-.ef-top, .ef-bot { grid-column: 1 / 4; display: flex; gap: var(--gp); }
-.ef-top { grid-row: 1; } .ef-bot { grid-row: 3; }
-.ef-l, .ef-r { grid-row: 2; display: flex; flex-direction: column; gap: var(--gp); }
-.ef-l { grid-column: 1; } .ef-r { grid-column: 3; }
+:root[data-border="solid"] .ef-top .sg, :root[data-border="solid"] .ef-l .sg { --s: var(--a1) !important; }
+.sg { background: var(--s); min-width: 0; display: flex; align-items: center; overflow: hidden; }
+.ef-top { grid-column: 1 / 3; grid-row: 1; display: flex; gap: var(--gp); }
+.ef-l { grid-column: 1; grid-row: 2; display: flex; flex-direction: column; gap: var(--gp); padding-bottom: 10px; }
 .ef-top .sg:first-child { border-top-left-radius: var(--fh); }
-.ef-top .sg:last-child { border-top-right-radius: var(--fh); }
-.ef-bot .sg:first-child { border-bottom-left-radius: var(--fh); }
-.ef-bot .sg:last-child { border-bottom-right-radius: var(--fh); }
+.ef-top .sg:last-child { border-radius: 0 calc(var(--fh) / 2) calc(var(--fh) / 2) 0; }
+.ef-l .sg:last-child { border-radius: 0 0 calc(var(--fw) / 2) calc(var(--fw) / 2); }
+:root[data-border="solid"] .ef-top .sg:last-child { border-radius: 0 calc(var(--fh) / 2) calc(var(--fh) / 2) 0; }
+.ef-top .sg:nth-child(4) { flex-shrink: 0; min-width: max-content; }
 .ef-brand { color: var(--on); font: 600 15px/1 var(--cond); text-transform: uppercase; letter-spacing: .14em; padding: 2px 18px 0 26px; }
 .ef-clock { margin-left: auto; padding: 2px 12px 0; color: var(--on); font: 600 13px/1 var(--cond); text-transform: uppercase; letter-spacing: .1em; white-space: nowrap; }
 .ef-main { grid-column: 2; grid-row: 2; position: relative; min-width: 0; padding: 26px 30px 44px; }
 .fil { position: absolute; width: 20px; height: 20px; pointer-events: none; }
 .fil.tl { top: 0; left: 0; background: radial-gradient(circle at 100% 100%, transparent 19.5px, var(--ctl) 20px); }
-.fil.tr { top: 0; right: 0; background: radial-gradient(circle at 0 100%, transparent 19.5px, var(--ctr) 20px); }
-.fil.bl { bottom: 0; left: 0; background: radial-gradient(circle at 100% 0, transparent 19.5px, var(--cbl) 20px); }
-.fil.br { bottom: 0; right: 0; background: radial-gradient(circle at 0 0, transparent 19.5px, var(--cbr) 20px); }
 .ef-head { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 24px; margin-bottom: 22px; }
 .ef-head .ph { margin: 0; }
 .ef-head .e1-nav { margin-left: auto; }
 .ef-bnav { display: none; }
 
+/* --- information: no blocks --- */
+.ef .sec::before { display: none; }
+.ef .live .blk { width: 4px; border-radius: 2px; animation: none; }
+.ef .live { grid-template-columns: 4px minmax(0, 1fr) auto; }
+
+/* --- actionable: bold color block anchored on the left --- */
+.ef .e1-nav a { border-left: 10px solid var(--c, var(--a3)); border-radius: 15px 4px 4px 15px; padding-left: 9px; }
+.ef .e1-nav a.on { border-left-color: var(--a3); border-radius: 15px; }
+.ef .e1-nav a:nth-child(2) { --c: var(--a2); } .ef .e1-nav a:nth-child(3) { --c: var(--a1); } .ef .e1-nav a:nth-child(4) { --c: var(--a4); } .ef .e1-nav a:nth-child(5) { --c: var(--a3); }
+.ef .pill.ghost { background: var(--row); color: var(--ink); border-left: 14px solid var(--a3); padding-left: 12px; }
+.ef .pill.ghost.ico { padding-left: 8px; }
+.ef .modes .pill.on { border-left: 14px solid var(--a1); padding-left: 12px; }
+.ef .fld, .ef .choices__inner { border: 0; border-left: 16px solid var(--a3); border-radius: 18px 6px 6px 18px; background: var(--row); }
+.ef .fld:focus, .ef .choices.is-focused .choices__inner { border-left-color: var(--a1); }
+.ef .fld.is-changed, .ef .choices.is-changed .choices__inner { border-left-color: var(--a1); }
+.ef .choices[data-type="select-one"] .choices__inner::after { border-radius: 0 6px 6px 0; }
+.ef .cb { width: 42px; height: 24px; border: 0; border-left: 14px solid var(--a3); border-radius: 12px; background: var(--row); }
+.ef .cb:checked { border-left-color: var(--a2); background: var(--a2); }
+.ef .task { grid-template-columns: 42px minmax(0, 1fr) auto 28px; }
+.ef .books .r { border-left: 8px solid transparent; border-radius: 14px 4px 4px 14px; }
+.ef .books .r:hover { border-left-color: var(--a2); }
+
 @container app (max-width: 720px) {
   .ef { --fw: 10px; --fh: 28px; --gp: 4px; padding: 6px 6px 0; grid-template-rows: var(--fh) 1fr auto; }
   :root[data-border="solid"] .ef { --gp: 0px; }
   .ef-clock { font-size: 12px; padding-right: 8px; }
+  .ef-date { display: none; }
+  .ef-top .sg:nth-child(3) { flex-basis: 28px !important; }
   .ef-brand { padding-left: 18px; font-size: 14px; }
-  .ef-main { padding: 18px 12px 26px; }
+  .ef-main { padding: 18px 6px 26px 12px; }
   .ef-head { margin-bottom: 14px; }
-  .ef-bot { display: none; }
-  .ef-bnav { grid-column: 1 / 4; grid-row: 3; display: flex; gap: var(--gp); position: sticky; bottom: 0; z-index: 10; background: var(--bg); padding-bottom: calc(6px + env(safe-area-inset-bottom)); }
+  .ef .task { grid-template-columns: 42px minmax(0, 1fr) 22px; }
+  .ef-bnav { grid-column: 1 / 3; grid-row: 3; display: flex; gap: 4px; position: sticky; bottom: 0; z-index: 10; background: var(--bg); padding: 6px 0 calc(6px + env(safe-area-inset-bottom)); }
   .ef-bnav a { flex: 1; height: 50px; position: relative; justify-content: flex-end; align-items: flex-end; padding: 0 8px 6px; color: var(--on); font: 600 12px/1 var(--cond); text-transform: uppercase; letter-spacing: .06em; }
-  .ef-bnav a:first-child { border-bottom-left-radius: 26px; padding-right: 6px; }
-  .ef-bnav a:last-child { border-bottom-right-radius: 26px; padding-right: 14px; }
+  .ef-bnav a:first-child { border-radius: 25px 0 0 25px; padding-right: 6px; }
+  .ef-bnav a:last-child { border-radius: 0 25px 25px 0; padding-right: 14px; }
   .ef-bnav a .ic { position: absolute; top: 7px; left: 9px; width: 18px; height: 18px; }
   .ef-bnav a:first-child .ic { left: 14px; }
   .ef-bnav a.on { background: var(--ink); color: var(--bg); }
 }
-.sg { overflow: hidden; }
-@container app (max-width: 720px) { .ef-date { display: none; } }
-.ef-top .sg:nth-child(4) { flex-shrink: 0; min-width: max-content; }
-@container app (max-width: 720px) { .ef-top .sg:nth-child(3) { flex-basis: 28px !important; } }
+.ef .e1-nav a:not(.on) { background: var(--row); color: var(--ink); }
+.ef .e1-nav { gap: 6px; }
 
 </style>
 </head>
@@ -1002,15 +1019,13 @@ textarea.fld { border-radius: 14px; resize: vertical; line-height: 1.4; }
     lt(screen, body) {
       const [title, , sub] = TITLE[screen];
       const segs = (list) => list.map(([c, sz, extra = '']) => `<span class="sg" style="--s:var(--${c});${sz === 'none' ? 'flex:none' : sz[0] === 'g' ? `flex:${sz.slice(1)} 1 0` : `flex:none;flex-basis:${sz}px`}">${extra}</span>`).join('');
-      const bnav = NAV.map(([k, l, , i], j) => `<a href="#"${goAttr(k)} class="sg${navOf(screen) === k ? ' on' : ''}" style="--s:var(--${['cbl', 'a3', 'a1', 'a2', 'cbr'][j]})">${ic(i, true)}<span class="nl">${l}</span></a>`).join('');
+      const bnav = NAV.map(([k, l, , i], j) => `<a href="#"${goAttr(k)} class="sg${navOf(screen) === k ? ' on' : ''}" style="--s:var(--${['a2', 'a3', 'a1', 'a4', 'a3'][j]})">${ic(i, true)}<span class="nl">${l}</span></a>`).join('');
       return `<div class="ef">
-        <div class="ef-top">${segs([['ctl', 'none', '<b class="ef-brand">Gleanmo</b>'], ['ctl', 'g3'], ['a2', '64'], ['a4', 'g1', '<span class="ef-clock"><span class="ef-date">Sat 21 Nov · </span>13:14</span>'], ['ctr', '44']])}</div>
-        <div class="ef-l">${segs([['ctl', 'g3'], ['a4', '56'], ['cbl', 'g2']])}</div>
-        <main class="ef-main"><i class="fil tl"></i><i class="fil tr"></i><i class="fil bl"></i><i class="fil br"></i>
+        <div class="ef-top">${segs([['ctl', 'none', '<b class="ef-brand">Gleanmo</b>'], ['ctl', 'g3'], ['a2', '64'], ['a4', 'g1', '<span class="ef-clock"><span class="ef-date">Sat 21 Nov · </span>13:14</span>'], ['a3', '44']])}</div>
+        <div class="ef-l">${segs([['ctl', 'g3'], ['a4', '56'], ['a2', 'g2']])}</div>
+        <main class="ef-main"><i class="fil tl"></i>
           <header class="ef-head"><div class="ph"><h1>${title}</h1><span class="sub">${sub}</span></div><nav class="e1-nav">${navLinks(screen)}</nav></header>
           ${body}</main>
-        <div class="ef-r">${segs([['ctr', 'g2'], ['a1', '40'], ['cbr', 'g3']])}</div>
-        <div class="ef-bot">${segs([['cbl', 'g2'], ['a3', '90'], ['a1', 'g1'], ['a2', '36'], ['cbr', '60']])}</div>
         <nav class="ef-bnav">${bnav}</nav>
       </div>`;
     },

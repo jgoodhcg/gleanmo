@@ -982,15 +982,13 @@ textarea.fld { border-radius: 14px; resize: vertical; line-height: 1.4; }
     lt(screen, body) {
       const [title, , sub] = TITLE[screen];
       const segs = (list) => list.map(([c, sz, extra = '']) => `<span class="sg" style="--s:var(--${c});${sz === 'none' ? 'flex:none' : sz[0] === 'g' ? `flex:${sz.slice(1)} 1 0` : `flex:none;flex-basis:${sz}px`}">${extra}</span>`).join('');
-      const bnav = NAV.map(([k, l, , i], j) => `<a href="#"${goAttr(k)} class="sg${navOf(screen) === k ? ' on' : ''}" style="--s:var(--${['cbl', 'a3', 'a1', 'a2', 'cbr'][j]})">${ic(i, true)}<span class="nl">${l}</span></a>`).join('');
+      const bnav = NAV.map(([k, l, , i], j) => `<a href="#"${goAttr(k)} class="sg${navOf(screen) === k ? ' on' : ''}" style="--s:var(--${['a2', 'a3', 'a1', 'a4', 'a3'][j]})">${ic(i, true)}<span class="nl">${l}</span></a>`).join('');
       return `<div class="ef">
-        <div class="ef-top">${segs([['ctl', 'none', '<b class="ef-brand">Gleanmo</b>'], ['ctl', 'g3'], ['a2', '64'], ['a4', 'g1', '<span class="ef-clock"><span class="ef-date">Sat 21 Nov · </span>13:14</span>'], ['ctr', '44']])}</div>
-        <div class="ef-l">${segs([['ctl', 'g3'], ['a4', '56'], ['cbl', 'g2']])}</div>
-        <main class="ef-main"><i class="fil tl"></i><i class="fil tr"></i><i class="fil bl"></i><i class="fil br"></i>
+        <div class="ef-top">${segs([['ctl', 'none', '<b class="ef-brand">Gleanmo</b>'], ['ctl', 'g3'], ['a2', '64'], ['a4', 'g1', '<span class="ef-clock"><span class="ef-date">Sat 21 Nov · </span>13:14</span>'], ['a3', '44']])}</div>
+        <div class="ef-l">${segs([['ctl', 'g3'], ['a4', '56'], ['a2', 'g2']])}</div>
+        <main class="ef-main"><i class="fil tl"></i>
           <header class="ef-head"><div class="ph"><h1>${title}</h1><span class="sub">${sub}</span></div><nav class="e1-nav">${navLinks(screen)}</nav></header>
           ${body}</main>
-        <div class="ef-r">${segs([['ctr', 'g2'], ['a1', '40'], ['cbr', 'g3']])}</div>
-        <div class="ef-bot">${segs([['cbl', 'g2'], ['a3', '90'], ['a1', 'g1'], ['a2', '36'], ['cbr', '60']])}</div>
         <nav class="ef-bnav">${bnav}</nav>
       </div>`;
     },
