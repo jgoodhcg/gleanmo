@@ -27,3 +27,5 @@ mockups/<yyyy-mm>-<topic>/<agent>/mockup-<agent>-<nn>-<slug>.html
   - Crit sheet: `claude/mockup-claude-crit-sheet.html` — every visualization from all four rounds, grouped by idea, each with a plate ID (A1, B3…) for comments. Screenshots in `claude/review-shots/`.
 - `2026-10-goal-card` — selected-goal card redesign, mobile-first: today's amount up front, the gap to even pace, nearer thresholds (roadmap 090, 2026-10-05 notes).
   - Claude Code: `claude-code/mockup-claude-code-00-index.html`
+- `2026-11-essential-redesign` — three style directions for the app-wide restyle (roadmap 087 phase 1): Ledger, Margin, Onebit.
+  - Claude Code: `claude-code/mockup-claude-code-00-index.html` — self-contained, no CDNs.

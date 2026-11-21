@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Restyle directions</title>
+<meta name="description" content="Three style directions for the Gleanmo essential-information redesign (roadmap 087, phase 1). Self-contained mockups; all data is fictional.">
+<style>
+:root { --bg: #f6f6f4; --ink: #1a1a1a; --sub: #6e6e70; --line: #dcdcd8; --card: #ffffff; color-scheme: light; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) { --bg: #111213; --ink: #e9e9e6; --sub: #8f9195; --line: #2a2c2e; --card: #18191b; color-scheme: dark; }
+}
+:root[data-theme="dark"] { --bg: #111213; --ink: #e9e9e6; --sub: #8f9195; --line: #2a2c2e; --card: #18191b; color-scheme: dark; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+a { color: inherit; }
+.wrap { max-width: 1180px; margin: 0 auto; padding: 32px 16px 64px; }
+header { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px 16px; margin-bottom: 8px; }
+h1 { font-size: 24px; margin: 0; letter-spacing: -.01em; }
+.lede { color: var(--sub); max-width: 760px; margin: 0 0 28px; }
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; margin-left: auto; font-size: 13px; }
+.seg button { font: inherit; color: inherit; background: none; border: 0; padding: 3px 10px; cursor: pointer; }
+.seg button + button { border-left: 1px solid var(--line); }
+.seg button.on { background: var(--ink); color: var(--bg); }
+.dir { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); gap: 28px; padding: 28px 0; border-top: 1px solid var(--line); }
+.dir h2 { font-size: 20px; margin: 0 0 4px; }
+.dir h2 small { font-weight: 400; color: var(--sub); font-size: 14px; margin-left: 8px; }
+.dir p { margin: 0 0 14px; }
+.screens { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; font-size: 13px; }
+.screens a { border: 1px solid var(--line); border-radius: 6px; padding: 2px 9px; text-decoration: none; background: var(--card); }
+.screens a:hover { border-color: var(--ink); }
+.previews { display: flex; gap: 14px; align-items: flex-start; }
+.frame { border: 1px solid var(--line); border-radius: 8px; overflow: hidden; background: var(--card); position: relative; flex: none; }
+.frame iframe { border: 0; transform-origin: 0 0; display: block; pointer-events: none; }
+.frame a { position: absolute; inset: 0; }
+.f-desk { width: 448px; height: 280px; } .f-desk iframe { width: 1280px; height: 800px; transform: scale(.35); }
+.f-phone { width: 156px; height: 338px; } .f-phone iframe { width: 390px; height: 844px; transform: scale(.4); }
+table { width: 100%; border-collapse: collapse; font-size: 14px; margin-top: 8px; }
+th, td { text-align: left; padding: 8px 10px 8px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font-weight: 600; } td:first-child { color: var(--sub); white-space: nowrap; }
+.note { color: var(--sub); font-size: 13px; margin-top: 22px; }
+@media (max-width: 900px) {
+  .dir { grid-template-columns: 1fr; }
+  .previews { overflow-x: auto; padding-bottom: 6px; }
+  .f-desk { width: 320px; height: 200px; } .f-desk iframe { transform: scale(.25); }
+  .f-phone { width: 117px; height: 253px; } .f-phone iframe { transform: scale(.3); }
+  .tblwrap { overflow-x: auto; }
+  table { min-width: 640px; }
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header><h1>Three style directions</h1><span class="seg" id="theme"><button data-v="auto" class="on">Auto</button><button data-v="light">Light</button><button data-v="dark">Dark</button></span></header>
+  <p class="lede">Roadmap 087, phase 1. Each direction renders the same fictional data on five screens: the home activity timeline, task today, a generic CRUD list and form (with the Choices.js select restyled and one edited field), and a chart page. Every page follows the system light/dark setting; the bar at the top of each mockup switches screen, theme, and phone/desktop frame. Resize the window to see the phone layout too.</p>
+
+  <section class="dir" data-file="mockup-claude-code-01-ledger.html">
+    <div>
+      <h2>1 · Ledger <small>retro, ruled paper</small></h2>
+      <p>The app as a bookkeeping record. One monospace face, ruled lines, dot leaders, and day totals with a double underline. Hierarchy comes from columns and rules, not size or color, so the dense screens (timeline, tasks, tables) stay aligned and scannable at any width. The only color is one red ink, kept for things that need action now: the running timer, a due date, a goal behind pace, an edited field. The year chart and the weekly bars are typed out in block characters. This is closest to the current app's monospace identity, but calmer and more structured. Trade-off: monospace spends width, so on a phone the type names drop to short codes.</p>
+      <div class="screens"></div>
+    </div>
+    <div class="previews"></div>
+  </section>
+
+  <section class="dir" data-file="mockup-claude-code-02-margin.html">
+    <div>
+      <h2>2 · Margin <small>quiet, typographic</small></h2>
+      <p>Everything that is not content is removed. A neutral system sans, tight but unhurried spacing, no boxes, and icons only in the phone tab bar. Hierarchy comes from size and weight: one large title or number per screen, and everything else in two shades of gray. The existing cyan survives as a single accent for "live": the running timer, the current week, the active nav item, and an edited field. On desktop, the extra width becomes a context column (running timer and goals) beside the timeline, instead of longer rows. This is the least opinionated option and the easiest to extend. Trade-off: it depends on strict type and spacing, and without that it drifts toward generic.</p>
+      <div class="screens"></div>
+    </div>
+    <div class="previews"></div>
+  </section>
+
+  <section class="dir" data-file="mockup-claude-code-03-onebit.html">
+    <div>
+      <h2>3 · Onebit <small>retro, two-tone</small></h2>
+      <p>A pixel-crisp interface with no color at all. Emphasis is inversion, and the gradations in charts come from dither patterns. On desktop, each screen is a framed window on a faint patterned background, with a menu bar for navigation. On a phone, the windows lose their frames and go full-bleed under an inverted title strip, with large pixel-icon buttons within thumb reach. Checkboxes with an X, dashed borders on edited fields, and Choices dropdowns that look like popup menus all use one small, consistent vocabulary. This is the most distinctive and the most retro option. Trade-off: it can feel like a novelty over time, and the window chrome costs a little space on desktop.</p>
+      <div class="screens"></div>
+    </div>
+    <div class="previews"></div>
+  </section>
+
+  <h2 style="font-size:18px;margin:28px 0 0">Side by side</h2>
+  <div class="tblwrap"><table>
+    <tr><th></th><th>Ledger</th><th>Margin</th><th>Onebit</th></tr>
+    <tr><td>Type</td><td>System monospace throughout</td><td>System sans, tabular numbers</td><td>Small system sans with crisp edges, monospace for numbers</td></tr>
+    <tr><td>Color</td><td>Ink on paper, plus one red for "act now"</td><td>Grays, plus one cyan accent for "live"</td><td>Two tones only; inversion and dither</td></tr>
+    <tr><td>Structure</td><td>Rules, columns, dot leaders, totals</td><td>Whitespace and weight; no containers</td><td>Windows, title bars, tabs, hard shadows</td></tr>
+    <tr><td>Density</td><td>Highest</td><td>Medium</td><td>Medium-high</td></tr>
+    <tr><td>Nav (desktop / phone)</td><td>Text row in header / bracketed text tabs</td><td>Text rail / icon tab bar</td><td>Menu bar / pixel-icon button bar</td></tr>
+    <tr><td>Edited field</td><td>Red check in the margin, red label and rule</td><td>Cyan inset edge, "edited" beside label</td><td>Dashed border, ◆ before label</td></tr>
+    <tr><td>Charts</td><td>Block-character grid and bars</td><td>Thin SVG, gray scale with accent</td><td>Dithered SVG fills</td></tr>
+  </table></div>
+
+  <p class="note">Constraints kept in all three: no new features or data. Choices.js is restyled (the mockups render its exact DOM classes) and not replaced. Changed-field highlighting is driven by <code>data-original-value</code>, as in <code>main.js</code>. Fonts come from the system only, so the files stay viewable offline.</p>
+</div>
+<script>
+(function () {
+  const SCREENS = [['home', 'Home'], ['today', 'Today'], ['list', 'List'], ['form', 'Form'], ['chart', 'Chart']];
+  let theme = 'auto';
+  function render() {
+    if (theme === 'auto') document.documentElement.removeAttribute('data-theme'); else document.documentElement.setAttribute('data-theme', theme);
+    document.querySelectorAll('.dir').forEach((d) => {
+      const f = d.dataset.file;
+      d.querySelector('.screens').innerHTML = SCREENS.map(([k, l]) => `<a href="${f}#screen=${k}&theme=${theme}&frame=fit">${l}</a>`).join('');
+      d.querySelector('.previews').innerHTML =
+        `<div class="frame f-desk"><iframe tabindex="-1" title="Desktop preview" src="${f}#screen=home&theme=${theme}&frame=fit&bare=1"></iframe><a href="${f}#screen=home&theme=${theme}&frame=desktop" aria-label="Open desktop"></a></div>` +
+        `<div class="frame f-phone"><iframe tabindex="-1" title="Phone preview" src="${f}#screen=today&theme=${theme}&frame=fit&bare=1"></iframe><a href="${f}#screen=today&theme=${theme}&frame=phone" aria-label="Open phone"></a></div>`;
+    });
+    document.querySelectorAll('#theme button').forEach((b) => b.classList.toggle('on', b.dataset.v === theme));
+  }
+  document.getElementById('theme').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) { theme = b.dataset.v; render(); } });
+  render();
+})();
+</script>
+</body>
+</html>
