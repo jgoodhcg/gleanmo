@@ -339,6 +339,7 @@ textarea.fld { border-radius: 14px; resize: vertical; line-height: 1.4; }
 }
 @container app (max-width: 720px) { .lc-bottom a.on { background: var(--ink); color: var(--bg); } }
 
+
 </style>
 </head>
 <body>
@@ -625,7 +626,7 @@ textarea.fld { border-radius: 14px; resize: vertical; line-height: 1.4; }
   /* ---------- mockup chrome + routing ---------- */
   const SCREENS = [['home', 'Home'], ['today', 'Today'], ['list', 'List'], ['form', 'Form'], ['chart', 'Chart']];
   G.SCREENS = SCREENS;
-  const state = { screen: '', theme: 'auto', frame: 'fit', palette: '', seed: '', icons: '' };
+  const state = { screen: '', theme: 'auto', frame: 'fit', palette: '', seed: '', icons: '', border: '' };
   let bare = false;
   function readHash() {
     const p = new URLSearchParams(location.hash.slice(1));
@@ -641,13 +642,14 @@ textarea.fld { border-radius: 14px; resize: vertical; line-height: 1.4; }
     var seg = (key, items) => items.map(([v, l]) => `<button type="button" class="${state[key] === v ? 'on' : ''}" data-k="${key}" data-v="${v}">${l}</button>`).join('');
     const pal = window.DIR.palettes ? `<span class="mk-seg">${seg('palette', window.DIR.palettes)}</span>` : '';
     const ics = window.DIR.iconStyles ? `<span class="mk-lab">Icons</span><span class="mk-seg">${seg('icons', window.DIR.iconStyles)}</span>` : '';
+    const ext = (window.DIR.extraSegs || []).map(([k, label, items]) => `<span class="mk-lab">${label}</span><span class="mk-seg">${seg(k, items)}</span>`).join('');
     const col = window.DIR.custom ? `<label class="mk-col">Accent <input type="color" value="${state.seed || window.DIR.custom.seed}" data-seed></label>` : '';
     return `<div class="mk-bar">
       <a class="mk-back" href="${window.DIR.back || 'mockup-claude-code-10-index.html'}">← Directions</a>
       <strong class="mk-name">${G.esc(window.DIR.name)}</strong>
       <span class="mk-seg">${seg('screen', SCREENS)}</span>
       <span class="mk-seg">${seg('theme', [['auto', 'Auto'], ['light', 'Light'], ['dark', 'Dark']])}</span>
-      <span class="mk-seg">${seg('frame', [['fit', 'Fit'], ['phone', 'Phone'], ['desktop', 'Desktop']])}</span>${pal}${col}${ics}
+      <span class="mk-seg">${seg('frame', [['fit', 'Fit'], ['phone', 'Phone'], ['desktop', 'Desktop']])}</span>${pal}${col}${ics}${ext}
     </div>`;
   }
 
@@ -659,6 +661,7 @@ textarea.fld { border-radius: 14px; resize: vertical; line-height: 1.4; }
     if (D.palettes && !state.palette) state.palette = D.palettes[0][0];
     if (D.iconStyles && !state.icons) state.icons = window.SD.icons;
     if (D.iconStyles) root.setAttribute('data-icons', state.icons);
+    (D.extraSegs || []).forEach(([k, , items]) => { if (!state[k]) state[k] = items[0][0]; root.setAttribute('data-' + k, state[k]); });
     if (state.palette) root.setAttribute('data-palette', state.palette); else root.removeAttribute('data-palette');
     root.removeAttribute('style');
     if (D.custom && state.palette === 'custom') Object.entries(D.custom.derive(state.seed || D.custom.seed)).forEach(([k, v]) => root.style.setProperty(k, v));
@@ -754,7 +757,7 @@ textarea.fld { border-radius: 14px; resize: vertical; line-height: 1.4; }
 })();
 
 </script>
-<script>window.SD = { level: 2, name: 'Spacedash · Commander + icons', icons: 'mixed' };</script>
+<script>window.SD = { level: 2, name: 'Spacedash · Commander + icons', icons: 'mixed', shell: undefined };</script>
 <script>
 /* ===== Spacedash icons: one 24px geometry, two renderings =====
    Each icon is a list of parts: b = body (outlined in "line", filled in "solid"),
@@ -976,6 +979,21 @@ textarea.fld { border-radius: 14px; resize: vertical; line-height: 1.4; }
   const bars = (n) => `<div class="bars4">${'<i></i>'.repeat(n)}</div>`;
 
   const shells = {
+    lt(screen, body) {
+      const [title, , sub] = TITLE[screen];
+      const segs = (list) => list.map(([c, sz, extra = '']) => `<span class="sg" style="--s:var(--${c});${sz === 'none' ? 'flex:none' : sz[0] === 'g' ? `flex:${sz.slice(1)} 1 0` : `flex:none;flex-basis:${sz}px`}">${extra}</span>`).join('');
+      const bnav = NAV.map(([k, l, , i], j) => `<a href="#"${goAttr(k)} class="sg${navOf(screen) === k ? ' on' : ''}" style="--s:var(--${['cbl', 'a3', 'a1', 'a2', 'cbr'][j]})">${ic(i, true)}<span class="nl">${l}</span></a>`).join('');
+      return `<div class="ef">
+        <div class="ef-top">${segs([['ctl', 'none', '<b class="ef-brand">Gleanmo</b>'], ['ctl', 'g3'], ['a2', '64'], ['a4', 'g1', '<span class="ef-clock"><span class="ef-date">Sat 21 Nov · </span>13:14</span>'], ['ctr', '44']])}</div>
+        <div class="ef-l">${segs([['ctl', 'g3'], ['a4', '56'], ['cbl', 'g2']])}</div>
+        <main class="ef-main"><i class="fil tl"></i><i class="fil tr"></i><i class="fil bl"></i><i class="fil br"></i>
+          <header class="ef-head"><div class="ph"><h1>${title}</h1><span class="sub">${sub}</span></div><nav class="e1-nav">${navLinks(screen)}</nav></header>
+          ${body}</main>
+        <div class="ef-r">${segs([['ctr', 'g2'], ['a1', '40'], ['cbr', 'g3']])}</div>
+        <div class="ef-bot">${segs([['cbl', 'g2'], ['a3', '90'], ['a1', 'g1'], ['a2', '36'], ['cbr', '60']])}</div>
+        <nav class="ef-bnav">${bnav}</nav>
+      </div>`;
+    },
     1(screen, body) {
       const [title, , sub] = TITLE[screen];
       return `<div class="e1">
@@ -1047,7 +1065,8 @@ textarea.fld { border-radius: 14px; resize: vertical; line-height: 1.4; }
     iconStyles: [['line', 'Line'], ['solid', 'Solid'], ['mixed', 'Mixed'], ['off', 'Off']],
     palettes: [['classic', 'Classic'], ['ice', 'Ice'], ['rose', 'Rose'], ['custom', 'Custom']],
     custom: { seed: '#2fa37a', derive },
-    shell: shells[L],
+    shell: shells[window.SD.shell || L],
+    extraSegs: window.SD.shell === 'lt' ? [['border', 'Border', [['seg', 'Segmented'], ['solid', 'Solid']]]] : undefined,
   };
 })();
 
