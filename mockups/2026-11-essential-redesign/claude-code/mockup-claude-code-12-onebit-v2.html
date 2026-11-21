@@ -1,0 +1,704 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Onebit v2 direction</title>
+<meta name="description" content="Gleanmo restyle, Onebit direction reworked with color: timers, workout, goals. Self-contained mockup; all data is fictional.">
+<style>
+/* ===== Mockup chrome (not part of any direction) ===== */
+.mk-bar {
+  position: sticky; top: 0; z-index: 50;
+  display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px;
+  padding: 6px 12px; font: 12px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  background: #e9e9e7; color: #333; border-bottom: 1px solid #c9c9c6;
+}
+.mk-bar a { color: inherit; text-decoration: none; }
+.mk-name { font-weight: 600; }
+.mk-seg { display: inline-flex; border: 1px solid #bdbdb9; border-radius: 4px; overflow: hidden; }
+.mk-seg button { font: inherit; border: 0; background: transparent; color: inherit; padding: 2px 8px; cursor: pointer; }
+.mk-seg button + button { border-left: 1px solid #bdbdb9; }
+.mk-seg button.on { background: #333; color: #fff; }
+.mk-stage { min-height: calc(100vh - 34px); background: var(--bg); }
+.mk-stage[data-frame="phone"], .mk-stage[data-frame="desktop"] { background: #9a9a96; padding: 24px 16px; overflow-x: auto; }
+.mk-stage[data-frame="phone"] .app { width: 390px; height: 844px; margin: 0 auto; overflow: auto; }
+.mk-stage[data-frame="desktop"] .app { width: 1280px; min-height: 820px; margin: 0 auto; }
+.mk-stage[data-frame="fit"] .app { min-height: calc(100vh - 34px); }
+.app { container: app / inline-size; background: var(--bg); color: var(--ink); position: relative; }
+html, body { margin: 0; background: var(--bg); }
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+.app .choices__button { font-size: 0; line-height: 0; }
+.choices__list--dropdown { display: none; }
+.choices__list--dropdown.is-active { display: block; }
+.mk-bare .mk-stage, .mk-bare .mk-stage[data-frame="fit"] .app { min-height: 100vh; }
+
+/* ===== Onebit v2 palettes (generated) ===== */
+:root[data-palette="slate"], :root:not([data-palette]) { --paper: #e9e7df; --panel: #f6f5f0; --field: #fdfcf9; --ink: #27303c; --sub: #626b77; --rule: #b8bcc1; --acc: #2b8580; --acc2: #c4692b; --hi: #ffffff; --lo: #a3a8ae; --on: #ffffff; --bg: var(--paper); color-scheme: light; }
+@media (prefers-color-scheme: dark) { :root[data-palette="slate"]:not([data-theme="light"]), :root:not([data-palette]):not([data-theme="light"]) { --paper: #13171d; --panel: #1b2028; --field: #0f1217; --ink: #dbe1e8; --sub: #8892a0; --rule: #353e4a; --acc: #57c0b8; --acc2: #e59a5e; --hi: #2a313c; --lo: #090b0e; --on: #0f1217; --bg: var(--paper); color-scheme: dark; } }
+:root[data-palette="slate"][data-theme="dark"], :root:not([data-palette])[data-theme="dark"] { --paper: #13171d; --panel: #1b2028; --field: #0f1217; --ink: #dbe1e8; --sub: #8892a0; --rule: #353e4a; --acc: #57c0b8; --acc2: #e59a5e; --hi: #2a313c; --lo: #090b0e; --on: #0f1217; --bg: var(--paper); color-scheme: dark; }
+:root[data-palette="plum"] { --paper: #ece5df; --panel: #f7f2ee; --field: #fdfaf7; --ink: #35283b; --sub: #6f6275; --rule: #c2b6bf; --acc: #77509a; --acc2: #b5871c; --hi: #ffffff; --lo: #ab9eab; --on: #ffffff; --bg: var(--paper); color-scheme: light; }
+@media (prefers-color-scheme: dark) { :root[data-palette="plum"]:not([data-theme="light"]) { --paper: #18131d; --panel: #211a28; --field: #120e16; --ink: #e7deea; --sub: #9c8fa3; --rule: #433849; --acc: #b48ad8; --acc2: #e2b64a; --hi: #30273a; --lo: #0a080c; --on: #120e16; --bg: var(--paper); color-scheme: dark; } }
+:root[data-palette="plum"][data-theme="dark"] { --paper: #18131d; --panel: #211a28; --field: #120e16; --ink: #e7deea; --sub: #9c8fa3; --rule: #433849; --acc: #b48ad8; --acc2: #e2b64a; --hi: #30273a; --lo: #0a080c; --on: #120e16; --bg: var(--paper); color-scheme: dark; }
+:root[data-palette="moss"] { --paper: #e6e9df; --panel: #f3f5ee; --field: #fbfcf8; --ink: #232f25; --sub: #5d695d; --rule: #b3bbad; --acc: #4a7c39; --acc2: #b35f2a; --hi: #ffffff; --lo: #9aa294; --on: #ffffff; --bg: var(--paper); color-scheme: light; }
+@media (prefers-color-scheme: dark) { :root[data-palette="moss"]:not([data-theme="light"]) { --paper: #121711; --panel: #1a2018; --field: #0e120d; --ink: #dbe4d6; --sub: #8a9785; --rule: #354032; --acc: #8cc172; --acc2: #e08c55; --hi: #273024; --lo: #070906; --on: #0e120d; --bg: var(--paper); color-scheme: dark; } }
+:root[data-palette="moss"][data-theme="dark"] { --paper: #121711; --panel: #1a2018; --field: #0e120d; --ink: #dbe4d6; --sub: #8a9785; --rule: #354032; --acc: #8cc172; --acc2: #e08c55; --hi: #273024; --lo: #070906; --on: #0e120d; --bg: var(--paper); color-scheme: dark; }
+
+/* ===== Onebit v2 — color, quieter frames, late-90s details ===== */
+.app {
+  font: 13px/18px Geneva, Verdana, Tahoma, "DejaVu Sans", sans-serif; font-variant-numeric: tabular-nums;
+  -webkit-font-smoothing: none; display: flex; flex-direction: column; color: var(--ink);
+  --desk: conic-gradient(var(--acc) 0 25%, transparent 0) 0 0 / 3px 3px;
+  --dith: conic-gradient(var(--acc) 0 75%, transparent 0) 0 0 / 2px 2px;
+  --dith-sub: repeating-conic-gradient(var(--sub) 0 25%, transparent 0 50%) 0 0 / 2px 2px;
+  --bevel: inset 1px 1px 0 var(--hi), inset -1px -1px 0 var(--lo);
+  --sunk: inset 1px 1px 0 var(--lo), inset -1px -1px 0 var(--hi);
+  --drop: 2px 2px 0 color-mix(in srgb, var(--lo) 70%, transparent);
+}
+.app a { color: inherit; }
+.app button, .app input { font: inherit; color: inherit; }
+.mono { font-family: Monaco, Menlo, monospace; font-size: 12px; }
+.sub { color: var(--sub); }
+.small { font-size: 11px; line-height: 14px; }
+.px { width: 18px; height: 18px; shape-rendering: crispEdges; fill: currentColor; flex: none; }
+.px.t { width: 14px; height: 14px; color: var(--acc); }
+
+/* menubar + desktop */
+.o-menu { display: flex; align-items: center; gap: 2px; padding: 0 10px; height: 30px; background: var(--panel); border-bottom: 1px solid var(--rule); box-shadow: inset 0 -1px 0 var(--hi); position: sticky; top: 0; z-index: 10; }
+.o-menu .brand { display: flex; gap: 6px; align-items: center; margin-right: 14px; }
+.o-menu .brand .px { color: var(--acc); }
+.o-menu a { text-decoration: none; padding: 3px 10px; }
+.o-menu a:hover { background: var(--field); }
+.o-menu a.on { background: var(--acc); color: var(--on); }
+.o-menu .clock { margin-left: auto; color: var(--sub); }
+.o-desk { flex: 1; padding: 24px 28px 60px; position: relative; isolation: isolate; background: var(--paper); }
+.o-desk::before { content: ""; position: absolute; inset: 0; background: var(--desk); opacity: .2; z-index: -1; }
+.o-bottom { display: none; }
+
+/* panels */
+.pan { background: var(--panel); border: 1px solid var(--rule); box-shadow: var(--drop); margin-bottom: 18px; }
+.pan-h { display: flex; align-items: center; gap: 8px; padding: 8px 12px 0; }
+.pan-h .tab { width: 10px; height: 10px; background: var(--dith); flex: none; }
+.pan-h .tt { font-size: 15px; }
+.pan-h .r { margin-left: auto; display: flex; gap: 10px; align-items: center; }
+.pan-b { padding: 10px 12px 12px; }
+.cols { display: grid; grid-template-columns: minmax(0, 1fr) 290px; gap: 18px; max-width: 1060px; margin: 0 auto; align-items: start; }
+.solo { max-width: 940px; margin: 0 auto; }
+.lbl { color: var(--sub); margin: 0 0 6px; display: flex; gap: 8px; align-items: center; }
+.lbl::after { content: ""; flex: 1; height: 1px; background: var(--rule); }
+
+/* bevel buttons */
+.bv { border: 1px solid var(--rule); background: var(--panel); box-shadow: var(--bevel); padding: 3px 12px; cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; gap: 6px; border-radius: 2px; }
+.bv:hover { background: var(--field); }
+.bv:active { box-shadow: var(--sunk); }
+.bv.pri { background: var(--acc); color: var(--on); border-color: color-mix(in srgb, var(--acc) 70%, #000); box-shadow: inset 1px 1px 0 rgba(255,255,255,.35), inset -1px -1px 0 rgba(0,0,0,.25); }
+.bv.pri:hover { background: color-mix(in srgb, var(--acc) 88%, #fff); }
+.bv.sq { padding: 3px 6px; }
+.bv .px { width: 11px; height: 11px; }
+
+/* sunken inputs */
+.sk { border: 1px solid var(--rule); background: var(--field); box-shadow: var(--sunk); padding: 4px 6px; outline: none; border-radius: 0; min-height: 28px; }
+.sk:focus { outline: 1px dotted var(--acc); outline-offset: 1px; }
+
+/* chunked progress */
+.chunks { height: 16px; border: 1px solid var(--rule); background: var(--field); box-shadow: var(--sunk); padding: 2px; position: relative; }
+.chunks i { display: block; height: 100%; background: repeating-linear-gradient(90deg, var(--acc) 0 6px, transparent 6px 8px); }
+.chunks s { position: absolute; top: -3px; bottom: -3px; width: 2px; background: var(--acc2); }
+
+/* timers */
+.runbox { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; gap: 12px; align-items: center; padding: 10px 12px; background: var(--field); border: 1px solid var(--rule); box-shadow: var(--sunk); }
+.rec-dot { width: 8px; height: 8px; background: var(--acc2); animation: blink 1.2s steps(2, start) infinite; }
+@keyframes blink { to { visibility: hidden; } }
+.runbox .clock { font: 24px/28px Monaco, Menlo, monospace; color: var(--acc2); }
+.trow { display: grid; grid-template-columns: 18px minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 6px 4px; border-bottom: 1px dotted var(--rule); }
+.trow:hover { background: var(--field); }
+.trow:last-child { border-bottom: 0; }
+.startbar { display: grid; grid-template-columns: minmax(0, 1fr) 210px; gap: 8px; margin-bottom: 6px; align-items: center; }
+.wk { display: grid; grid-template-columns: 18px 1fr auto; gap: 6px; align-items: center; margin-bottom: 4px; }
+.wk .bar { grid-column: 2 / 4; height: 8px; background: var(--dith); margin-bottom: 6px; }
+.rrow { display: flex; justify-content: space-between; gap: 10px; padding: 4px 0; border-bottom: 1px dotted var(--rule); }
+
+/* workout */
+.lv { border: 1px solid var(--rule); background: var(--field); box-shadow: var(--sunk); }
+.lv-h, .lv-r { display: grid; grid-template-columns: minmax(0, 1fr) 70px 80px; }
+.lv-h span { background: var(--panel); box-shadow: var(--bevel); padding: 2px 8px; border-right: 1px solid var(--rule); }
+.lv-r span { padding: 4px 8px; }
+.lv-r:nth-child(even) { background: color-mix(in srgb, var(--acc) 5%, transparent); }
+.lv-g { padding: 4px 8px; color: var(--sub); border-top: 1px solid var(--rule); display: flex; gap: 10px; }
+.lv-g:first-of-type { border-top: 0; }
+.n { text-align: right; }
+.curhead { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+.curhead .clock { font: 20px/24px Monaco, Menlo, monospace; color: var(--acc2); margin-left: auto; }
+.logrow { display: grid; grid-template-columns: minmax(0, 1fr) 60px auto 60px auto auto; gap: 6px; align-items: center; margin-top: 10px; }
+.logrow .sk { width: 100%; text-align: right; }
+.kpi3 { display: grid; grid-template-columns: repeat(3, 1fr); }
+.kpi3 > div { padding: 2px 8px; }
+.kpi3 > div + div { border-left: 1px dotted var(--rule); }
+.kpi3 b { display: block; font: 20px/24px Monaco, Menlo, monospace; font-weight: 400; }
+.sessclock { font: 15px Monaco, Menlo, monospace; }
+
+/* goals */
+.grow { display: grid; grid-template-columns: 16px minmax(0, 1.1fr) minmax(0, 1fr) 130px; gap: 14px; align-items: center; padding: 10px 4px; border-bottom: 1px dotted var(--rule); }
+.grow:last-child { border-bottom: 0; }
+.star { color: var(--rule); } .star.on { color: var(--acc2); }
+.gnum { display: flex; justify-content: space-between; margin-bottom: 4px; }
+.gnum b { font: 15px Monaco, Menlo, monospace; font-weight: 400; }
+.gr { text-align: right; }
+.behind { color: var(--acc2); }
+.sparkb { display: inline-flex; gap: 3px; align-items: flex-end; height: 30px; }
+.sparkb i { width: 9px; background: var(--dith-sub); border: 1px solid var(--sub); }
+.sparkb i.now { background: var(--acc); border-color: var(--acc); }
+
+/* Choices.js restyle */
+.choices { position: relative; outline: none; }
+.choices__inner { border: 1px solid var(--rule); background: var(--field); box-shadow: var(--sunk); min-height: 28px; padding: 2px 4px; display: flex; flex-wrap: wrap; gap: 3px; align-items: center; cursor: pointer; }
+.choices[data-type="select-one"] .choices__inner { padding: 0 0 0 6px; }
+.choices[data-type="select-one"] .choices__inner::after { content: "▼"; font-size: 8px; margin-left: auto; align-self: stretch; width: 20px; display: grid; place-content: center; border-left: 1px solid var(--rule); background: var(--panel); box-shadow: var(--bevel); }
+.choices__list--single .choices__item { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.choices__list--multiple { display: contents; }
+.choices__list--multiple .choices__item { background: color-mix(in srgb, var(--acc) 16%, var(--panel)); border: 1px solid var(--acc); padding: 0 2px 0 6px; display: inline-flex; align-items: center; gap: 4px; }
+.choices__button { width: 13px; height: 13px; border: 0; background: none; cursor: pointer; padding: 0; color: var(--sub); }
+.choices__button::before { content: "×"; font-size: 13px; line-height: 12px; display: block; }
+.choices__input--cloned { border: 0; background: none; outline: none; padding: 1px 2px; flex: 1; min-width: 60px; }
+.choices__list--dropdown { position: absolute; z-index: 20; left: 0; right: 0; top: calc(100% + 1px); background: var(--panel); border: 1px solid var(--rule); box-shadow: var(--drop), var(--bevel); max-height: 220px; overflow: auto; padding: 2px; }
+.choices__list--dropdown > .choices__input--cloned { display: block; width: 100%; border: 1px solid var(--rule); background: var(--field); box-shadow: var(--sunk); padding: 3px 6px; margin-bottom: 2px; }
+.choices__item--choice { padding: 2px 6px 2px 20px; cursor: pointer; position: relative; }
+.choices__item--choice.is-highlighted { background: var(--acc); color: var(--on); }
+.choices__item--choice.is-selected::before { content: "✓"; position: absolute; left: 6px; }
+.has-no-choices { color: var(--sub); }
+
+/* ===== phone ===== */
+@container app (max-width: 720px) {
+  .o-menu { display: none; }
+  .o-desk { padding: 10px 8px 12px; }
+  .cols { grid-template-columns: 1fr; gap: 0; }
+  .pan { margin-bottom: 10px; }
+  .pan-b { padding: 8px 10px 10px; }
+  .startbar { grid-template-columns: 1fr; }
+  .runbox { grid-template-columns: auto minmax(0, 1fr) auto; }
+  .runbox .bv { grid-column: 1 / 4; justify-content: center; padding: 7px; }
+  .trow { padding: 9px 2px; }
+  .trow .bv.sq { padding: 7px 10px; }
+  .logrow { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) auto auto; }
+  .logrow .f-ex { grid-column: 1 / 6; }
+  .logrow .bv { padding: 5px 12px; }
+  .lv-h, .lv-r { grid-template-columns: minmax(0, 1fr) 56px 70px; }
+  .grow { grid-template-columns: 14px minmax(0, 1fr) auto; gap: 4px 8px; }
+  .grow .gp { grid-column: 2 / 4; }
+  .grow .gr { grid-column: 3; grid-row: 1; }
+  .grow .gr .small { display: none; }
+  .o-bottom { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; position: sticky; bottom: 0; background: var(--panel); border-top: 1px solid var(--rule); box-shadow: inset 0 1px 0 var(--hi); padding: 6px 8px calc(6px + env(safe-area-inset-bottom)); z-index: 10; }
+  .o-bottom a { display: flex; flex-direction: column; align-items: center; gap: 2px; text-decoration: none; padding: 5px 0 3px; font-size: 10px; color: var(--sub); border: 1px solid transparent; }
+  .o-bottom a.on { color: var(--acc); background: var(--field); border-color: var(--rule); box-shadow: var(--sunk); }
+}
+
+</style>
+</head>
+<body>
+<div id="mk"></div>
+<script>
+/* ===== Shared mock data, helpers, mockup chrome, Choices-like widget =====
+   All data is fictional. "Now" is pinned to Sat 21 Nov 2026, 13:14. */
+(function () {
+  const G = (window.G = {});
+
+  /* ---------- fake clock ---------- */
+  const LOAD = Date.now();
+  const NOW_MIN = 13 * 60 + 14; // 13:14
+  G.nowSeconds = () => NOW_MIN * 60 + Math.floor((Date.now() - LOAD) / 1000);
+  G.todayLabel = { long: 'Saturday, November 21', short: 'Sat 21 Nov', iso: '2026-11-21' };
+
+  /* ---------- formatting ---------- */
+  G.dur = (m) => {
+    if (m == null) return '';
+    const h = Math.floor(m / 60), r = m % 60;
+    return h ? (r ? `${h}h ${r}m` : `${h}h`) : `${r}m`;
+  };
+  G.clock = (secs) => {
+    const h = Math.floor(secs / 3600), m = Math.floor((secs % 3600) / 60), s = secs % 60;
+    const p = (n) => String(n).padStart(2, '0');
+    return h ? `${h}:${p(m)}:${p(s)}` : `${m}:${p(s)}`;
+  };
+  G.esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+  /* ---------- types ---------- */
+  G.TYPES = {
+    med: 'Meditation', habit: 'Habit', meds: 'Medication', proj: 'Project', ex: 'Workout',
+    mood: 'Mood', read: 'Reading', climb: 'Climbing', bm: 'BM', symp: 'Symptom', cal: 'Calendar',
+  };
+
+  /* ---------- home timeline ---------- */
+  G.running = { type: 'read', title: 'The Salt Orchard', startMin: 13 * 60 + 2 };
+  G.days = [
+    {
+      label: 'Today', date: 'Sat 21 Nov', entries: [
+        { t: '13:02', type: 'read', title: 'The Salt Orchard', running: true },
+        { t: '12:15', type: 'mood', title: 'Calm, a little tired', detail: 'valence +2 · arousal −1' },
+        { t: '10:40', type: 'ex', title: 'Upper body', dur: 52, detail: '14 sets · 6 exercises' },
+        { t: '09:00', type: 'proj', title: 'Garden shed plans', dur: 80 },
+        { t: '08:05', type: 'meds', title: 'Vitamin D', detail: '1 tablet' },
+        { t: '07:30', type: 'habit', title: 'Morning reflection' },
+        { t: '07:10', type: 'med', title: 'Breath practice', dur: 15, detail: 'Studio' },
+      ],
+    },
+    {
+      label: 'Yesterday', date: 'Fri 20 Nov', entries: [
+        { t: '21:40', type: 'read', title: 'The Salt Orchard', dur: 45, detail: 'pp. 212–248' },
+        { t: '18:05', type: 'climb', title: 'Bouldering', dur: 95, detail: '11 attempts · 4 sends · top V4' },
+        { t: '15:00', type: 'cal', title: 'Dentist', dur: 45 },
+        { t: '13:20', type: 'symp', title: 'Headache', detail: 'severity 3' },
+        { t: '09:10', type: 'bm', title: 'Bristol 4' },
+        { t: '08:00', type: 'habit', title: 'Morning reflection' },
+        { t: '07:05', type: 'med', title: 'Body scan', dur: 20 },
+      ],
+    },
+    {
+      label: 'Thursday', date: 'Thu 19 Nov', entries: [
+        { t: '22:10', type: 'read', title: 'Small Engines of Weather', dur: 30 },
+        { t: '14:00', type: 'proj', title: 'Garden shed plans', dur: 120 },
+        { t: '07:45', type: 'habit', title: 'Morning reflection' },
+        { t: '07:20', type: 'med', title: 'Breath practice', dur: 15 },
+      ],
+    },
+  ];
+  G.dayTotal = (d) => d.entries.reduce((a, e) => a + (e.dur || 0), 0);
+  G.goals = [
+    { name: 'Meditate 150 days', cur: 61, target: 150, pace: 2, unit: 'days' },
+    { name: 'Read 24 books', cur: 19, target: 24, pace: -1, unit: 'books' },
+  ];
+  G.paceText = (g) => (g.pace >= 0 ? `${g.pace} ahead` : `${-g.pace} behind`);
+
+  /* ---------- tasks ---------- */
+  G.tasks = [
+    { id: 1, label: 'Fix bike rear brake', carried: 'Thu', effort: 3, domain: 'home' },
+    { id: 2, label: 'Draft shed materials list', project: 'Garden shed', effort: 5, domain: 'home' },
+    { id: 3, label: 'Call pharmacy about refill', due: 'today', effort: 1, domain: 'admin' },
+    { id: 4, label: 'Prune raspberry canes', effort: 2, domain: 'home' },
+    { id: 5, label: 'Read ch. 7 for book club', effort: 2, done: true, doneAt: '08:40' },
+    { id: 6, label: 'Renew library card', effort: 1, done: true, doneAt: '11:15' },
+  ];
+  G.taskWeek = { done: 14, last: 11 };
+  G.backlogCount = 23;
+
+  /* ---------- CRUD list: books ---------- */
+  G.books = [
+    { title: 'The Salt Orchard', author: 'Mira Okafor', status: 'reading', pages: 312, last: 'Nov 20' },
+    { title: 'Small Engines of Weather', author: 'Tove Halvorsen', status: 'reading', pages: 240, last: 'Nov 19' },
+    { title: 'A Field Guide to Quiet Rooms', author: 'June Achterberg', status: 'finished', pages: 198, last: 'Nov 2' },
+    { title: 'Lanterns Over Kettle Bay', author: 'R. D. Imanishi', status: 'finished', pages: 406, last: 'Oct 18' },
+    { title: 'The Arithmetic of Rivers', author: 'Paolo Venn', status: 'finished', pages: 288, last: 'Oct 3' },
+    { title: 'Winter Fieldwork', author: 'Oda Brandvold', status: 'finished', pages: 176, last: 'Sep 14' },
+    { title: 'The Glass Almanac', author: 'Hester Pike', status: 'abandoned', pages: 520, last: 'Aug 30' },
+    { title: 'Notes from the Long Corridor', author: 'Ada Krol', status: 'queued', pages: 264, last: '' },
+    { title: 'How the Map Forgot', author: 'Selin Arak', status: 'queued', pages: 330, last: '' },
+  ];
+
+  /* ---------- form: edit habit log ---------- */
+  G.form = {
+    entity: 'Habit log',
+    timestamp: '2026-11-21T07:30',
+    tz: 'America/Detroit',
+    tzOptions: ['America/Detroit', 'America/New_York', 'America/Chicago', 'America/Denver', 'America/Los_Angeles', 'Europe/Lisbon', 'UTC'],
+    habits: ['Morning reflection', 'Stretch'],
+    habitOptions: ['Morning reflection', 'Stretch', 'Evening walk', 'Journal', 'No phone before 9', 'Cold shower', 'Floss', 'Plan tomorrow', 'Water plants'],
+    notesOriginal: 'Felt rushed.',
+    notes: 'Felt rushed. Skipped the second half.',
+  };
+
+  /* ---------- chart: meditation ---------- */
+  function rng(seed) {
+    return function () {
+      seed |= 0; seed = (seed + 0x6d2b79f5) | 0;
+      let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  const r = rng(87);
+  const start = new Date(2026, 0, 1), end = new Date(2026, 10, 21);
+  const days = [];
+  for (let d = new Date(start); d <= end; d.setDate(d.getDate() + 1)) {
+    const m = d.getMonth(), daysLeft = Math.round((end - d) / 864e5);
+    let p = m < 6 ? 0.18 : m === 7 ? 0.3 : 0.72;
+    let min = 0;
+    if (daysLeft < 9 || r() < p) min = 10 + Math.round(r() * 22);
+    if (daysLeft === 9) min = 0;
+    days.push({ date: new Date(d), min });
+  }
+  G.medDays = days;
+  const sessions = days.filter((d) => d.min);
+  const total = sessions.reduce((a, d) => a + d.min, 0);
+  let streak = 0;
+  for (let i = days.length - 1; i >= 0 && days[i].min; i--) streak++;
+  const weeks = [];
+  for (let i = days.length - 1; i >= 0 && weeks.length < 16; i -= 7) {
+    const slice = days.slice(Math.max(0, i - 6), i + 1);
+    weeks.unshift({ end: days[i].date, min: slice.reduce((a, d) => a + d.min, 0), n: slice.filter((d) => d.min).length });
+  }
+  G.med = {
+    sessions: sessions.length, total, streak, avg: Math.round(total / sessions.length), weeks,
+    recent: sessions.slice(-5).reverse().map((d, i) => ({
+      date: d.date.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }),
+      min: d.min, kind: ['Breath practice', 'Body scan', 'Breath practice', 'Walking', 'Breath practice'][i],
+    })),
+  };
+  G.monthStarts = (() => {
+    // column index (week number from first Sunday on/before Jan 1) where each month starts
+    const first = new Date(2026, 0, 1); const off = first.getDay();
+    return ['J', 'F', 'M', 'A', 'M', 'J', 'J', 'A', 'S', 'O', 'N'].map((l, m) => {
+      const d = new Date(2026, m, 1); const idx = Math.round((d - first) / 864e5) + off;
+      return { label: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov'][m], short: l, col: Math.floor(idx / 7) };
+    });
+  })();
+  G.heatCells = () => {
+    const off = new Date(2026, 0, 1).getDay();
+    return G.medDays.map((d, i) => ({ ...d, col: Math.floor((i + off) / 7), row: (i + off) % 7, level: d.min === 0 ? 0 : d.min < 15 ? 1 : d.min < 22 ? 2 : 3 }));
+  };
+
+  /* ---------- Choices.js-shaped widget (same DOM classes as the real library) ---------- */
+  G.choices = ({ name, multiple, options, selected, placeholder, track = true, attrs = '' }) => {
+    const sel = [].concat(selected);
+    const orig = sel.join(',');
+    const opts = options.map((o) => `<option value="${G.esc(o)}"${sel.includes(o) ? ' selected' : ''}>${G.esc(o)}</option>`).join('');
+    const select = `<select class="choices__input" name="${name}" ${multiple ? 'multiple' : ''} hidden ${track ? `data-original-value="${G.esc(orig)}"` : ''} ${attrs}>${opts}</select>`;
+    const items = multiple
+      ? `<div class="choices__list choices__list--multiple">${sel.map((v) => chip(v)).join('')}</div><input class="choices__input choices__input--cloned" type="text" placeholder="${G.esc(placeholder || 'Add…')}" autocomplete="off">`
+      : `<div class="choices__list choices__list--single"><div class="choices__item choices__item--selectable" data-value="${G.esc(sel[0])}">${G.esc(sel[0])}</div></div>`;
+    const search = multiple ? '' : `<input class="choices__input choices__input--cloned" type="text" placeholder="Search" autocomplete="off">`;
+    return `<div class="choices" data-type="${multiple ? 'select-multiple' : 'select-one'}" tabindex="0">
+      <div class="choices__inner">${select}${items}</div>
+      <div class="choices__list choices__list--dropdown" aria-expanded="false">${search}<div class="choices__list" role="listbox"></div></div>
+    </div>`;
+  };
+  function chip(v) {
+    return `<div class="choices__item choices__item--selectable" data-value="${G.esc(v)}">${G.esc(v)}<button type="button" class="choices__button" aria-label="Remove ${G.esc(v)}">Remove item</button></div>`;
+  }
+  function wireChoices(root) {
+    root.querySelectorAll('.choices').forEach((c) => {
+      const multi = c.dataset.type === 'select-multiple';
+      const select = c.querySelector('select');
+      const dd = c.querySelector('.choices__list--dropdown');
+      const listbox = dd.querySelector('[role=listbox]');
+      const input = c.querySelector('.choices__input--cloned');
+      let hi = 0;
+      const values = () => [...select.options].filter((o) => o.selected).map((o) => o.value);
+      const renderList = () => {
+        const q = (input.value || '').toLowerCase();
+        const avail = [...select.options].map((o) => o.value)
+          .filter((v) => (multi ? !values().includes(v) : true))
+          .filter((v) => v.toLowerCase().includes(q));
+        hi = Math.min(hi, Math.max(0, avail.length - 1));
+        listbox.innerHTML = avail.length
+          ? avail.map((v, i) => `<div class="choices__item choices__item--choice choices__item--selectable${i === hi ? ' is-highlighted' : ''}${!multi && values()[0] === v ? ' is-selected' : ''}" data-value="${G.esc(v)}" role="option">${G.esc(v)}</div>`).join('')
+          : `<div class="choices__item choices__item--choice has-no-choices">No matches</div>`;
+      };
+      const open = () => { c.classList.add('is-open', 'is-focused'); dd.classList.add('is-active'); dd.setAttribute('aria-expanded', 'true'); renderList(); if (!multi) input.focus(); };
+      const close = () => { c.classList.remove('is-open', 'is-focused'); dd.classList.remove('is-active'); dd.setAttribute('aria-expanded', 'false'); input.value = ''; };
+      const sync = () => {
+        const v = values();
+        if (multi) c.querySelector('.choices__list--multiple').innerHTML = v.map(chip).join('');
+        else c.querySelector('.choices__list--single').innerHTML = `<div class="choices__item choices__item--selectable" data-value="${G.esc(v[0])}">${G.esc(v[0])}</div>`;
+        select.dispatchEvent(new Event('change', { bubbles: true }));
+      };
+      const pick = (v) => {
+        [...select.options].forEach((o) => { if (multi) { if (o.value === v) o.selected = true; } else o.selected = o.value === v; });
+        sync(); input.value = '';
+        if (multi) { renderList(); input.focus(); } else close();
+      };
+      c.querySelector('.choices__inner').addEventListener('click', (e) => {
+        const btn = e.target.closest('.choices__button');
+        if (btn) {
+          const v = btn.parentElement.dataset.value;
+          [...select.options].forEach((o) => { if (o.value === v) o.selected = false; });
+          sync(); if (c.classList.contains('is-open')) renderList(); e.stopPropagation(); return;
+        }
+        c.classList.contains('is-open') && !multi ? close() : open();
+        if (multi) input.focus();
+      });
+      listbox.addEventListener('mousedown', (e) => { const it = e.target.closest('[data-value]'); if (it) { e.preventDefault(); pick(it.dataset.value); } });
+      input.addEventListener('input', () => { hi = 0; if (!c.classList.contains('is-open')) open(); else renderList(); });
+      c.addEventListener('keydown', (e) => {
+        const items = [...listbox.querySelectorAll('[data-value]')];
+        if (e.key === 'Escape') close();
+        else if (e.key === 'ArrowDown') { e.preventDefault(); if (!c.classList.contains('is-open')) open(); hi = Math.min(hi + 1, items.length - 1); renderList(); }
+        else if (e.key === 'ArrowUp') { e.preventDefault(); hi = Math.max(hi - 1, 0); renderList(); }
+        else if (e.key === 'Enter' && c.classList.contains('is-open') && items[hi]) { e.preventDefault(); pick(items[hi].dataset.value); }
+        else if (e.key === 'Backspace' && multi && !input.value) { const v = values(); if (v.length) { [...select.options].forEach((o) => { if (o.value === v[v.length - 1]) o.selected = false; }); sync(); renderList(); } }
+      });
+      document.addEventListener('mousedown', (e) => { if (!c.contains(e.target)) close(); });
+    });
+  }
+
+  /* ---------- changed-field highlighting (mirrors main.js data-original-value) ---------- */
+  function wireChanged(root) {
+    const check = (el) => {
+      const orig = el.getAttribute('data-original-value');
+      const val = el.multiple ? [...el.options].filter((o) => o.selected).map((o) => o.value).join(',') : el.value;
+      const changed = val !== orig;
+      const target = el.closest('.choices') || el;
+      target.classList.toggle('is-changed', changed);
+      const field = el.closest('.field');
+      if (field) field.classList.toggle('is-changed', changed);
+    };
+    root.querySelectorAll('[data-original-value]').forEach((el) => {
+      check(el);
+      el.addEventListener('input', () => check(el));
+      el.addEventListener('change', () => check(el));
+    });
+  }
+
+  /* ---------- task checkboxes ---------- */
+  function wireTasks(root) {
+    root.addEventListener('change', (e) => {
+      const cb = e.target.closest('input[data-task]');
+      if (!cb) return;
+      const t = G.tasks.find((x) => x.id === +cb.dataset.task);
+      t.done = cb.checked; t.doneAt = cb.checked ? '13:14' : undefined;
+      G.render();
+    });
+    root.addEventListener('submit', (e) => {
+      const f = e.target.closest('form[data-quick-add]');
+      if (!f) return;
+      e.preventDefault();
+      const v = f.querySelector('input').value.trim();
+      if (v) { G.tasks.splice(G.tasks.filter((t) => !t.done).length, 0, { id: Date.now(), label: v }); G.render(); }
+    });
+  }
+
+  /* ---------- timeline type filter ---------- */
+  function wireFilter(root) {
+    const sel = root.querySelector('select[data-type-filter]');
+    if (!sel) return;
+    sel.addEventListener('change', () => {
+      const v = [...sel.options].filter((o) => o.selected).map((o) => o.value);
+      root.querySelectorAll('[data-entry-type]').forEach((el) => { el.hidden = v.length > 0 && !v.includes(el.dataset.entryType); });
+    });
+  }
+
+  /* ---------- mockup chrome + routing ---------- */
+  const SCREENS = [['home', 'Home'], ['today', 'Today'], ['list', 'List'], ['form', 'Form'], ['chart', 'Chart']];
+  G.SCREENS = SCREENS;
+  const state = { screen: '', theme: 'auto', frame: 'fit', palette: '' };
+  let bare = false;
+  function readHash() {
+    const p = new URLSearchParams(location.hash.slice(1));
+    p.forEach((v, k) => { if (k in state) state[k] = v; });
+    bare = p.get('bare') === '1';
+  }
+  function writeHash() { history.replaceState(null, '', '#' + new URLSearchParams(bare ? { ...state, bare: 1 } : state).toString()); }
+  G.go = (patch) => { Object.assign(state, patch); writeHash(); G.render(); };
+  G.state = state;
+
+  function bar() {
+    const SCREENS = window.DIR.screenList || G.SCREENS;
+    var seg = (key, items) => items.map(([v, l]) => `<button type="button" class="${state[key] === v ? 'on' : ''}" data-k="${key}" data-v="${v}">${l}</button>`).join('');
+    const pal = window.DIR.palettes ? `<span class="mk-seg">${seg('palette', window.DIR.palettes)}</span>` : '';
+    return `<div class="mk-bar">
+      <a class="mk-back" href="mockup-claude-code-10-index.html">← Directions</a>
+      <strong class="mk-name">${G.esc(window.DIR.name)}</strong>
+      <span class="mk-seg">${seg('screen', SCREENS)}</span>
+      <span class="mk-seg">${seg('theme', [['auto', 'Auto'], ['light', 'Light'], ['dark', 'Dark']])}</span>
+      <span class="mk-seg">${seg('frame', [['fit', 'Fit'], ['phone', 'Phone'], ['desktop', 'Desktop']])}</span>${pal}
+    </div>`;
+  }
+
+  G.render = () => {
+    const root = document.documentElement;
+    if (state.theme === 'auto') root.removeAttribute('data-theme'); else root.setAttribute('data-theme', state.theme);
+    const D = window.DIR;
+    if (!state.screen || !D.screens[state.screen]) state.screen = (D.screenList || G.SCREENS)[0][0];
+    if (D.palettes && !state.palette) state.palette = D.palettes[0][0];
+    if (state.palette) root.setAttribute('data-palette', state.palette); else root.removeAttribute('data-palette');
+    document.documentElement.classList.toggle('mk-bare', bare);
+    document.getElementById('mk').innerHTML = (bare ? '' : bar()) +
+      `<div class="mk-stage" data-frame="${state.frame}"><div class="app" data-screen="${state.screen}">${D.shell(state.screen, D.screens[state.screen]())}</div></div>`;
+    const app = document.querySelector('.app');
+    wireChoices(app); wireChanged(app); wireFilter(app);
+    wireTasks(app);
+    tick();
+    if (D.after) D.after(state.screen, app);
+  };
+  document.addEventListener('click', (e) => {
+    const b = e.target.closest('.mk-bar button');
+    if (b) G.go({ [b.dataset.k]: b.dataset.v });
+    const n = e.target.closest('[data-go]');
+    if (n) { e.preventDefault(); G.go({ screen: n.dataset.go }); }
+  });
+
+  function tick() {
+    document.querySelectorAll('[data-timer]').forEach((el) => {
+      el.textContent = G.clock(G.nowSeconds() - G.running.startMin * 60);
+    });
+    document.querySelectorAll('[data-clock]').forEach((el) => {
+      el.textContent = G.clock(Math.max(0, G.nowSeconds() - +el.dataset.clock));
+    });
+  }
+  setInterval(tick, 1000);
+
+  window.addEventListener('DOMContentLoaded', () => { readHash(); G.render(); });
+  window.addEventListener('hashchange', () => { readHash(); G.render(); });
+})();
+
+/* ===== v2 data: timers, workout, goals (fictional) ===== */
+(function () {
+  G.locations = ['Living room', 'Studio', 'Home gym', 'Office', 'Garden', 'Library annex', 'Café on 4th', 'Climbing wall'];
+  G.timers = {
+    active: [{ type: 'read', title: 'The Salt Orchard', startMin: 13 * 60 + 2, location: 'Living room' }],
+    startable: [
+      { type: 'read', title: 'The Salt Orchard', last: 'yesterday' },
+      { type: 'med', title: 'Breath practice', last: 'today 07:10' },
+      { type: 'proj', title: 'Garden shed plans', last: 'today 09:00' },
+      { type: 'read', title: 'Small Engines of Weather', last: 'Thu' },
+      { type: 'med', title: 'Body scan', last: 'yesterday' },
+      { type: 'proj', title: 'Bike maintenance', last: 'Nov 12' },
+      { type: 'med', title: 'Walking', last: 'Nov 18' },
+    ],
+    recent: [
+      { type: 'proj', title: 'Garden shed plans', when: 'Today 09:00', dur: 80, location: 'Garden' },
+      { type: 'med', title: 'Breath practice', when: 'Today 07:10', dur: 15, location: 'Studio' },
+      { type: 'read', title: 'The Salt Orchard', when: 'Fri 21:40', dur: 45, location: 'Living room' },
+      { type: 'med', title: 'Body scan', when: 'Fri 07:05', dur: 20, location: 'Studio' },
+      { type: 'read', title: 'Small Engines of Weather', when: 'Thu 22:10', dur: 30, location: 'Living room' },
+    ],
+    week: [{ type: 'proj', label: 'Projects', min: 380 }, { type: 'med', label: 'Meditation', min: 128 }, { type: 'read', label: 'Reading', min: 255 }],
+  };
+  G.workout = {
+    startMin: 12 * 60 + 30, location: 'Home gym',
+    current: { n: 3, startSec: (13 * 60 + 11) * 60 + 20 },
+    sets: [
+      { n: 1, span: '12:32–12:41', lines: [
+        { ex: 'Push-up', reps: 12 }, { ex: 'Push-up', reps: 12 }, { ex: 'Bent-over row', reps: 10, w: 16, u: 'kg' }, { ex: 'Bent-over row', reps: 10, w: 16, u: 'kg' } ] },
+      { n: 2, span: '12:44–12:56', lines: [
+        { ex: 'Goblet squat', reps: 10, w: 20, u: 'kg' }, { ex: 'Goblet squat', reps: 10, w: 20, u: 'kg' }, { ex: 'Overhead press', reps: 8, w: 12, u: 'kg' }, { ex: 'Overhead press', reps: 8, w: 12, u: 'kg' }, { ex: 'Plank', secs: 45 } ] },
+      { n: 3, span: '13:11–', running: true, lines: [{ ex: 'Dead bug', reps: 12 }] },
+    ],
+    exercises: ['Dead bug', 'Goblet squat', 'Push-up', 'Bent-over row', 'Overhead press', 'Plank', 'Romanian deadlift', 'Split squat', 'Pull-up'],
+    recent: [{ when: 'Wed 18 Nov', sets: 4, dur: 48 }, { when: 'Mon 16 Nov', sets: 3, dur: 41 }, { when: 'Fri 13 Nov', sets: 4, dur: 55 }],
+  };
+  const lines = G.workout.sets.flatMap((s) => s.lines);
+  G.workout.totalReps = lines.reduce((a, l) => a + (l.reps || 0), 0);
+  G.workout.volume = lines.reduce((a, l) => a + (l.reps || 0) * (l.w || 0), 0);
+  G.goals2 = [
+    { group: 'Toward a date', items: [
+      { star: true, name: 'Meditate 150 days', src: 'Meditation logs · ends Dec 31', cur: 61, target: 150, unit: 'days', pace: 2, left: '40 days left', today: 'logged today' },
+      { star: true, name: 'Morning reflection, November', src: 'Habit logs · ends Nov 30', cur: 18, target: 26, unit: 'logs', pace: 0, left: '9 days left', today: 'logged today' },
+      { name: 'Read 24 books', src: 'Books finished · ends Dec 31', cur: 19, target: 24, unit: 'books', pace: -1, left: '40 days left', today: '' },
+    ] },
+    { group: 'Every week', items: [
+      { name: 'Project hours', src: 'Project logs · 8 h per week', cur: 5.2, target: 8, unit: 'h', periodic: [7.1, 8.4, 6.0, 9.3], today: '1 h 20 m today' },
+    ] },
+    { group: 'Open-ended', items: [
+      { name: 'Reading hours', src: 'Reading logs · since Jun 1', cur: 26.3, target: 40, unit: 'h', today: '12 m today' },
+    ] },
+  ];
+  G.paceWord = (p) => (p == null ? '' : p > 0 ? `${p} ahead` : p < 0 ? `${-p} behind` : 'on pace');
+})();
+
+</script>
+<script>
+/* ===== Onebit v2 — timers, workout, goals ===== */
+(function () {
+  const { esc, dur } = G;
+  const BM = {
+    home: ['....#....', '...###...', '..#####..', '.#######.', '#########', '.#.....#.', '.#.##..#.', '.#.##..#.', '.#######.'],
+    timers: ['..#####..', '....#....', '..#####..', '.#.....#.', '#...#...#', '#...###.#', '#.......#', '.#.....#.', '..#####..'],
+    log: ['....#....', '....#....', '....#....', '....#....', '#########', '....#....', '....#....', '....#....', '....#....'],
+    today: ['........#', '.......##', '......##.', '#....##..', '##..##...', '.####....', '..##.....', '.........', '.........'],
+    more: ['.........', '#########', '.........', '.........', '#########', '.........', '.........', '#########', '.........'],
+    brand: ['.###.', '#...#', '#.#.#', '#...#', '.###.'],
+    read: ['##.....##', '#.##.##.#', '#...#...#', '#...#...#', '#...#...#', '#...#...#', '##..#..##', '.##.#.##.', '...###...'],
+    med: ['..#####..', '.#.....#.', '#.......#', '#...#...#', '#..###..#', '#...#...#', '#.......#', '.#.....#.', '..#####..'],
+    proj: ['.........', '...###...', '..#...#..', '#########', '#.......#', '####.####', '#.......#', '#.......#', '#########'],
+    ex: ['.........', '.........', '##.....##', '##.....##', '#########', '##.....##', '##.....##', '.........', '.........'],
+    play: ['#....', '##...', '###..', '####.', '#####', '####.', '###..', '##...', '#....'],
+    stop: ['#####', '#####', '#####', '#####', '#####'],
+  };
+  const px = (name, cls = 'px') => {
+    const b = BM[name];
+    const r = b.flatMap((row, y) => [...row].map((c, x) => (c === '#' ? `<rect x="${x}" y="${y}" width="1" height="1"/>` : ''))).join('');
+    return `<svg class="${cls}" viewBox="0 0 ${b[0].length} ${b.length}" aria-hidden="true">${r}</svg>`;
+  };
+  const NAV = [['home', 'Home'], ['timers', 'Timers'], ['log', 'Log'], ['today', 'Today'], ['more', 'More']];
+  const navOf = (s) => ({ timers: 'timers', workout: 'log', goals: 'more' }[s]);
+  const goAttr = (k) => (k === 'timers' ? ' data-go="timers"' : k === 'log' ? ' data-go="workout"' : k === 'more' ? ' data-go="goals"' : '');
+  const pan = (title, body, right = '') => `<section class="pan"><div class="pan-h"><span class="tab"></span><span class="tt">${title}</span>${right ? `<span class="r">${right}</span>` : ''}</div><div class="pan-b">${body}</div></section>`;
+
+  const screens = {
+    timers() {
+      const t = G.timers;
+      const run = t.active.map((a) => `<div class="runbox"><span class="rec-dot" aria-hidden="true"></span>
+          <div><div>${esc(a.title)}</div><div class="small sub">${G.TYPES[a.type]} · ${a.location} · since 13:02</div></div>
+          <span class="clock"><span data-clock="${a.startMin * 60}"></span></span><button class="bv">${px('stop')}Stop</button></div>`).join('');
+      const rows = t.startable.map((s) => `<div class="trow">${px(s.type, 'px t')}<div><div>${esc(s.title)}</div><div class="small sub">${G.TYPES[s.type]} · ${s.last}</div></div><button class="bv sq" aria-label="Start ${esc(s.title)}">${px('play')}</button></div>`).join('');
+      const max = Math.max(...t.week.map((w) => w.min));
+      return `<div class="cols">
+        <div>
+          ${pan('Running', run)}
+          ${pan('Start a timer', `<div class="startbar"><input class="sk" placeholder="Filter…" aria-label="Filter timers">${G.choices({ name: 'loc', options: G.locations, selected: 'Living room' })}</div>${rows}`)}
+        </div>
+        <div>
+          ${pan('This week', t.week.map((w) => `<div class="wk">${px(w.type, 'px t')}<span>${w.label}</span><span class="mono">${dur(w.min)}</span><div class="bar" style="width:${(w.min / max) * 100}%"></div></div>`).join(''))}
+          ${pan('Recent', t.recent.map((r) => `<div class="rrow"><span>${esc(r.title)}<br><span class="small sub">${r.when} · ${r.location}</span></span><span class="mono">${dur(r.dur)}</span></div>`).join(''))}
+        </div>
+      </div>`;
+    },
+
+    workout() {
+      const w = G.workout;
+      const cur = w.sets.find((s) => s.running);
+      const done = w.sets.filter((s) => !s.running).reverse();
+      const lv = (sets, groups = true) => `<div class="lv"><div class="lv-h"><span>Exercise</span><span class="n">Reps</span><span class="n">Weight</span></div>
+        ${sets.map((s) => `${groups ? `<div class="lv-g small"><span>Set ${s.n}</span><span>${s.span}</span></div>` : ''}${s.lines.map((l) => `<div class="lv-r"><span>${esc(l.ex)}</span><span class="n mono">${l.secs ? l.secs + 's' : l.reps}</span><span class="n mono">${l.w ? `${l.w} ${l.u}` : '—'}</span></div>`).join('')}`).join('')}</div>`;
+      return `<div class="cols">
+        <div>
+          ${pan(`Set ${cur.n}`, `<div class="curhead"><span class="rec-dot"></span><span class="sub">started 13:11</span><span class="clock"><span data-clock="${w.current.startSec}"></span></span><button class="bv">End set</button></div>
+            ${lv([cur], false)}
+            <form class="logrow" onsubmit="return false"><div class="f-ex">${G.choices({ name: 'ex', options: w.exercises, selected: 'Dead bug', track: false })}</div>
+              <input class="sk" value="12" inputmode="numeric" aria-label="Reps"><span class="small sub">reps</span><input class="sk" placeholder="—" inputmode="decimal" aria-label="Weight"><span class="small sub">kg</span><button class="bv pri">Add</button></form>`,
+            `<span class="sub">Workout · ${w.location}</span>`)}
+          ${pan('Earlier sets', lv(done))}
+        </div>
+        <div>
+          ${pan('Session', `<div class="kpi3"><div><span class="small sub">Sets</span><b>${w.sets.length}</b></div><div><span class="small sub">Reps</span><b>${w.totalReps}</b></div><div><span class="small sub">Volume</span><b>${w.volume}</b></div></div>
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-top:12px"><span class="sessclock">${'<span data-clock="' + w.startMin * 60 + '"></span>'}</span><button class="bv">End session</button></div>`, '<span class="small sub">since 12:30</span>')}
+          ${pan('Recent sessions', w.recent.map((r) => `<div class="rrow"><span>${r.when}</span><span class="small sub">${r.sets} sets · ${dur(r.dur)}</span></div>`).join(''))}
+        </div>
+      </div>`;
+    },
+
+    goals() {
+      const row = (g) => {
+        const pct = Math.min(100, (g.cur / g.target) * 100);
+        const pace = g.pace != null ? Math.min(100, ((g.cur - g.pace) / g.target) * 100) : null;
+        const right = g.periodic
+          ? `<div class="sparkb">${g.periodic.map((v) => `<i style="height:${v * 3}px" title="${v} h"></i>`).join('')}<i class="now" style="height:${g.cur * 3}px"></i></div>`
+          : `<div class="${g.pace < 0 ? 'behind' : ''}">${G.paceWord(g.pace) || '&nbsp;'}</div><div class="small sub">${g.left || ''}</div>`;
+        return `<div class="grow"><span class="star${g.star ? ' on' : ''}">${g.star ? '★' : '☆'}</span>
+          <div><div>${esc(g.name)}</div><div class="small sub">${esc(g.src)}</div></div>
+          <div class="gp"><div class="gnum"><b>${g.cur}<span class="sub"> / ${g.target} ${g.unit}</span></b><span class="small sub">${g.today}</span></div>
+            <div class="chunks"><i style="width:${pct}%"></i>${pace != null ? `<s style="left:${pace}%" title="Even pace"></s>` : ''}</div></div>
+          <div class="gr">${right}</div></div>`;
+      };
+      return `<div class="solo">${G.goals2.map((grp, i) => pan(grp.group, grp.items.map(row).join(''), i === 0 ? '<span class="small sub">tick = even pace</span><a class="bv pri" href="#">New goal</a>' : '')).join('')}</div>`;
+    },
+  };
+
+  window.DIR = {
+    name: 'Onebit v2',
+    screens,
+    screenList: [['timers', 'Timers'], ['workout', 'Workout'], ['goals', 'Goals']],
+    palettes: [['slate', 'Slate'], ['plum', 'Plum'], ['moss', 'Moss']],
+    shell(screen, body) {
+      const menu = NAV.map(([k, l]) => `<a href="#"${goAttr(k)} class="${navOf(screen) === k ? 'on' : ''}">${l}</a>`).join('');
+      const bottom = NAV.map(([k, l]) => `<a href="#"${goAttr(k)} class="${navOf(screen) === k ? 'on' : ''}">${px(k)}${l}</a>`).join('');
+      return `<header class="o-menu"><span class="brand">${px('brand')}gleanmo</span>${menu}<span class="clock">Sat 21 Nov 13:14</span></header>
+        <main class="o-desk">${body}</main>
+        <nav class="o-bottom">${bottom}</nav>`;
+    },
+  };
+})();
+
+</script>
+</body>
+</html>

@@ -29,5 +29,6 @@ mockups/<yyyy-mm>-<topic>/<agent>/mockup-<agent>-<nn>-<slug>.html
   - Claude Code: `claude-code/mockup-claude-code-00-index.html`
 - `2026-11-essential-redesign` — three style directions for the app-wide restyle (roadmap 087 phase 1): Ledger, Margin, Onebit.
   - Claude Code: `claude-code/mockup-claude-code-00-index.html` — self-contained, no CDNs.
+  - Round two (Margin v2, Onebit v2 with color; timers, workout, goals): `claude-code/mockup-claude-code-10-index.html`
 - `2026-11-plan-design` — plan entity and day-planning view (roadmap 108): day timeline with planned and recorded lanes and compressed sleep (chosen), plan-on-Today list (shelved), manual add form.
   - Claude Code: `claude-code/mockup-claude-code-00-index.html`

@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Restyle round two</title>
+<meta name="description" content="Round two of the Gleanmo restyle: Margin carried forward and Onebit reworked with color, on timers, workout and goals. All data is fictional.">
+<style>
+:root { --bg: #f6f6f4; --ink: #1a1a1a; --sub: #6e6e70; --line: #dcdcd8; --card: #ffffff; color-scheme: light; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) { --bg: #111213; --ink: #e9e9e6; --sub: #8f9195; --line: #2a2c2e; --card: #18191b; color-scheme: dark; }
+}
+:root[data-theme="dark"] { --bg: #111213; --ink: #e9e9e6; --sub: #8f9195; --line: #2a2c2e; --card: #18191b; color-scheme: dark; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+a { color: inherit; }
+.wrap { max-width: 1180px; margin: 0 auto; padding: 32px 16px 64px; }
+header { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px 16px; margin-bottom: 8px; }
+h1 { font-size: 24px; margin: 0; letter-spacing: -.01em; }
+.lede { color: var(--sub); max-width: 760px; margin: 0 0 28px; }
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; margin-left: auto; font-size: 13px; }
+.seg button { font: inherit; color: inherit; background: none; border: 0; padding: 3px 10px; cursor: pointer; }
+.seg button + button { border-left: 1px solid var(--line); }
+.seg button.on { background: var(--ink); color: var(--bg); }
+.dir { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); gap: 28px; padding: 28px 0; border-top: 1px solid var(--line); }
+.dir h2 { font-size: 20px; margin: 0 0 4px; }
+.dir h2 small { font-weight: 400; color: var(--sub); font-size: 14px; margin-left: 8px; }
+.dir p { margin: 0 0 14px; }
+.screens { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; font-size: 13px; }
+.screens a { border: 1px solid var(--line); border-radius: 6px; padding: 2px 9px; text-decoration: none; background: var(--card); }
+.screens a:hover { border-color: var(--ink); }
+.previews { display: flex; gap: 14px; align-items: flex-start; }
+.frame { border: 1px solid var(--line); border-radius: 8px; overflow: hidden; background: var(--card); position: relative; flex: none; }
+.frame iframe { border: 0; transform-origin: 0 0; display: block; pointer-events: none; }
+.frame a { position: absolute; inset: 0; }
+.f-desk { width: 448px; height: 280px; } .f-desk iframe { width: 1280px; height: 800px; transform: scale(.35); }
+.f-phone { width: 156px; height: 338px; } .f-phone iframe { width: 390px; height: 844px; transform: scale(.4); }
+table { width: 100%; border-collapse: collapse; font-size: 14px; margin-top: 8px; }
+th, td { text-align: left; padding: 8px 10px 8px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font-weight: 600; } td:first-child { color: var(--sub); white-space: nowrap; }
+.note { color: var(--sub); font-size: 13px; margin-top: 22px; }
+@media (max-width: 900px) {
+  .dir { grid-template-columns: 1fr; }
+  .previews { overflow-x: auto; padding-bottom: 6px; }
+  .f-desk { width: 320px; height: 200px; } .f-desk iframe { transform: scale(.25); }
+  .f-phone { width: 117px; height: 253px; } .f-phone iframe { transform: scale(.3); }
+  .tblwrap { overflow-x: auto; }
+  table { min-width: 640px; }
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header><h1>Round two: Margin and Onebit</h1><span class="seg" id="theme"><button data-v="auto" class="on">Auto</button><button data-v="light">Light</button><button data-v="dark">Dark</button></span></header>
+  <p class="lede">Three screens that round one did not cover, redrawn in each system: <b>Timers</b>, <b>Workout session</b>, and <b>Goals</b>. All data is fictional. Ledger was dropped. Round one is still at <a href="mockup-claude-code-00-index.html">the first index</a>.</p>
+
+  <section class="dir" data-file="mockup-claude-code-11-margin-v2.html" data-first="timers" data-second="goals">
+    <div>
+      <h2>Margin v2 <small>same system, new screens</small></h2>
+      <p>No changes to the system: system sans, no boxes, size and weight for hierarchy, and cyan only for "live". The running timer and the current set sit on a soft gray surface, so the one live thing on the page reads first. The Start list hides its button until hover on desktop and shows a play icon on phone. The workout groups repeated lines ("2 × 10 @ 20 kg"). Each goal line has a small tick for even pace, and the weekly goal shows the last four weeks as a sparkline.</p>
+      <div class="screens"></div>
+    </div>
+    <div class="previews"></div>
+  </section>
+
+  <section class="dir" data-file="mockup-claude-code-12-onebit-v2.html" data-first="goals" data-second="workout">
+    <div>
+      <h2>Onebit v2 <small>color, quieter frames</small></h2>
+      <p>The playful parts stay: the dithered desktop texture, pixel icons, popup-menu selects, and crisp edges. The black-and-white is replaced by a tinted ink on a tinted paper, plus one accent and one warm second color for "running" and "behind". The bold striped title bars are now a small dithered marker and a plain title. Frames are thin 1px borders with a soft drop shadow, and the late-90s touches are small details only: bevelled buttons, sunken inputs, chunked progress bars, and a column-header list view for workout sets. Use the toolbar to try three palettes: <b>Slate</b> (teal and orange), <b>Plum</b> (violet and mustard), and <b>Moss</b> (green and rust).</p>
+      <div class="screens"></div>
+    </div>
+    <div class="previews"></div>
+  </section>
+
+  <p class="note">Both pages keep the round-one constraints. Choices.js is restyled, not replaced: the location, exercise, and other selects use its real DOM classes and work. The pages use system fonts only and load nothing from the network.</p>
+</div>
+<script>
+(function () {
+  const SCREENS = [['timers', 'Timers'], ['workout', 'Workout'], ['goals', 'Goals']];
+  let theme = 'auto';
+  function render() {
+    if (theme === 'auto') document.documentElement.removeAttribute('data-theme'); else document.documentElement.setAttribute('data-theme', theme);
+    document.querySelectorAll('.dir').forEach((d) => {
+      const f = d.dataset.file;
+      d.querySelector('.screens').innerHTML = SCREENS.map(([k, l]) => `<a href="${f}#screen=${k}&theme=${theme}&frame=fit">${l}</a>`).join('');
+      d.querySelector('.previews').innerHTML =
+        `<div class="frame f-desk"><iframe tabindex="-1" title="Desktop preview" src="${f}#screen=${d.dataset.first}&theme=${theme}&frame=fit&bare=1"></iframe><a href="${f}#screen=${d.dataset.first}&theme=${theme}&frame=desktop" aria-label="Open desktop"></a></div>` +
+        `<div class="frame f-phone"><iframe tabindex="-1" title="Phone preview" src="${f}#screen=${d.dataset.second}&theme=${theme}&frame=fit&bare=1"></iframe><a href="${f}#screen=${d.dataset.second}&theme=${theme}&frame=phone" aria-label="Open phone"></a></div>`;
+    });
+    document.querySelectorAll('#theme button').forEach((b) => b.classList.toggle('on', b.dataset.v === theme));
+  }
+  document.getElementById('theme').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) { theme = b.dataset.v; render(); } });
+  render();
+})();
+</script>
+</body>
+</html>
