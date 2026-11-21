@@ -60,4 +60,4 @@ EXPOSE 8080
 # By default, run in PROD profile
 ENV BIFF_PROFILE=prod
 ENV HOST=0.0.0.0
-CMD ["/opt/java/openjdk/bin/java", "-XX:-OmitStackTraceInFastThrow", "-XX:+CrashOnOutOfMemoryError", "--enable-native-access=ALL-UNNAMED", "--sun-misc-unsafe-memory-access=allow", "-jar", "app.jar"]
+CMD ["/opt/java/openjdk/bin/java", "-Xmx384m", "-XX:-OmitStackTraceInFastThrow", "-XX:+CrashOnOutOfMemoryError", "--enable-native-access=ALL-UNNAMED", "--sun-misc-unsafe-memory-access=allow", "-jar", "app.jar"]
