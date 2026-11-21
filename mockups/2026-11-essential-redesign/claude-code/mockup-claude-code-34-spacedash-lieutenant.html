@@ -407,6 +407,11 @@ textarea.fld { border-radius: 14px; resize: vertical; line-height: 1.4; }
 .ef .e1-nav { gap: 6px; }
 :root[data-border="solid"] .ef { --elb: var(--a1); }
 .app:has(> .ef) { display: flex; flex-direction: column; }
+/* navigation: a segmented control. One outline says "these are tabs"; the current tab is filled */
+.ef .e1-nav { border: 2px solid var(--a3); border-radius: 999px; padding: 2px; gap: 2px; }
+.ef .e1-nav a { color: var(--ink); padding: 6px 13px 5px; }
+.ef .e1-nav a:not(.on):hover { background: color-mix(in oklab, var(--a3) 18%, transparent); }
+.ef .e1-nav a.on { color: var(--on); }
 
 </style>
 </head>
