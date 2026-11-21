@@ -311,6 +311,7 @@ The user must start servers, REPLs, and other long-running processes.
 - Roadmap driven: canonical roadmap lives in `roadmap/` with `index.md` as canonical state and `README.md` as catalog.
 
 UI/UX patterns
+- Visual design follows `.interface-design/system.md` (Spacedash v1, chosen 2026-11-21). Read it before any UI change. Its three rules apply everywhere: bold color only on pressable things, only running items blink, and one look per kind of control. Do not invent per-screen variants; change the system file (and its Decisions table) instead.
 - CRUD inputs must include `data-original-value` for changed-field highlighting.
 - Standard inputs are handled by `src/tech/jgood/gleanmo/crud/forms/inputs.clj`; custom inputs must add the attribute.
 - `main.js` applies the comparison and `border-neon-cyan` class for inputs, textareas, and Choices.js widgets.

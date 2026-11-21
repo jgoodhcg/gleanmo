@@ -1,6 +1,6 @@
 # UI redesign screen inventory
 
-Updated: 2026-10-08.
+Updated: 2026-11-21.
 Owner: [087-essential-information-redesign.md](./087-essential-information-redesign.md).
 
 This running checklist covers standalone pages, generated screens, and important embedded states.
@@ -16,6 +16,44 @@ Add brief and iteration links as work proceeds.
 Reviewed means phone and desktop layouts were assessed, including applicable empty, populated, validation-error, and loading states.
 Keep retired entries with a reason and replacement link.
 Reconcile this list whenever routes or substantial interactions change.
+
+## Iteration ledger (by usage)
+
+Spacedash v1 (`.interface-design/system.md`) is applied in two passes.
+The **first pass** moves every screen onto the shared layer and fixes what breaks, with no hierarchy changes.
+The **in-depth** pass is the per-screen essential-information iteration with the user, done in this order.
+
+The order is an estimate from roadmap 087's page order and known habits (timers with a location on every log, daily Today use, live workout and bouldering sessions).
+The user confirms or reorders it; replace the estimate with real request counts if they become available.
+Screens not listed here follow in the order of the sections below.
+
+| # | Screen | Route | First pass | In-depth |
+|---|---|---|---|---|
+| 1 | Home and activity timeline | `/app` | pending | pending |
+| 2 | Today | `/app/task/today` | pending | pending |
+| 3 | Timers workspace | `/app/timers` | pending | pending |
+| 4 | Generic CRUD form (new and edit, log entities first) | `/app/crud/form/<entity>/…` | pending | pending |
+| 5 | Logging hub | `/app/log` | pending | pending |
+| 6 | Workout workspace | `/app/exercise/session` | pending | pending |
+| 7 | Bouldering workspace | `/app/boulder/session` | pending | pending |
+| 8 | Generic CRUD list (list, table, cards) | `/app/crud/<entity>` | pending | pending |
+| 9 | Goals dashboard | `/app/goals` | pending | pending |
+| 10 | Goal detail | `/app/goal/:id` | pending | pending |
+| 11 | Focus | `/app/task/focus` | pending | pending |
+| 12 | Workout summary | `/app/exercise/session/:id/summary` | pending | pending |
+| 13 | Bouldering summary and problems | `/app/boulder/session/:id/summary`, `/app/boulder/problems` | pending | pending |
+| 14 | Generic heatmap | `/app/viz/<entity>` | pending | pending |
+| 15 | Meditation, habit, BM statistics; medication history | `/app/stats/…` | pending | pending |
+| 16 | Year calendar and event form | `/app/calendar/…` | pending | pending |
+| 17 | Activity logs, entities, stats dashboards | `/app/dashboards/…` | pending | pending |
+| 18 | New and edit goal | `/app/goals/new`, `/app/goal/:id/edit` | pending | pending |
+| 19 | Entity timer pages | `/app/timer/<entity>` | pending | pending |
+| 20 | User settings | `/app/my-user`, `/app/users/:id/edit` | pending | pending |
+| 21 | Sign in, sign up, link sent, verification | `/signin` … | pending | pending |
+| 22 | Public home and about | `/`, `/about/` | pending | pending |
+| 23 | Monitoring and database browser | `/app/monitoring/…`, `/app/db` | pending | pending |
+
+First-pass states: **pending**, **done**, **blocked** (with a note). In-depth states follow the review states above.
 
 ## Standalone screens
 
