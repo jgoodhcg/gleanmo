@@ -73,6 +73,7 @@
    [tech.jgood.gleanmo.db.queries :as queries]
    [tech.jgood.gleanmo.schema.meta :as sm]
    [tech.jgood.gleanmo.ui :as ui]
+   [tech.jgood.gleanmo.ui.icons :as icons]
    [tick.core :as t]))
 
 (def ^:private screen-url "/app/exercise/session")
@@ -265,8 +266,7 @@
        function setUnit(field,u){ var i=unitInput(field); if(!i) return; i.value=u;
          form.querySelectorAll('[data-unit-field='+field+']').forEach(function(b){
            var on=b.dataset.unitBtn===u;
-           b.classList.toggle('bg-neon-cyan',on); b.classList.toggle('text-black',on);
-           b.classList.toggle('text-gray-500',!on); }); }
+           b.classList.toggle('is-on',on); }); }
        function exLabel(){ if(!sel) return 'exercise';
          var o=sel.options[sel.selectedIndex]; return o?o.text:'exercise'; }
        function syncPrimary(){ if(!primary) return;
@@ -360,9 +360,7 @@
    treating the second fast tap as a double-tap zoom — is a `touch-action`
    rule on every button in tailwind.css."
   [input-name value]
-  (let [btn-class (str "w-11 h-11 shrink-0 flex items-center justify-center "
-                       "rounded-lg border border-dark bg-dark-surface "
-                       "text-gray-300 text-lg select-none")]
+  (let [btn-class "sd-btn sd-btn-icon w-11 h-11 shrink-0 text-lg select-none"]
     [:div.flex.items-center.gap-1.5.shrink-0
      [:button {:type "button" :data-adjust (str input-name ":-1") :class btn-class} "−"]
      [:input {:type "number" :step "any" :name input-name :value value
@@ -380,11 +378,10 @@
    conventional abbreviations while still submitting the schema's enum names."
   [field units selected]
   [:<>
-   [:div {:class "inline-flex rounded-lg border border-dark p-0.5"}
+   [:div {:class "sd-bar sd-bar-sm"}
     (for [[value label] units]
       [:button {:type "button" :data-unit-btn value :data-unit-field field
-                :class (str "px-2.5 py-1 text-[11px] font-bold rounded-md select-none "
-                            (if (= value selected) "bg-neon-cyan text-black" "text-gray-500"))}
+                :class (str "select-none " (when (= value selected) "is-on"))}
        label])]
    [:input {:type "hidden" :name (str field "-unit") :value selected}]])
 
@@ -480,12 +477,12 @@
                   ctx)
      [:div.flex.flex-col.gap-2.mt-4
       [:button (cond-> {:id "wk-log-primary" :data-line-primary true :type "submit"
-                        :class "w-full py-4 px-3 rounded-xl text-sm leading-5 font-bold bg-neon-cyan text-black whitespace-normal break-words overflow-hidden"}
+                        :class "sd-btn sd-btn-primary w-full py-3 whitespace-normal break-words overflow-hidden"}
                  stop-set? (assoc :name "stop-set" :value "true"))
        (str "Log " (:exercise/label sel-ex) " × " reps)]
       (when superset?
         [:button {:type "submit"
-                  :class "w-full py-3 rounded-lg text-xs font-semibold border border-dark text-gray-400 bg-transparent"}
+                  :class "sd-btn w-full"}
          "Log + keep timing (superset)"])])))
 
 (defn- line-entry-form
@@ -514,15 +511,15 @@
                  ctx)
     [:div.flex.items-center.gap-2.mt-3
      [:button {:type "submit"
-               :class "flex-1 py-3 rounded-lg text-xs font-bold bg-neon-cyan text-black"}
+               :class "sd-btn sd-btn-primary flex-1"}
       submit-label]
      [:button {:type "button" :data-dismiss-mount true
-               :class "px-4 py-3 rounded-lg text-xs font-semibold border border-dark text-gray-400 bg-transparent"}
+               :class "sd-btn"}
       "Cancel"]])
    (when delete-action
      (biff/form {:action delete-action :method "post" :class "mt-2.5"}
                 [:button {:type "submit"
-                          :class "text-[11px] text-red-400 bg-transparent border-none p-0"}
+                          :class "sd-btn sd-btn-sm sd-btn-danger"}
                  "Delete line"]))])
 
 (def ^:private log-region-id "wk-log-region")
@@ -566,11 +563,11 @@
            :class (str "rounded-xl border border-dark bg-dark-surface p-4 sm:p-6 "
                        (when backfill? "hidden"))}
      [:div.flex.items-center.justify-between.gap-3.mb-4
-      [:h2.text-sm.font-bold.text-white
+      [:h2.sd-section-label
        (if backfill? "Log a completed set" "Log exercise")]
       (when backfill?
         [:button {:id "wk-backfill-cancel" :type "button"
-                  :class "text-xs text-gray-500 bg-transparent border-none"}
+                  :class "sd-btn sd-btn-sm"}
          "Cancel"])]
      (cond
        (nil? exercises)
@@ -602,7 +599,7 @@
      (biff/form
       {:action action :method "post" :class "inline"}
       [:button {:type "submit" :name "seconds" :value (str seconds)
-                :class "px-3 py-2 rounded-lg text-xs font-semibold border border-dark text-gray-400 bg-transparent"
+                :class "sd-btn sd-btn-sm"
                 :aria-label (str (if (neg? seconds) "Subtract" "Add")
                                  " one minute")}
        label]))])
@@ -613,35 +610,37 @@
    this set (the superset case)."
   [running set-n running-lines ex-by-id]
   (let [set-id (:xt/id running)]
-    [:div {:class "rounded-xl border p-5"
-           :style {:border-color "rgba(34,211,238,.3)"
-                   :background "rgba(34,211,238,.05)"}}
-     [:div.flex.items-center.justify-between.gap-3
-      [:div.flex.items-center.gap-2.min-w-0
-       [:span {:class "w-2 h-2 rounded-full bg-neon-cyan animate-pulse shrink-0"}]
-       [:span {:class "text-[11px] font-semibold tracking-widest text-gray-400 truncate"}
-        (str "SET " set-n " · RECORDING")]]
+    ;; Running card: blinking warn bar down the side (system.md, Running).
+    [:div {:class "flex items-stretch gap-4 rounded-xl border-2 border-sd-row p-4"}
+     [:span.sd-run-bar {:aria-hidden "true"}]
+     [:div.flex-1.min-w-0
+      [:div.flex.items-center.justify-between.gap-3
+       [:div.flex.items-center.gap-2.min-w-0
+        [:span.sd-run-dot.shrink-0]
+        [:span {:class "text-[11px] font-semibold tracking-widest text-gray-400 truncate"}
+         (str "SET " set-n " · RECORDING")]]
       ;; "Stop timer", not "End set": the set isn't finished with — it still
       ;; wants a line, and Resume can take the clock back.
-      (biff/form {:action (str "/app/exercise/set/" set-id "/stop"), :method "post"}
-                 [:button {:type "submit"
-                           :class "px-3.5 py-2 rounded-lg text-xs font-semibold border border-dark text-gray-300 bg-transparent whitespace-nowrap"}
-                  "Stop timer"])]
-     [:div {:class "text-[46px] font-bold text-neon-cyan tabular-nums leading-tight mt-2"
-            :data-epoch-ms (epoch-ms (:exercise-set/beginning running))} "…"]
-     [:div.flex.flex-wrap.items-center.gap-2.mt-3
-      (duration-adjustment-controls (str "/app/exercise/set/" set-id "/adjust"))
-      (biff/form
-       {:action (str "/app/exercise/set/" set-id "/restart")
-        :method "post" :class "inline"}
-       [:button {:type "submit"
-                 :class "px-3 py-2 rounded-lg text-xs font-semibold border border-dark text-gray-300 bg-transparent"}
-        "Restart timer"])]
-     (when (seq running-lines)
-       [:div {:class "flex flex-wrap gap-1.5 mt-3 min-w-0"}
-        (for [line running-lines]
-          [:span {:class "max-w-full text-[11px] text-gray-300 bg-dark-surface border border-dark rounded-md px-2.5 py-1 tabular-nums break-words"}
-           (line-summary line ex-by-id)])])]))
+       (biff/form {:action (str "/app/exercise/set/" set-id "/stop"), :method "post"}
+                  [:button {:type "submit"
+                            :class "sd-btn sd-btn-sm sd-btn-running"}
+                   (icons/square)
+                   "Stop timer"])]
+      [:div {:class "sd-big text-sd-warnt mt-2"
+             :data-epoch-ms (epoch-ms (:exercise-set/beginning running))} "…"]
+      [:div.flex.flex-wrap.items-center.gap-2.mt-3
+       (duration-adjustment-controls (str "/app/exercise/set/" set-id "/adjust"))
+       (biff/form
+        {:action (str "/app/exercise/set/" set-id "/restart")
+         :method "post" :class "inline"}
+        [:button {:type "submit"
+                  :class "sd-btn sd-btn-sm"}
+         "Restart timer"])]
+      (when (seq running-lines)
+        [:div {:class "flex flex-wrap gap-1.5 mt-3 min-w-0"}
+         (for [line running-lines]
+           [:span {:class "max-w-full text-[11px] text-gray-300 bg-dark-surface border border-dark rounded-md px-2.5 py-1 tabular-nums break-words"}
+            (line-summary line ex-by-id)])])]]))
 
 (defn- stopped-set-panel
   "The counterpart to running-set-panel for a set whose clock has stopped with
@@ -659,9 +658,9 @@
         (str "SET " set-n " · STOPPED")]]
       (biff/form {:action (str "/app/exercise/set/" set-id "/resume"), :method "post"}
                  [:button {:type "submit"
-                           :class "px-3.5 py-2 rounded-lg text-xs font-semibold border border-dark text-gray-300 bg-transparent whitespace-nowrap"}
+                           :class "sd-btn sd-btn-sm"}
                   "Resume timer"])]
-     [:div {:class "text-[46px] font-bold text-gray-400 tabular-nums leading-tight mt-2"}
+     [:div {:class "sd-big text-gray-400 mt-2"}
       (fmt-clock (:exercise-set/beginning ex-set) (:exercise-set/end ex-set))]
      [:p.text-xs.text-gray-500.mt-1
       "Clock stopped and saved. Log what you did below."]]))
@@ -683,7 +682,7 @@
                ;; hx-select is inheritable; unset it so htmx swaps the whole
                ;; fragment rather than hunting for an enclosing form's id.
                :hx-select "unset"
-               :class "w-full flex items-start justify-between gap-3 min-w-0 text-left p-0 bg-transparent border-none cursor-pointer hover:text-neon-cyan"}
+               :class "w-full flex items-start justify-between gap-3 min-w-0 text-left p-0 bg-transparent border-none cursor-pointer hover:text-sd-a1t"}
       [:span {:class "text-sm text-gray-200 min-w-0 break-words"}
        (get-in ex-by-id [(:exercise-line/exercise-id line) :exercise/label] "Unknown")]
       [:span {:class "text-xs text-gray-400 tabular-nums whitespace-nowrap"}
@@ -702,7 +701,7 @@
              :hx-swap   "innerHTML"
              :hx-select "unset"
              :class (if bare?
-                      "w-full py-2.5 rounded-lg text-xs font-semibold text-neon-cyan border border-dashed border-dark bg-transparent cursor-pointer"
+                      "sd-btn sd-btn-sm w-full"
                       "text-[11px] text-gray-500 p-0 bg-transparent border-none cursor-pointer")}
     "+ Add exercise"]
    [:div {:id (str "wk-set-mount-" set-id) :data-line-mount true}]])
@@ -734,7 +733,7 @@
       (biff/form {:action (str "/app/exercise/set/" id "/resume")
                   :method "post" :class "flex items-center"}
                  [:button {:type "submit"
-                           :class "text-[11px] leading-none text-neon-cyan bg-transparent border-none p-0 cursor-pointer"
+                           :class "text-[11px] leading-none text-sd-a3t bg-transparent border-none p-0 cursor-pointer"
                            :title "Reopen this set's timer — for when you stopped it a beat early."}
                   "resume"]))
     [:a.link {:class "text-[11px] leading-none"
@@ -754,7 +753,7 @@
    the message — no set is closed, so the entry is still recoverable."
   [ctx]
   (when (= "pick-exercise" (get-in ctx [:params :error]))
-    [:div {:class "rounded-lg border border-red-400/30 px-4 py-3 text-xs text-red-400"}
+    [:div {:class "rounded-lg border-2 border-sd-warn px-4 py-3 text-xs text-sd-warnt"}
      "Pick an exercise before logging. Nothing was saved, and the set was left exactly as it was."]))
 
 (defn- session-memory
@@ -834,7 +833,8 @@
          (str "/app/exercise/session/" session-id "/adjust"))]]
       (biff/form {:action (str "/app/exercise/session/" session-id "/end"), :method "post"}
                  [:button {:type "submit"
-                           :class "px-3.5 py-2 rounded-lg text-xs font-semibold text-red-400 bg-transparent border border-red-400/30 whitespace-nowrap"}
+                           :class "sd-btn sd-btn-sm sd-btn-running"}
+                  (icons/square)
                   "End session"])]
 
      (cond
@@ -845,10 +845,10 @@
        [:div {:class "flex flex-col gap-2.5"}
         (biff/form {:action (str "/app/exercise/session/" session-id "/set/start"), :method "post"}
                    [:button {:type "submit"
-                             :class "w-full py-4 rounded-xl text-base font-bold bg-neon-cyan text-black"}
+                             :class "sd-btn sd-btn-primary w-full py-3"}
                     "Start set"])
         [:button {:id "wk-backfill-toggle" :type "button"
-                  :class "w-full py-3 rounded-lg text-xs text-gray-500 border border-dashed border-dark bg-transparent"}
+                  :class "sd-btn w-full"}
          "Forgot to start? Log a completed set"]])
 
      (form-card {:mode       (cond running :recording stopped :stopped :else :backfill)
@@ -862,12 +862,12 @@
      (when stopped
        (biff/form {:action (str "/app/exercise/session/" session-id "/set/start"), :method "post"}
                   [:button {:type "submit"
-                            :class "w-full py-3 rounded-lg text-xs font-semibold border border-dark text-gray-400 bg-transparent"}
+                            :class "sd-btn w-full"}
                    "Skip — start next set"]))
 
      [:div
       [:div.flex.items-baseline.gap-3.mb-3
-       [:h2 {:class "text-[11px] font-bold tracking-widest text-gray-400"} "THIS SESSION"]
+       [:h2.sd-section-label "This session"]
        [:span {:class "flex-1 h-px bg-dark-border"}]
        [:span.text-xs.text-gray-500.tabular-nums
         (str (count done-sets) (if (= 1 (count done-sets)) " set" " sets"))]]
@@ -974,7 +974,7 @@
                    (for [location locations]
                      [:option {:value location}])])
                 [:button {:type "submit"
-                          :class "w-full py-4 rounded-xl text-base font-bold bg-neon-cyan text-black"}
+                          :class "sd-btn sd-btn-primary w-full py-3"}
                  "Start session"])
      (if full?
        (recent-sessions ctx)

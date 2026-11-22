@@ -8,7 +8,8 @@
    [tech.jgood.gleanmo.crud.forms.inputs :as inputs]
    [tech.jgood.gleanmo.db.queries :as db]
    [tech.jgood.gleanmo.schema.utils :as schema-utils]
-   [tech.jgood.gleanmo.ui :as ui]))
+   [tech.jgood.gleanmo.ui :as ui]
+   [tech.jgood.gleanmo.ui.icons :as icons]))
 
 (defn prepare-form-fields
   "Extract and prepare fields from a schema, filtering out system fields.
@@ -118,6 +119,7 @@
             [:input {:type "hidden", :name "redirect", :value redirect}])
           ;; tabindex 0 opts the button into Safari's default Tab order
           [:button.form-button-primary {:type "submit", :tabindex "0"}
+           (icons/plus)
            "Create"]])]
        [:div.mt-2
         [:a.link.text-sm
@@ -180,8 +182,9 @@
               :method "post",
               :onsubmit
               "return confirm('Are you sure you want to delete this item? This action cannot be undone.');"}
-             [:button.link.text-secondary
+             [:button.sd-btn.sd-btn-danger
               {:type "submit", :aria-label "Delete this item"}
+              (icons/trash-2)
               "Delete"])]])]
 
         (layout/page-shell

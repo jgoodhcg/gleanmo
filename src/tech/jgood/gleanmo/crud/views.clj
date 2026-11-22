@@ -176,7 +176,7 @@
                :method "post",
                :onsubmit
                "return confirm('Are you sure you want to delete this item? This action cannot be undone.');"}
-              [:button.link
+              [:button.sd-btn.sd-btn-sm.sd-btn-danger
                {:type "submit"}
                "Delete"])]]])
         paginated-entities)]]]))
@@ -533,8 +533,9 @@
            :class "inline",
            :onsubmit
            "return confirm('Are you sure you want to delete this item? This action cannot be undone.');"}
-          [:button.text-secondary.hover:text-red-600.transition-colors
+          [:button.sd-btn.sd-btn-danger.sd-btn-icon.sd-btn-sm
            {:type       "submit",
+            :title      "Delete"
             :aria-label (str "Delete " aria-title)}
            (icons/trash-2)])]]))])
 
@@ -722,44 +723,29 @@
             :method "post"
             :onsubmit
             "return confirm('Are you sure you want to delete this item? This action cannot be undone.');"}
-           [:button.link
+           [:button.sd-btn.sd-btn-sm.sd-btn-danger
             {:type "submit"}
             "Delete"])]]]))])
 
 ;; View type selector component
 (defn view-selector
+  "List / Table / Cards as a Spacedash button bar; labels hide on a phone,
+   leaving the icons (system.md, Button bar)."
   [{:keys [entity-str view-type offset limit]}]
-  [:div.flex.space-x-4.mb-4
-   [:a.text-sm.transition-colors
-    {:class (if (= view-type "table")
-              "text-primary font-medium"
-              "text-secondary hover:text-primary"),
-     :href  (str "/app/crud/" entity-str
-                 "?view=table"
-                 (when (or offset limit)
-                   (str "&offset=" (or offset 0)
-                        "&limit="  (or limit 15))))}
-    "Table"]
-   [:a.text-sm.transition-colors
-    {:class (if (= view-type "card")
-              "text-primary font-medium"
-              "text-secondary hover:text-primary"),
-     :href  (str "/app/crud/" entity-str
-                 "?view=card"
-                 (when (or offset limit)
-                   (str "&offset=" (or offset 0)
-                        "&limit="  (or limit 15))))}
-    "Cards"]
-   [:a.text-sm.transition-colors
-    {:class (if (= view-type "list")
-              "text-primary font-medium"
-              "text-secondary hover:text-primary"),
-     :href  (str "/app/crud/" entity-str
-                 "?view=list"
-                 (when (or offset limit)
-                   (str "&offset=" (or offset 0)
-                        "&limit="  (or limit 15))))}
-    "List"]])
+  (into
+   [:div.sd-bar.mb-4 {:role "group" :aria-label "View"}]
+   (for [[value label icon] [["list" "List" icons/list-icon]
+                             ["table" "Table" icons/table-icon]
+                             ["card" "Cards" icons/layout-grid]]]
+     [:a (cond-> {:href  (str "/app/crud/" entity-str
+                              "?view=" value
+                              (when (or offset limit)
+                                (str "&offset=" (or offset 0)
+                                     "&limit="  (or limit 15))))
+                  :title label}
+           (= view-type value) (assoc :aria-current "page"))
+      (icon)
+      [:span.hidden.sm:inline label]])))
 
 (defn list-entities
   [{:keys [entity-key
@@ -812,6 +798,7 @@
         [:div.mb-4
          [:a.form-button-primary
           {:href (str "/app/crud/form/" entity-str "/new")}
+          (icons/plus)
           (str "New " entity-str)]]
 
           ;; View selector
@@ -838,25 +825,25 @@
                     " found"))]
 
               ;; Pagination controls with view type preserved
-            [:div.flex.items-center.gap-4
+            [:div.sd-bar.sd-bar-sm
              (if (> offset 0)
-               [:a.text-sm.text-secondary.hover:text-primary.transition-colors
+               [:a
                 {:href (str "/app/crud/" entity-str
                             "?view="   view-type
                             "&offset=" (max 0 (- offset limit))
                             "&limit="  limit)}
                 "← Previous"]
-               [:span.text-sm.text-secondary.opacity-50
+               [:span.opacity-50.cursor-default
                 {:aria-disabled "true"}
                 "← Previous"])
              (if has-more?
-               [:a.text-sm.text-secondary.hover:text-primary.transition-colors
+               [:a
                 {:href (str "/app/crud/" entity-str
                             "?view="   view-type
                             "&offset=" (+ offset limit)
                             "&limit="  limit)}
                 "Next →"]
-               [:span.text-sm.text-secondary.opacity-50
+               [:span.opacity-50.cursor-default
                 {:aria-disabled "true"}
                 "Next →"])]]
 

@@ -65,6 +65,7 @@ PWA notification scaffolding does not establish working reminder delivery.
 ### Active
 
 - [048-inline-entity-creation.md](./048-inline-entity-creation.md) - Phases 1–2 shipped. See the work unit for later phases.
+- [109-spacedash-screen-iterations.md](./109-spacedash-screen-iterations.md) - Every screen in priority order: the Spacedash v1 first pass, then the user's in-depth re-evaluation of each screen (child of 087)
 
 - [105-slow-content-after-shell.md](./105-slow-content-after-shell.md) - Workout requests improved to 13–571ms on 2026-11-05. Current baseline recorded 2026-11-11: goal suggestion 11.98s, goal detail 3.84s mean, goals list 6.12s max, home timeline 1.51s. Home task scan diagnosed 2026-11-15 (it ranges over universal `::sm/created-at`); the fix is a union-of-range-scans design. 2026-11-18 (uncommitted, local only): step 0 spans added (`-full`/`-full-<tier>` route keys, per-source `goal-source-*` spans) and goal-source reads made ~4x faster on a copy of local dev data. Next: commit and deploy, prod snapshot, then the home task scan.
 - [097-cronometer-recipe-export.md](./097-cronometer-recipe-export.md) - Standalone custom recipe JSON and ingredient CSV export; live catalog discovery requires a user-run check.

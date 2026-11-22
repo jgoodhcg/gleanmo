@@ -44,7 +44,7 @@ Design tooling remains an open choice.
 
 **Chosen 2026-11-21: Spacedash v1 (Lieutenant level).** The design system is `.interface-design/system.md`. Recorded in `.decisions/ui-style-direction.json` with the alternatives and the v1 style rules. Mockup: `mockups/2026-11-essential-redesign/claude-code/mockup-claude-code-34-spacedash-lieutenant.html` (index: `mockup-claude-code-30-index.html`). Resolved since: Lucide with hand-drawn solid variants, and Saira Condensed. Still open: the final name.
 
-The work is now in two passes, tracked in the [iteration ledger](./screen-inventory.md#iteration-ledger-by-usage): a first pass that moves every screen onto the shared layer without hierarchy changes, then in-depth per-screen iterations with the user, in usage order.
+The work is now in two passes, tracked in [109-spacedash-screen-iterations.md](./109-spacedash-screen-iterations.md): a first pass that moves every screen onto the shared layer without hierarchy changes, then in-depth per-screen iterations with the user, in usage order.
 
 ### Phase 2: Iterate through every screen
 

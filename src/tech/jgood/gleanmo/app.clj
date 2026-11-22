@@ -262,9 +262,9 @@
         :subtitle "Ordered by how often you actually use them"})
       [:div.grid.grid-cols-1.sm:grid-cols-2.gap-3
        (for [{:keys [label href] :as item} (shared/visible-quick-actions show-bm-logs)]
-         [:a.flex.items-center.gap-3.no-underline.rounded-xl.border.border-dark.bg-dark-surface.px-4.py-4.text-base.text-gray-200.transition-colors.hover:border-neon-cyan.hover:text-white
+         [:a.flex.items-center.gap-3.no-underline.rounded-xl.border-2.border-sd-row.px-4.py-4.text-base.transition-colors.hover:border-sd-a3
           {:key href, :href href}
-          (shared/quick-action-icon item {:class "w-5 h-5 text-gray-400"})
+          (shared/quick-action-icon item {:class "w-5 h-5 text-sd-a2t"})
           [:span label]])]))))
 
 (defn- super-user?

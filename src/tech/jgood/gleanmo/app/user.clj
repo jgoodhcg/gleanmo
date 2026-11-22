@@ -266,6 +266,40 @@
             :id      "cancel-email-change-form"})
     [:button.link.mt-2.text-sm {:type "submit"} "Cancel email change"])])
 
+(defn- appearance-group
+  "One appearance preference as a button bar. main.js stores the choice per
+   device and marks the current one with aria-pressed."
+  [pref label options]
+  [:div.space-y-2
+   [:div.form-label label]
+   (into [:div.sd-bar {:role "group" :aria-label label}]
+         (for [[value text] options]
+           [:button {:type          "button"
+                     :data-sd-pref  pref
+                     :data-value    value
+                     :aria-pressed  "false"}
+            text]))])
+
+(defn- appearance-settings
+  "Spacedash mode, palette, and frame (.interface-design/system.md, Theming).
+   Kept per device in the browser rather than on the user record: a phone
+   and a desktop can want different modes, and this adds no data model."
+  []
+  [:section.space-y-4.mt-10
+   (layout/section-header "Appearance" "saved on this device")
+   (appearance-group "theme" "Mode"
+                     [["auto" "Auto"] ["light" "Light"] ["dark" "Dark"]])
+   [:div.space-y-2
+    (appearance-group "palette" "Palette"
+                      [["classic" "Classic"] ["ice" "Ice"] ["rose" "Rose"]
+                       ["custom" "Custom"]])
+    [:label.flex.items-center.gap-3.text-sm.text-sd-sub
+     [:input {:type "color" :data-sd-custom true :value "#ff9c00"
+              :aria-label "Custom palette color"}]
+     "Pick one color for a custom palette"]]
+   (appearance-group "frame" "Frame"
+                     [["segmented" "Segmented"] ["solid" "Solid"]])])
+
 (defn edit-form
   [{:keys [biff/db authorized.user/id params], :as ctx}]
   (let [{:user/keys [email time-zone show-sensitive show-archived show-bm-logs
@@ -359,7 +393,8 @@
 
           [:div.mt-4
            [:span.text-secondary
-            (str "last updated: " latest-tx-time)]]]))])]))
+            (str "last updated: " latest-tx-time)]]])
+        (appearance-settings))])]))
 
 (defn my-user
   [{:keys [session]}]

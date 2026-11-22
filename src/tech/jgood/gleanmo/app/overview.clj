@@ -97,13 +97,16 @@
    :default          {:code "ITEM" :label "item"}})
 
 (def status-styles
-  {:running    {:ring "#22d3ee" :icon "#22d3ee" :shadow "0 0 0 4px rgba(34,211,238,.10)"
-                :badge "LIVE" :badge-style {:color "#22d3ee" :background "rgba(34,211,238,0.12)"}}
-   :actionable {:ring "#f5a524" :icon "#f5a524" :shadow "none"
-                :badge "DUE TODAY" :badge-style {:color "#f5a524" :background "rgba(245,165,36,0.12)"}}
-   :scheduled  {:ring "#8b5cf6" :icon "#a78bfa" :shadow "none"
-                :badge "SCHEDULED" :badge-style {:color "#a78bfa" :background "rgba(139,92,246,0.12)"}}
-   :normal     {:ring "#2a3140" :icon "#9aa4b2" :shadow "none"
+  "Timeline node and badge colours by status (Spacedash v1: information is
+   coloured as text or a thin mark, never a block; warn means running or due
+   today, and only running blinks)."
+  {:running    {:ring "var(--sd-warn)" :icon "var(--sd-warnt)" :shadow "none"
+                :badge "LIVE" :badge-style {:color "var(--sd-warnt)"}}
+   :actionable {:ring "var(--sd-warn)" :icon "var(--sd-warnt)" :shadow "none"
+                :badge "DUE TODAY" :badge-style {:color "var(--sd-warnt)"}}
+   :scheduled  {:ring "var(--sd-a2)" :icon "var(--sd-a2t)" :shadow "none"
+                :badge "SCHEDULED" :badge-style {:color "var(--sd-a2t)"}}
+   :normal     {:ring "var(--sd-row)" :icon "var(--sd-sub)" :shadow "none"
                 :badge nil :badge-style nil}})
 
 (defn- type-meta
@@ -338,26 +341,22 @@
   [ctx timers]
   (when (seq timers)
     [:section.space-y-3
-     [:div.flex.items-center.gap-3
-      [:span.h-2.w-2.rounded-full.bg-neon-cyan.animate-pulse]
-      [:div.text-xs.font-semibold.uppercase.tracking-wide.text-neon-cyan
-       "Running now"]
-      [:div.h-px.flex-1.bg-dark-border]
-      [:div.text-xs.text-gray-500 (str (count timers) " active")]]
+     [:div.sd-section
+      [:h2 [:span.sd-run-dot] "Running now"]
+      [:div.sd-section-meta (str (count timers) " active")]]
      [:div.grid.grid-cols-1.md:grid-cols-3.gap-3
       (for [{:keys [id href entity-str label start]} timers
             :let [meta (type-meta entity-str)
                   {:keys [code]} meta
                   type-label (:label meta)]]
-        [:a.block.relative.overflow-hidden.rounded-lg.bg-dark-surface.px-4.py-3.no-underline.hover:bg-dark-light.transition-colors
+        [:a.flex.items-stretch.gap-3.rounded-xl.border-2.border-sd-row.py-3.pl-3.pr-4.no-underline.transition-colors.hover:border-sd-a3
          {:key (str id)
-          :href href
-          :style {:border "1px solid #1e2430"}}
-         [:div.absolute.left-0.top-0.bottom-0.w-1.bg-neon-cyan]
-         [:div.flex.items-center.justify-between.gap-3
+          :href href}
+         [:span.sd-run-bar {:aria-hidden "true"}]
+         [:div.flex.flex-1.min-w-0.items-center.justify-between.gap-3
           [:div.flex.items-center.gap-3.min-w-0
-           [:div.flex.h-8.w-8.shrink-0.items-center.justify-center.rounded-full.bg-dark.text-neon-cyan
-            (icons/entity-icon entity-str {:class "w-4 h-4"})]
+           [:div.flex.h-8.w-8.shrink-0.items-center.justify-center.text-sd-warnt
+            (icons/entity-icon entity-str {:class "w-5 h-5"})]
            [:div.min-w-0
             [:div.text-sm.font-semibold.text-white.truncate label]
             [:div.text-xs.text-gray-500.uppercase.tracking-wide
@@ -365,7 +364,7 @@
           [:div.text-right.shrink-0
            ;; Elapsed ticks client-side off data-epoch-ms rather than freezing
            ;; at whatever it was when the fragment rendered.
-           [:div.text-sm.font-semibold.text-neon-cyan
+           [:div.text-sm.font-semibold.text-sd-warnt.tabular-nums
             {:data-epoch-ms (shared/epoch-ms start)
              :data-fmt      "session"}
             "…"]
@@ -684,8 +683,9 @@
   [status]
   (let [{:keys [badge badge-style]} (status-style status)]
     (when badge
-      [:span.text-xs.font-semibold.uppercase.tracking-wide.rounded.px-2.py-0.5
+      [:span.sd-tag.inline-flex.items-center.gap-1
        {:style badge-style}
+       (when (= status :running) [:span.sd-run-dot])
        badge])))
 
 (defn- type-counts
@@ -713,10 +713,8 @@
      });
      document.querySelectorAll('[data-filter-type]').forEach(function (chip) {
        var active = chip === btn;
-       chip.classList.toggle('bg-dark-light', active);
-       chip.classList.toggle('text-white', active);
-       chip.classList.toggle('bg-dark-surface', !active);
-       chip.classList.toggle('text-gray-500', !active);
+       chip.classList.toggle('is-on', active);
+       chip.setAttribute('aria-pressed', active ? 'true' : 'false');
      });
      var count = document.querySelector('[data-filter-count]');
      if (count) { count.textContent = visible + ' shown'; }
@@ -734,30 +732,28 @@
     [:div.space-y-3
      [:div.flex.items-baseline.justify-between.gap-4
       [:div.flex.items-baseline.gap-3
-       [:span.text-sm.font-semibold.uppercase.tracking-wide.text-white
-        "Activity timeline"]
+       [:h2.sd-section-label "Activity timeline"]
        [:span.text-xs.text-gray-500 {:data-filter-count true}
         (str total " shown")]]
       [:span.hidden.sm:inline.text-xs.text-gray-500 "filter by type"]]
-     [:div.flex.flex-wrap.gap-2
+     [:div.sd-bar.sd-bar-sm
       (for [etype (cons nil (concat ordered-types extra-types))
             :let [active? (nil? etype)
                   {:keys [code]} (if etype
                                    (type-meta etype)
                                    {:code "ALL"})
                   count (if etype (get counts etype 0) total)]]
-        [:button.inline-flex.items-center.gap-2.rounded-md.px-3.py-1.5.text-xs.font-semibold.uppercase.tracking-wide.transition-colors
+        [:button
          {:key              (or etype "all")
           :type             "button"
           :data-filter-type (or etype "")
           :onclick          "gleanmoFilterTimeline(this)"
-          :class            (if active?
-                              "bg-dark-light text-white"
-                              "bg-dark-surface text-gray-500 hover:text-white hover:bg-dark-light")}
+          :aria-pressed     (if active? "true" "false")
+          :class            (when active? "is-on")}
          (when etype
-           [:span.text-gray-400 (icons/entity-icon etype {:class "w-4 h-4"})])
+           (icons/entity-icon etype {:class "w-4 h-4"}))
          [:span code]
-         [:span.text-gray-600 count]])]
+         [:span.sd-num.opacity-70 count]])]
      [:script (biff/unsafe timeline-filter-script)]]))
 
 (defn- group-label
@@ -820,9 +816,10 @@
                        (t/> date (t/date (t/in (t/now) (user-zone ctx)))))]
     ;; Deliberately not sticky. It was marked `sticky top-0 z-20` for years and
     ;; never once pinned — `overflow-x: hidden` on html/body (an iOS Safari fix
-    ;; in tailwind.css) makes body a scroll container, which disables
-    ;; position:sticky app-wide. Rather than rework that fix, we decided a
-    ;; pinned day heading isn't wanted here. See roadmap/008-backlog.md.
+    ;; in tailwind.css) made body a scroll container, which disabled
+    ;; position:sticky app-wide (Spacedash v1 switched it to `clip` for the
+    ;; sticky phone nav). A pinned day heading still isn't wanted here.
+    ;; See roadmap/008-backlog.md.
     [:summary.flex.cursor-pointer.select-none.items-center.gap-3.py-3
      {:style {:list-style "none"}}
      [:span.flex.h-6.w-6.items-center.justify-center.rounded.bg-dark-surface.text-gray-500.transition-colors.hover:bg-dark-light.hover:text-white
@@ -834,7 +831,7 @@
        [:div.text-xs.text-gray-500 date-text])
      (when scheduled?
        [:span.rounded.px-2.py-0.5.text-xs.font-semibold.uppercase.tracking-wide
-        {:style {:color "#a78bfa" :border "1px solid rgba(139,92,246,0.4)"}}
+        {:style {:color "var(--sd-a2t)"}}
         "Scheduled"])
      [:div.h-px.flex-1.bg-dark-border]
      [:div.text-xs.text-gray-500
@@ -942,34 +939,33 @@
    "exercise-session" "meditation-log" "calendar-event"])
 
 (defn- timeline-skeleton
-  "Loading placeholder shaped like the real timeline: header shimmer, then
-   rows cascading in down the node line with staggered pulse delays."
+  "Loading placeholder shaped like the real timeline. Static: in Spacedash
+   only running items blink."
   []
   [:div
    [:div.flex.items-baseline.gap-3.pb-1
-    [:span.text-sm.font-semibold.uppercase.tracking-wide.text-white
-     "Activity timeline"]
+    [:h2.sd-section-label "Activity timeline"]
     [:span.text-xs.text-gray-500 "loading…"]]
    [:div.flex.items-center.gap-3.py-3
-    [:div.h-5.w-24.rounded.bg-dark-surface.animate-pulse]
+    [:div.h-5.w-24.rounded.bg-dark-surface]
     [:div.h-px.flex-1.bg-dark-border]]
    (for [[i etype] (map-indexed vector skeleton-type-cycle)
-         :let [delay {:animation-delay (str (* i 140) "ms")}]]
+         :let [delay {}]]
      [:div.flex.items-stretch {:key i}
       [:div.w-20.shrink-0.py-3.pr-3.flex.justify-end
-       [:div.h-3.w-10.rounded.bg-dark-border.animate-pulse {:style delay}]]
+       [:div.h-3.w-10.rounded.bg-dark-border {:style delay}]]
       [:div.w-14.shrink-0.relative
        [:div.absolute.top-0.bottom-0.left-0.right-0.mx-auto.w-px.bg-dark-border]
        [:div.relative.z-10.flex.justify-center
-        [:span.relative.mt-2.flex.h-8.w-8.items-center.justify-center.rounded-full.bg-dark.animate-pulse
-         {:style (merge delay {:border "1px solid #2a3140"
+        [:span.relative.mt-2.flex.h-8.w-8.items-center.justify-center.rounded-full.bg-dark
+         {:style (merge delay {:border "1px solid var(--sd-row)"
                                :color (get-in status-styles [:normal :icon])
                                :opacity 0.75})}
          (icons/entity-icon etype {:class "w-4 h-4"})]]]
       [:div.flex-1.min-w-0.py-3.pr-4.space-y-2
-       [:div.h-3.rounded.bg-dark-border.animate-pulse
+       [:div.h-3.rounded.bg-dark-border
         {:style delay :class "w-1/2"}]
-       [:div.h-3.rounded.bg-dark-border.animate-pulse.opacity-60
+       [:div.h-3.rounded.bg-dark-border.opacity-60
         {:style delay :class "w-1/3"}]]])])
 
 (defn- pinned-goals-region

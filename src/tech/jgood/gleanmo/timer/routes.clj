@@ -248,7 +248,7 @@
                                 "?redirect=" redirect)]
            ^{:key (:xt/id log)}
            [:a.block.no-underline {:href edit-url}
-            [:div.bg-dark-surface.rounded.p-3.border.border-dark.flex.items-center.justify-between.transition-all.duration-300.hover:border-neon-cyan
+            [:div.bg-dark-surface.rounded.p-3.border.border-dark.flex.items-center.justify-between.transition-all.duration-300.hover:border-sd-a3
              [:div
               [:span.text-sm.text-white parent-name]
               [:span.text-xs.text-gray-500.ml-2
@@ -265,7 +265,7 @@
    [:input {:type  "hidden"
             :name  "redirect"
             :value (or redirect-target (str "/app/timer/" entity-str))}]
-   [:button.bg-neon-yellow.bg-opacity-20.text-neon-yellow.px-3.py-2.rounded.text-sm.font-medium.hover:bg-opacity-30.transition-all
+   [:button.sd-btn.sd-btn-sm
     {:type "submit"}
     (or label "Start Timer")]))
 
@@ -274,7 +274,7 @@
   [parent {:keys [parent-entity-key] :as config}]
   (let [label-key (schema-utils/entity-attr-key parent-entity-key "label")
         notes-key (schema-utils/entity-attr-key parent-entity-key "notes")]
-    [:div.bg-dark-surface.rounded-lg.p-4.border.border-dark.transition-all.duration-300.hover:shadow-lg.hover:border-neon-yellow
+    [:div.bg-dark-surface.rounded-lg.p-4.border.border-dark.transition-colors.hover:border-sd-a3
      [:div.flex.items-center.justify-between
       [:div.flex-1.min-w-0
        [:div
@@ -345,20 +345,25 @@
         encoded         (java.net.URLEncoder/encode redirect-target "UTF-8")
         edit-url        (str "/app/crud/form/" entity-str "/edit/" (:xt/id timer)
                              "?redirect=" encoded)]
-    [:div.bg-dark-surface.rounded-lg.p-4.border.border-neon-cyan.transition-all.duration-300.hover:shadow-lg
-     [:div.flex.items-center.justify-between.mb-4
-      [:span.text-sm.text-gray-400.uppercase.tracking-wide "Active Timer"]
-      [:a.bg-red-500.bg-opacity-20.text-red-400.px-3.py-2.rounded.text-sm.font-medium.hover:bg-opacity-30.transition-all.no-underline
-       {:href (str "/app/timer/" entity-str "/" (:xt/id timer) "/stop"
-                   "?redirect=" encoded)}
-       "End Session"]]
-     [:a.block.no-underline {:href edit-url}
-      [:div.flex.flex-col.space-y-1.text-white.transition-all.duration-300.hover:text-neon-cyan
-       [:h3.text-lg.font-semibold parent-name]
-       [:p.text-sm.text-neon-cyan (str "Running for " elapsed-str)]
-       (card-location-label timer locations config)
-       (when timer-notes
-         [:p.text-sm.text-gray-400.truncate timer-notes])]]]))
+    ;; Running card: the blinking warn bar marks it as active now; End Session
+    ;; is the running pill (system.md, Running indicator and Action hierarchy).
+    [:div.flex.items-stretch.gap-3.rounded-xl.border-2.border-sd-row.p-3
+     [:span.sd-run-bar {:aria-hidden "true"}]
+     [:div.flex-1.min-w-0
+      [:div.flex.items-center.justify-between.gap-3.mb-3
+       [:span.sd-label.text-sd-warnt "Active Timer"]
+       [:a.sd-btn.sd-btn-running
+        {:href (str "/app/timer/" entity-str "/" (:xt/id timer) "/stop"
+                    "?redirect=" encoded)}
+        (icons/square {:class "w-4 h-4"})
+        "End Session"]]
+      [:a.block.no-underline {:href edit-url}
+       [:div.flex.flex-col.space-y-1.transition-colors.hover:text-sd-a1t
+        [:h3.text-lg.font-semibold parent-name]
+        [:p.text-sm.text-sd-warnt.sd-num (str "Running for " elapsed-str)]
+        (card-location-label timer locations config)
+        (when timer-notes
+          [:p.text-sm.text-gray-400.truncate timer-notes])]]]]))
 
 (defn timer-page
   "Timer page showing parent entities and active timers"
@@ -373,14 +378,14 @@
      ctx
      (side-bar
       ctx
-      [:div.container.mx-auto.p-6.space-y-8
-       [:h1.flex.items-center.gap-2.text-3xl.font-bold.text-white
-        (icons/timer {:class "w-8 h-8"})
+      [:div.max-w-4xl.space-y-8
+       [:h1.sd-title.flex.items-center.gap-2
+        (icons/timer {:class "w-7 h-7"})
         "Time Tracker"]
 
 ;; Active Timers Section
        [:div.mb-8
-        [:h2.text-xl.font-semibold.mb-4.text-neon-cyan "Active Timers"]
+        [:h2.sd-section-label.mb-3 "Active Timers"]
         [:div
          {:id "active-timers-section"
           :hx-get (str "/app/timer/" entity-str "/active")
@@ -394,11 +399,11 @@
                                  :locations locations))])]]
 
        [:div.mb-8
-        [:h2.text-xl.font-semibold.mb-4.text-white "Stats"]
+        [:h2.sd-section-label.mb-3 "Stats"]
         (today-stats-section ctx config parent-entities)]
 
        [:div.mb-8
-        [:h2.text-xl.font-semibold.mb-4.text-neon-yellow "Start Timer"]
+        [:h2.sd-section-label.mb-3 "Start Timer"]
         (if (seq parent-entities)
           [:div.grid.grid-cols-1.md:grid-cols-2.gap-4
            (for [parent parent-entities]
@@ -418,7 +423,7 @@
             (str "+ New " (str/replace parent-entity-str "-" " "))]])]
 
        [:div.mb-8
-        [:h2.text-xl.font-semibold.mb-4.text-white "Recent Logs"]
+        [:h2.sd-section-label.mb-3 "Recent Logs"]
         (or (recent-logs-section ctx config parent-entities)
             [:p.text-sm.text-gray-400 "No completed logs yet."])]]))))
 

@@ -42,54 +42,39 @@
       [:button.link {:type "submit"}
        "Sign out"])]))
 
+(defn- visibility-off-button
+  "A secondary pill that turns one visibility setting back off. Shown in the
+   menu while the setting is on, so the user can see it is on."
+  [user-id action icon label]
+  (biff/form
+   {:action (str "/app/users/" user-id "/settings/" action),
+    :method "post",
+    :class  "m-0"}
+   [:button {:type  "submit"
+             :class "sd-btn sd-btn-sm w-full justify-start"
+             :title (str "Hide " label)}
+    icon
+    [:span label]]))
+
 (defn turn-off-sensitive-button
   "Show a button to turn off sensitive display when sensitive mode is enabled.
    Takes a boolean show-sensitive parameter and user-id for the form action."
   [show-sensitive user-id]
   (when show-sensitive
-    (biff/form
-     {:action (str "/app/users/" user-id "/settings/turn-off-sensitive"),
-      :method "post",
-      :class  "inline"}
-     [:button.mb-3.p-3.bg-dark-surface.border.border-neon-pink.rounded-lg.shadow-sm.w-full.transition-all.duration-200.hover:bg-dark.hover:shadow-lg
-      {:style {:box-shadow "0 0 8px rgba(236, 72, 153, 0.2)"}}
-      [:div.flex.items-center.justify-between
-       [:div.flex.items-center.gap-2
-        (icons/lock {:class "w-4 h-4 text-neon-pink"})
-        [:span.font-medium.text-md.text-neon-pink "Sensitive"]]]])))
+    (visibility-off-button user-id "turn-off-sensitive" (icons/lock) "Sensitive")))
 
 (defn turn-off-archived-button
   "Show a button to turn off archived display when archived mode is enabled.
    Takes a boolean show-archived parameter and user-id for the form action."
   [show-archived user-id]
   (when show-archived
-    (biff/form
-     {:action (str "/app/users/" user-id "/settings/turn-off-archived"),
-      :method "post",
-      :class  "inline"}
-     [:button.mb-3.p-3.bg-dark-surface.border.border-neon-cyan.rounded-lg.shadow-sm.w-full.transition-all.duration-200.hover:bg-dark.hover:shadow-lg
-      {:style {:box-shadow "0 0 8px rgba(6, 182, 212, 0.2)"}}
-      [:div.flex.items-center.justify-between
-       [:div.flex.items-center.gap-2
-        (icons/archive {:class "w-4 h-4 text-neon-cyan"})
-        [:span.font-medium.text-md.text-neon-cyan "Archived"]]]])))
+    (visibility-off-button user-id "turn-off-archived" (icons/archive) "Archived")))
 
 (defn turn-off-bm-logs-button
   "Show a button to hide BM logs in overview, sidebar, and dashboards when visible."
   [show-bm-logs user-id]
   (when show-bm-logs
-    (biff/form
-     {:action (str "/app/users/" user-id "/settings/turn-off-bm-logs"),
-      :method "post",
-      :class  "inline"}
-     [:button.mb-3.p-3.bg-dark-surface.border.rounded-lg.shadow-sm.w-full.transition-all.duration-200.hover:bg-dark.hover:shadow-lg
-      {:style {:border-color "#0ea5e9",
-               :box-shadow   "0 0 8px rgba(14, 165, 233, 0.2)"}}
-      [:div.flex.items-center.justify-between
-       [:div.flex.items-center.gap-2
-        {:style {:color "#0ea5e9"}}
-        (icons/entity-icon :bm-log)
-        [:span.font-medium.text-md "BM logs"]]]])))
+    (visibility-off-button user-id "turn-off-bm-logs" (icons/entity-icon :bm-log) "BM logs")))
 
 (def quick-action-items
   "Logging destinations ordered by measured use (28-day Plausible sample — see
@@ -162,52 +147,42 @@
     (= uri "/app")
     (and uri (str/starts-with? uri href))))
 
-(defn mobile-tab-bar
-  "Fixed bottom navigation for the mobile PWA — the primary layer on a phone,
-   where a hamburger-only nav buries the things used most.
+(def ^:private toggle-menu-js
+  "Swaps the menu in for the page content on a phone. The menu carries its own
+   close, so opening it is never a trap."
+  "document.getElementById('sidebar').classList.toggle('hidden');
+   document.getElementById('sidebar').classList.toggle('flex');
+   document.getElementById('side-bar-page-content').classList.toggle('hidden');")
 
-   z-40 sits above page content; `side-bar` reserves room for it with
-   `pb-24 md:pb-0` on the main content area. The last tab swaps in the
-   sidebar, which holds the full layered navigation and its own close."
+(defn mobile-tab-bar
+  "Phone navigation: the Spacedash elbow nav, sticky at the viewport bottom
+   (.interface-design/system.md, Layout: the frame). The left frame bar drops
+   into the elbow and the primary surfaces grow out of it as a button bar.
+   The last control swaps in the menu, which holds the full layered
+   navigation and its own close."
   [ctx]
   (let [uri (:uri ctx)]
-    [:nav.fixed.bottom-0.inset-x-0.z-40.md:hidden.bg-dark-surface.border-t.border-dark
-     {:aria-label "Primary"}
-     [:div.flex.items-stretch.justify-around
-      (for [{:keys [label icon href]} primary-surfaces
-            :let [active? (surface-active? uri href)]]
-        [:a
-         (cond-> {:key   href
-                  :href  href
-                  ;; Class as a string, not keyword shorthand: Rum splits on
-                  ;; "." so `.gap-0.5` would become "gap-0 5".
-                  :class (str "flex flex-col items-center justify-center gap-1 "
-                              "py-2 flex-1 no-underline transition-colors "
-                              (if active? "text-neon-cyan" "text-gray-400"))}
-           active? (assoc :aria-current "page"))
-         (icon {:class "w-5 h-5"})
-         [:span.text-xs.tracking-wide label]])
-      [:button
-       {:type "button"
-        :class (str "flex flex-col items-center justify-center gap-1 py-2 "
-                    "flex-1 bg-transparent border-none text-gray-400 "
-                    "cursor-pointer")
-        :aria-label "Open navigation menu"
-        :aria-controls "sidebar"
-        ;; Swaps the sidebar in for the page content. The old mobile top bar
-        ;; used to be toggled here too; it no longer exists, and referencing
-        ;; a missing element would throw and leave the menu unopenable.
-        :onclick
-        "document.getElementById('sidebar').classList.toggle('hidden');
-         document.getElementById('sidebar').classList.toggle('flex');
-         document.getElementById('side-bar-page-content').classList.toggle('hidden');"}
-       (icons/menu {:class "w-5 h-5"})
-       [:span.text-xs.tracking-wide "more"]]]]))
+    [:nav.sd-bnav {:aria-label "Primary"}
+     [:div.sd-elbow {:aria-hidden "true"}]
+     (for [{:keys [label icon href]} primary-surfaces
+           :let [active? (surface-active? uri href)]]
+       [:a (cond-> {:key href :href href}
+             active? (assoc :aria-current "page"))
+        (icon)
+        [:span label]])
+     [:button {:type          "button"
+               :aria-label    "Open navigation menu"
+               :aria-controls "sidebar"
+               :onclick       toggle-menu-js}
+      (icons/menu)
+      [:span "more"]]]))
 
 (defn- sidebar-link
-  "A sidebar navigation link: icon beside its label."
-  [href icon label]
-  [:a.link.flex.items-center.gap-2 {:href href} icon [:span label]])
+  "A menu link: icon beside its label; the current page is marked."
+  [uri href icon label]
+  [:a (cond-> {:class "sd-menu-link" :href href}
+        (= uri href) (assoc :aria-current "page"))
+   icon [:span label]])
 
 (defn- pinned-goal-links
   "Pinned, unarchived goals as links nested under \"goals\"
@@ -218,113 +193,143 @@
                        (query/pinned-goals-for-user db user-id))]
     (for [g (goals/visible-goals db user-id pinned settings)
           :let [href (str "/app/goal/" (:xt/id g))]]
-      [:a {:key               href
-           :href              href
-           :data-sidebar-goal (str (:xt/id g))
-           :class             (str "link block truncate pl-7 text-sm "
-                                   (when (= uri href) "text-neon-cyan"))}
+      [:a (cond-> {:key               href
+                   :href              href
+                   :data-sidebar-goal (str (:xt/id g))
+                   :class             "sd-menu-link sd-menu-sub truncate"}
+            (= uri href) (assoc :aria-current "page"))
        (:goal/label g)])))
 
+(def ^:private clock-js
+  "Fills the frame clock from the browser's clock and keeps it current.
+   Runs inline right after the clock so the frame never paints empty."
+  "(function () {
+     var el = document.currentScript.previousElementSibling;
+     var D = ['SUN','MON','TUE','WED','THU','FRI','SAT'];
+     var M = ['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'];
+     function p(n) { return String(n).padStart(2, '0'); }
+     function tick() {
+       var d = new Date();
+       el.querySelector('.sd-date').textContent = D[d.getDay()] + ' ' + d.getDate() + ' ' + M[d.getMonth()] + ' ·\u00a0';
+       el.querySelector('.sd-time').textContent = p(d.getHours()) + ':' + p(d.getMinutes());
+     }
+     tick();
+     setInterval(tick, 15000);
+   })();")
+
+(defn- frame-top
+  "The top frame bar: brand tab, long a1 segment, short a2, the a4 clock, and
+   the a3 end cap."
+  []
+  [:div.sd-ftop
+   [:a.sd-fseg.sd-brand {:href "/app" :style {:background "var(--sd-a1)"}} "Gleanmo"]
+   [:div.sd-fseg {:aria-hidden "true" :style {:background "var(--sd-a1)" :flex "1 1 auto"}}]
+   [:div.sd-fseg {:aria-hidden "true" :style {:background "var(--sd-a2)" :flex "0 0 64px"}}]
+   [:div.sd-fseg.sd-clock {:style {:background "var(--sd-a4)"}}
+    [:span.sd-date] [:span.sd-time]]
+   [:script {:dangerouslySetInnerHTML {:__html clock-js}}]
+   [:div.sd-fseg {:aria-hidden "true" :style {:background "var(--sd-a3)" :flex "0 0 44px"}}]])
+
+(defn- frame-left
+  "The left frame bar: a1 (grows), a4, a2 (grows, rounded bottom)."
+  []
+  [:div.sd-fleft {:aria-hidden "true"}
+   [:div.sd-fseg {:style {:background "var(--sd-a1)" :flex "1 1 auto" :max-height "40vh"}}]
+   [:div.sd-fseg {:style {:background "var(--sd-a4)" :flex "0 0 56px"}}]
+   [:div.sd-fseg {:style {:background "var(--sd-a2)" :flex "1 1 auto"}}]])
+
 (defn side-bar
-  [{:keys [session] :as ctx} & content]
+  "The authenticated app shell: the Spacedash frame around the menu column
+   and the page content. The name is historical — it used to be a sidebar.
+   On a phone the menu replaces the content when opened from the elbow nav."
+  [{:keys [session uri] :as ctx} & content]
   (let [user-id     (:uid session)
         {:keys [show-sensitive show-archived show-bm-logs] :as settings}
         (query/resolve-user-settings ctx)
         account-url (str "/app/users/" user-id)
         {:keys [super-user]} (query/get-user-authz (:biff/db ctx) user-id)
         super-user? (true? super-user)]
-    [:div.flex.min-h-screen.overflow-x-hidden
+    [:div.sd-frame
      ;; Skip link for keyboard users (visually hidden until focused)
      [:a.link
       {:href "#side-bar-page-content"
        :class
-       "sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-50 focus:bg-dark-surface focus:px-4 focus:py-2 focus:rounded"}
+       "sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-50 focus:bg-sd-bg focus:px-4 focus:py-2 focus:rounded"}
       "Skip to content"]
-     ;; Sidebar
-     ;; `w-full md:w-64`: on a phone the sidebar replaces the page rather than
-     ;; sitting beside it, so a 16rem column would leave dead space to its
-     ;; right and needlessly small tap targets.
-     [:div#sidebar.hidden.md:flex.flex-col.space-y-4.bg-dark-surface.p-4.z-50.border-r.border-dark.w-full.md:w-64.flex-shrink-0
-      ;; Wordmark, plus a mobile-only close. The sidebar replaces the page
-      ;; content when open, so on a phone it hides the tab bar that opened it;
-      ;; without this the only way out is to navigate somewhere.
-      [:div.mb-2.flex.items-center.justify-between.gap-3
-       (gleanmo-wordmark)
-       [:button.md:hidden.leading-none.text-gray-400.bg-transparent.border-none.cursor-pointer
-        {:type "button"
-         :aria-label "Close navigation menu"
-         :aria-controls "sidebar"
-         :onclick
-         "document.getElementById('sidebar').classList.toggle('hidden');
-          document.getElementById('sidebar').classList.toggle('flex');
-          document.getElementById('side-bar-page-content').classList.toggle('hidden');"}
-        (icons/x {:class "w-6 h-6"})]]
-      ;; Turn off sensitive button (when sensitive mode is on)
-      (turn-off-sensitive-button show-sensitive user-id)
-      ;; Turn off archived button (when archived mode is on)
-      (turn-off-archived-button show-archived user-id)
-      ;; Hide BM logs button (when BM logs are visible)
-      (turn-off-bm-logs-button show-bm-logs user-id)
+     (frame-top)
+     (frame-left)
+     [:div.sd-fmain
+      [:div.sd-fillet {:aria-hidden "true"}]
+      ;; Menu column: always beside the content on desktop; on a phone it
+      ;; replaces the content when opened from "more".
+      [:nav#sidebar.sd-menu.hidden.md:flex.flex-col.z-30
+       {:aria-label "Menu"}
+       [:div.sd-menu-close.flex.items-center.justify-between.gap-3.mb-2
+        [:span.sd-label.text-sd-sub "Menu"]
+        [:button.sd-btn.sd-btn-icon
+         {:type          "button"
+          :aria-label    "Close navigation menu"
+          :title         "Close menu"
+          :aria-controls "sidebar"
+          :onclick       toggle-menu-js}
+         (icons/x)]]
+       ;; Visibility settings that are on, each with a way to turn it off.
+       [:div.flex.flex-col.gap-1
+        (turn-off-sensitive-button show-sensitive user-id)
+        (turn-off-archived-button show-archived user-id)
+        (turn-off-bm-logs-button show-bm-logs user-id)]
 
-      ;; Layer 1 — primary surfaces, same set as the mobile tab bar.
-      (for [{:keys [label icon href]} primary-surfaces]
-        [:a.link.font-semibold.flex.items-center.gap-2 {:key href, :href href}
-         (icon)
-         [:span label]])
-      [:hr.border-dark]
+       ;; Layer 1 — primary surfaces, same set as the phone nav: a button bar.
+       [:div.sd-bar.sd-bar-v.mt-2
+        (for [{:keys [label icon href]} primary-surfaces]
+          [:a (cond-> {:key href :href href}
+                (surface-active? uri href) (assoc :aria-current "page"))
+           (icon)
+           [:span label]])]
 
-      ;; Layer 2 — log something. Ordered by measured use (28-day Plausible
-      ;; sample, see roadmap/063-qol-quick-actions.md item 1); the order lives in
-      ;; `quick-action-items`, shared with the home strip and the /app/log hub.
-      [:div.text-xs.text-gray-400.uppercase.tracking-wide.mb-2 "Log Something"]
-      (for [{:keys [label href] :as item} (remove :lead? (visible-quick-actions
-                                                          show-bm-logs))]
-        [:a.link.flex.items-center.gap-2 {:key href, :href href}
-         (quick-action-icon item nil)
-         [:span label]])
-      [:hr.border-dark]
+       ;; Layer 2 — log something. Ordered by measured use (28-day Plausible
+       ;; sample, see roadmap/063-qol-quick-actions.md item 1); the order lives in
+       ;; `quick-action-items`, shared with the home strip and the /app/log hub.
+       [:div.sd-menu-label "Log something"]
+       (for [{:keys [label href] :as item} (remove :lead? (visible-quick-actions
+                                                           show-bm-logs))]
+         [:a (cond-> {:key href :href href :class "sd-menu-link"}
+               (= uri href) (assoc :aria-current "page"))
+          (quick-action-icon item nil)
+          [:span label]])
 
-      ;; Layer 3 — look back at what was logged.
-      [:div.text-xs.text-gray-400.uppercase.tracking-wide.mb-2 "Review"]
-      (sidebar-link "/app/goals" (icons/entity-icon :goal) "goals")
-      (pinned-goal-links ctx user-id settings)
-      (sidebar-link "/app/calendar/year" (icons/calendar-days) "calendar (year)")
-      (sidebar-link "/app/dashboards/stats" (icons/chart-column) "stats & charts")
-      (sidebar-link "/app/stats/medication-history"
-                    (icons/entity-icon :medication-log)
-                    "medication history")
-      (sidebar-link "/app/dashboards/activity-logs" (icons/list-checks) "activity logs")
-      [:hr.border-dark]
+       ;; Layer 3 — look back at what was logged.
+       [:div.sd-menu-label "Review"]
+       (sidebar-link uri "/app/goals" (icons/entity-icon :goal) "goals")
+       (pinned-goal-links ctx user-id settings)
+       (sidebar-link uri "/app/calendar/year" (icons/calendar-days) "calendar (year)")
+       (sidebar-link uri "/app/dashboards/stats" (icons/chart-column) "stats & charts")
+       (sidebar-link uri "/app/stats/medication-history"
+                     (icons/entity-icon :medication-log)
+                     "medication history")
+       (sidebar-link uri "/app/dashboards/activity-logs" (icons/list-checks) "activity logs")
 
-      ;; Layer 4 — manage the data and the account behind it all.
-      [:div.text-xs.text-gray-400.uppercase.tracking-wide.mb-2 "Manage"]
-      (sidebar-link "/app/dashboards/entities" (icons/boxes) "manage entities")
-      (sidebar-link "/app/task/focus" (icons/target) "task focus")
-      (sidebar-link account-url (icons/settings) "account")
-      (when super-user?
-        (sidebar-link "/app/monitoring/performance" (icons/shield) "monitoring"))
+       ;; Layer 4 — manage the data and the account behind it all.
+       [:div.sd-menu-label "Manage"]
+       (sidebar-link uri "/app/dashboards/entities" (icons/boxes) "manage entities")
+       (sidebar-link uri "/app/task/focus" (icons/target) "task focus")
+       (sidebar-link uri account-url (icons/settings) "account")
+       (when super-user?
+         (sidebar-link uri "/app/monitoring/performance" (icons/shield) "monitoring"))
 
-      ;; Subtle Sign out button
-      (biff/form
-       {:action "/auth/signout",
-        :class  "mt-4"}
-       [:button.btn {:type "submit"}
-        "sign out"])]
+       (biff/form
+        {:action "/auth/signout",
+         :class  "mt-6"}
+        [:button.sd-btn.sd-btn-sm {:type "submit"}
+         "sign out"])]
 
-     ;; Main content area. `pb-24 md:pb-0` reserves room for the fixed mobile
-     ;; tab bar rendered just below: the clearance lives here, with the chrome
-     ;; that causes the obstruction, so every page gets it — including ones
-     ;; that still use their own shell instead of `layout/page-shell`.
-     ;;
-     ;; Top padding is small and uniform. It used to be `pt-12`, clearing a
-     ;; fixed mobile top bar that no longer exists — and because that bar was
-     ;; `md:hidden`, desktop was paying 3rem of dead space for a bar that was
-     ;; never rendered there.
-     [:div.flex-grow.bg-dark.pt-4.px-4.pb-24.md:pb-0.min-w-0
-      {:id "side-bar-page-content"
-       :tabindex "-1"}
-      content
-      (mobile-tab-bar ctx)]]))
+      ;; Page content. The phone nav is sticky and in flow, so nothing needs
+      ;; bottom clearance for it.
+      [:main.sd-content
+       {:id       "side-bar-page-content"
+        :tabindex "-1"}
+       content]]
+     (mobile-tab-bar ctx)]))
 
 (def local-date-time-fmt "yyyy-MM-dd'T'HH:mm")
 

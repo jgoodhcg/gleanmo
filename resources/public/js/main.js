@@ -65,6 +65,86 @@
   });
 })();
 
+// Spacedash chart colors. ECharts draws on a canvas, which can't read CSS
+// variables, so chart options name colors as tokens ('var(--sd-a3)') or as
+// the legacy dark-theme hex values, and this resolves both against the
+// current theme and palette before the chart renders (system.md, Component
+// Overrides: ECharts — a3 series, a1 for the current period, --sd-sub axis
+// text, --sd-row grid lines).
+const SD_LEGACY_CHART_COLORS = {
+  '#c9d1d9': '--sd-ink', '#e6edf3': '--sd-ink',
+  '#8b949e': '--sd-sub', '#929da9': '--sd-sub', '#9aa4b2': '--sd-sub',
+  '#6b7785': '--sd-sub', '#77818d': '--sd-sub', '#45515d': '--sd-sub',
+  '#30363d': '--sd-row', '#21262d': '--sd-row', '#242b33': '--sd-row',
+  '#161b22': '--sd-row', '#1e2430': '--sd-row',
+  '#0d1117': '--sd-bg',
+  '#ffd400': '--sd-a1', '#32cd32': '--sd-a1', '#39cf83': '--sd-a1',
+  '#06b6d4': '--sd-a3', '#22d3ee': '--sd-a3', '#3b82f6': '--sd-a3',
+  '#a78bfa': '--sd-a2', '#8b5cf6': '--sd-a2', '#ec4899': '--sd-a2',
+  '#f59e0b': '--sd-a4', '#f5a524': '--sd-a4',
+  'rgba(22, 27, 34, 0.95)': '--sd-bg'
+};
+
+const SD_COLOR_CACHE = {};
+
+function sdColor(token, alpha) {
+  const key = token + '|' + alpha + '|' + document.documentElement.getAttribute('data-theme') + '|' + document.documentElement.getAttribute('data-palette');
+  if (!(key in SD_COLOR_CACHE)) SD_COLOR_CACHE[key] = sdColorUncached(token, alpha);
+  return SD_COLOR_CACHE[key];
+}
+
+function sdColorUncached(token, alpha) {
+  // Resolve through an element, then normalize through a canvas, so
+  // color-mix() and hsl() palettes come back as something ECharts parses.
+  const probe = document.createElement('span');
+  probe.style.color = 'var(' + token + ')';
+  probe.style.display = 'none';
+  document.body.appendChild(probe);
+  const computed = getComputedStyle(probe).color;
+  probe.remove();
+  const ctx = document.createElement('canvas').getContext('2d');
+  ctx.fillStyle = '#000';
+  ctx.fillStyle = computed;
+  const hex = ctx.fillStyle;
+  if (alpha == null || !/^#[0-9a-f]{6}$/i.test(hex)) return hex;
+  const n = parseInt(hex.slice(1), 16);
+  return 'rgba(' + (n >> 16 & 255) + ',' + (n >> 8 & 255) + ',' + (n & 255) + ',' + alpha + ')';
+}
+
+function sdThemeChartOptions(options) {
+  const cache = {};
+  const resolve = (token, alpha) => {
+    const key = token + '|' + alpha;
+    if (!(key in cache)) cache[key] = sdColor(token, alpha);
+    return cache[key];
+  };
+  const walk = (v) => {
+    if (typeof v === 'string') {
+      const varMatch = v.match(/^var\((--sd-[a-z0-9]+)\)$/);
+      if (varMatch) return resolve(varMatch[1]);
+      const legacy = SD_LEGACY_CHART_COLORS[v.toLowerCase()];
+      if (legacy) return resolve(legacy);
+      const rgba = v.match(/^rgba\((\d+),\s*(\d+),\s*(\d+),\s*([\d.]+)\)$/);
+      if (rgba) {
+        const hex = '#' + [rgba[1], rgba[2], rgba[3]].map(x => Number(x).toString(16).padStart(2, '0')).join('');
+        const token = SD_LEGACY_CHART_COLORS[hex];
+        if (token) return resolve(token, rgba[4]);
+      }
+      return v;
+    }
+    if (Array.isArray(v)) return v.map(walk);
+    if (v && typeof v === 'object') {
+      const out = {};
+      Object.keys(v).forEach(k => { out[k] = walk(v[k]); });
+      return out;
+    }
+    return v;
+  };
+  const themed = walk(options);
+  themed.textStyle = Object.assign({ fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif' }, themed.textStyle);
+  return themed;
+}
+
 function renderEChart(elementId, options) {
   const chartElement = document.getElementById(elementId);
   if (!chartElement) {
@@ -78,7 +158,7 @@ function renderEChart(elementId, options) {
   }
   
   const chart = echarts.init(chartElement);
-  chart.setOption(options);
+  chart.setOption(sdThemeChartOptions(options));
   chartElement.dataset.chartRendered = 'true';
   
   // Handle window resize
@@ -144,24 +224,15 @@ function renderEChartFromData(chartElementId, dataElementId) {
     // Add custom styling and tooltip for calendar heatmaps
     if (options.calendar && options.series && options.series[0].type === 'heatmap') {
       
-      // Theme constants for easy customization
-      const THEME = {
-        primaryColor: '#32cd32',        // Neon lime - single color for all activity levels
-        backgroundColor: '#0d1117',     // Dark background
-        surfaceColor: '#161b22',        // Dark surface
-        borderColor: '#30363d',         // Dark border
-        textColor: '#c9d1d9',          // Light text
-        textSecondary: '#8b949e',       // Secondary text
-        accentColor: '#ffd400'          // Gold for highlights/hover
-      };
-      
-      // Single color with opacity variations for activity levels
+      // Spacedash heatmap: a1 at 35% / 65% / 100% for low, medium, high;
+      // --sd-row for empty days (system.md, Information: Heatmap).
       const getActivityColor = (count) => {
-        if (count === 0) return THEME.surfaceColor;  // No activity
-        const opacity = Math.min(0.3 + (count * 0.2), 1.0);  // 0.3 to 1.0 opacity
-        return THEME.primaryColor + Math.floor(opacity * 255).toString(16).padStart(2, '0');
+        if (!count) return sdColor('--sd-row');
+        if (count === 1) return sdColor('--sd-a1', 0.35);
+        if (count === 2) return sdColor('--sd-a1', 0.65);
+        return sdColor('--sd-a1');
       };
-      
+
       // Apply colors to data
       if (options.series[0].data) {
         options.series[0].data = options.series[0].data.map(item => ({
@@ -407,9 +478,10 @@ document.addEventListener('htmx:afterSettle', function(event) {
 });
 
 // Task Focus filter active state indicators
-// Highlights filter fields with non-default values using a cyan border
+// Highlights filter fields with non-default values (a1 outline and caps,
+// Spacedash v1 — same look as a changed field, without the label suffix).
 (function() {
-  const FILTER_ACTIVE_CLASS = 'border-neon-cyan';
+  const FILTER_ACTIVE_CLASS = 'is-active-filter';
 
   // Default values for each filter field (by element ID)
   const FILTER_DEFAULTS = {
@@ -437,6 +509,9 @@ document.addEventListener('htmx:afterSettle', function(event) {
     } else {
       element.classList.remove(FILTER_ACTIVE_CLASS);
     }
+    const choicesRoot = element.closest('.choices');
+    const inner = choicesRoot && choicesRoot.querySelector('.choices__inner');
+    if (inner) inner.classList.toggle(FILTER_ACTIVE_CLASS, isActive);
   }
 
   function updateAllFilterBorders(root) {
@@ -478,8 +553,10 @@ document.addEventListener('htmx:afterSettle', function(event) {
 // Automatic Changed Field Highlighting
 //
 // Documentation:
-// This feature automatically highlights form fields (adds 'border-neon-cyan' class)
-// when the user modifies the value away from its original state.
+// This feature automatically highlights form fields (adds the 'is-changed'
+// class) when the user modifies the value away from its original state.
+// Spacedash v1: the outline and caps turn a1, and the field's label turns a1
+// and gains " · changed" (tailwind.css, .interface-design/system.md).
 //
 // Mechanism:
 // 1. Backend: The `render` methods in `inputs.clj` must add a `data-original-value`
@@ -504,7 +581,26 @@ document.addEventListener('htmx:afterSettle', function(event) {
 //
 // Highlights form fields where the current value differs from the original value
 (function() {
-  const CHANGED_CLASS = 'border-neon-cyan';
+  const CHANGED_CLASS = 'is-changed';
+
+  // The label that names this field: <label for=id>, else the nearest
+  // wrapping <label>, else the first label in the field's own wrapper.
+  function fieldLabel(element) {
+    if (element.id) {
+      const byFor = document.querySelector('label[for="' + CSS.escape(element.id) + '"]');
+      if (byFor) return byFor;
+    }
+    const wrapping = element.closest('label');
+    if (wrapping) return null; // the label wraps the input; marking it would mark the input too
+    let node = element.closest('.choices') || element;
+    for (let i = 0; i < 3 && node.parentElement; i++) {
+      node = node.parentElement;
+      const labels = node.querySelectorAll(':scope > label, :scope > .form-label');
+      if (labels.length === 1) return labels[0];
+      if (labels.length > 1) return null;
+    }
+    return null;
+  }
 
   function updateFieldStatus(element) {
     if (!element.hasAttribute('data-original-value')) return;
@@ -526,23 +622,17 @@ document.addEventListener('htmx:afterSettle', function(event) {
     // Normalize null/undefined to empty string for comparison
     const normOriginal = (originalValue === 'nil' || originalValue === null ? '' : originalValue).replace(/\r\n/g, '\n');
     const normCurrent = (currentValue === null ? '' : currentValue).replace(/\r\n/g, '\n');
+    const changed = normOriginal !== normCurrent;
 
-    if (normOriginal !== normCurrent) {
-      element.classList.add(CHANGED_CLASS);
-      // Also highlight the parent choices wrapper if it exists (for Choices.js)
-      const choicesRoot = element.closest('.choices');
-      if (choicesRoot) {
-          const inner = choicesRoot.querySelector('.choices__inner');
-          if (inner) inner.classList.add(CHANGED_CLASS);
-      }
-    } else {
-      element.classList.remove(CHANGED_CLASS);
-      const choicesRoot = element.closest('.choices');
-      if (choicesRoot) {
-          const inner = choicesRoot.querySelector('.choices__inner');
-          if (inner) inner.classList.remove(CHANGED_CLASS);
-      }
+    element.classList.toggle(CHANGED_CLASS, changed);
+    // Choices.js hides the select; highlight its visible wrapper instead.
+    const choicesRoot = element.closest('.choices');
+    if (choicesRoot) {
+      const inner = choicesRoot.querySelector('.choices__inner');
+      if (inner) inner.classList.toggle(CHANGED_CLASS, changed);
     }
+    const label = fieldLabel(element);
+    if (label) label.classList.toggle(CHANGED_CLASS, changed);
   }
 
   function initChangedFieldHighlighting(root = document) {
@@ -849,4 +939,113 @@ function toggleTaskRow(rowId) {
     e.preventDefault();
     cells[index].focus();
   });
+})();
+
+// Spacedash appearance (mode, palette, frame), stored per device.
+//
+// ui.clj applies the stored values to <html> before first paint; these
+// controls change them. Any element with data-sd-pref="theme|palette|frame"
+// and data-value sets that preference on click; elements in the same group
+// get aria-pressed. An <input type="color" data-sd-custom> derives a custom
+// palette from one hex (formula in .interface-design/system.md).
+(function() {
+  const KEYS = { theme: 'sd-theme', palette: 'sd-palette', frame: 'sd-frame' };
+  const DEFAULTS = { theme: 'auto', palette: 'classic', frame: 'segmented' };
+
+  function read(pref) {
+    try { return localStorage.getItem(KEYS[pref]) || DEFAULTS[pref]; } catch (e) { return DEFAULTS[pref]; }
+  }
+
+  function write(pref, value) {
+    try { localStorage.setItem(KEYS[pref], value); } catch (e) { /* per-device convenience only */ }
+  }
+
+  function hexToHsl(hex) {
+    const n = parseInt(hex.replace('#', ''), 16);
+    const r = (n >> 16 & 255) / 255, g = (n >> 8 & 255) / 255, b = (n & 255) / 255;
+    const max = Math.max(r, g, b), min = Math.min(r, g, b);
+    const l = (max + min) / 2;
+    let h = 0, s = 0;
+    if (max !== min) {
+      const d = max - min;
+      s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+      h = max === r ? (g - b) / d + (g < b ? 6 : 0) : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
+      h *= 60;
+    }
+    return [h, s, l];
+  }
+
+  function customVars(hex) {
+    const [h, s] = hexToHsl(hex);
+    const S = Math.max(s, 0.35);
+    const c = (dh, sat, l) => 'hsl(' + ((h + dh) % 360).toFixed(1) + ' ' + (sat * 100).toFixed(1) + '% ' + l + '%)';
+    return {
+      '--sd-a1': c(0, S, 67),
+      '--sd-a2': c(290, S * 0.45, 72),
+      '--sd-a3': c(200, S * 0.80, 74),
+      '--sd-a4': c(12, S * 0.85, 80),
+      '--sd-hl': c(15, S, 88),
+      '--sd-warn': '#e0665e'
+    };
+  }
+
+  function clearCustom(root) {
+    ['--sd-a1', '--sd-a2', '--sd-a3', '--sd-a4', '--sd-hl', '--sd-warn'].forEach(k => root.style.removeProperty(k));
+  }
+
+  function apply(pref, value) {
+    const root = document.documentElement;
+    if (pref === 'theme') {
+      if (value === 'light' || value === 'dark') root.setAttribute('data-theme', value);
+      else root.removeAttribute('data-theme');
+    } else if (pref === 'palette') {
+      root.setAttribute('data-palette', value);
+      clearCustom(root);
+      if (value === 'custom') {
+        try {
+          const vars = JSON.parse(localStorage.getItem('sd-custom-vars') || 'null');
+          if (vars) Object.keys(vars).forEach(k => root.style.setProperty(k, vars[k]));
+        } catch (e) { /* ignore */ }
+      }
+    } else if (pref === 'frame') {
+      if (value === 'solid') root.setAttribute('data-frame', 'solid');
+      else root.removeAttribute('data-frame');
+    }
+  }
+
+  function syncControls(root) {
+    root.querySelectorAll('[data-sd-pref]').forEach(el => {
+      const pref = el.getAttribute('data-sd-pref');
+      el.setAttribute('aria-pressed', String(read(pref) === el.getAttribute('data-value')));
+    });
+    root.querySelectorAll('input[data-sd-custom]').forEach(el => {
+      try { el.value = localStorage.getItem('sd-custom-hex') || el.value; } catch (e) { /* ignore */ }
+    });
+  }
+
+  document.addEventListener('click', function(event) {
+    const el = event.target.closest('[data-sd-pref]');
+    if (!el) return;
+    const pref = el.getAttribute('data-sd-pref');
+    const value = el.getAttribute('data-value');
+    write(pref, value);
+    apply(pref, value);
+    syncControls(document);
+  });
+
+  document.addEventListener('input', function(event) {
+    const el = event.target;
+    if (!el.matches || !el.matches('input[data-sd-custom]')) return;
+    const vars = customVars(el.value);
+    try {
+      localStorage.setItem('sd-custom-hex', el.value);
+      localStorage.setItem('sd-custom-vars', JSON.stringify(vars));
+    } catch (e) { /* ignore */ }
+    write('palette', 'custom');
+    apply('palette', 'custom');
+    syncControls(document);
+  });
+
+  document.addEventListener('DOMContentLoaded', () => syncControls(document));
+  document.addEventListener('htmx:afterSettle', (event) => syncControls(event.target));
 })();

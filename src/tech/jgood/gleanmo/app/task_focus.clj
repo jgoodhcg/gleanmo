@@ -149,10 +149,10 @@
      :name  "__anti-forgery-token",
      :value csrf/*anti-forgery-token*}]
    [:input {:type "hidden", :name "target-state", :value (name target-state)}]
-   [:button.inline-flex.items-center.justify-center.rounded-md.text-xs.font-medium.transition-all
+   [:button.sd-btn.sd-btn-sm
     {:type "submit",
      :class
-     "border border-dark-border text-gray-300 hover:text-neon-cyan hover:border-neon-cyan px-2 py-1"}
+     ""}
     label]])
 
 (defn- snooze-button
@@ -174,7 +174,7 @@
    [:button.inline-flex.items-center.justify-center.rounded-full.text-xs.font-medium.transition-all
     {:type "submit",
      :class
-     "border border-dark-border text-gray-400 hover:text-neon-pink hover:border-neon-pink px-2 py-1"}
+     ""}
     label]])
 
 (defn- clear-snooze-button
@@ -195,7 +195,7 @@
    [:button.inline-flex.items-center.justify-center.rounded-full.text-xs.font-medium.transition-all
     {:type "submit",
      :class
-     "border border-dark-border text-gray-400 hover:text-neon-cyan hover:border-neon-cyan px-2 py-1"}
+     ""}
     "Clear"]])
 
 (defn- focus-today-button
@@ -217,11 +217,11 @@
        :name  "__anti-forgery-token",
        :value csrf/*anti-forgery-token*}]
      [:input {:type "hidden" :name "origin" :value "focus"}]
-     [:button.inline-flex.items-center.justify-center.gap-1.rounded-md.text-xs.font-medium.transition-all
+     [:button.sd-btn.sd-btn-sm
       {:type "submit",
        :title "Remove from today",
        :class
-       "bg-neon-cyan text-dark border border-neon-cyan hover:bg-transparent hover:text-neon-cyan px-2 py-1"}
+       "is-on"}
       (icons/check {:class "w-3 h-3"})
       "Today"]]
     ;; Not focused - show add button
@@ -238,10 +238,10 @@
        :name  "__anti-forgery-token",
        :value csrf/*anti-forgery-token*}]
      [:input {:type "hidden" :name "origin" :value "focus"}]
-     [:button.inline-flex.items-center.justify-center.gap-1.rounded-md.text-xs.font-medium.transition-all
+     [:button.sd-btn.sd-btn-sm
       {:type "submit",
        :class
-       "border border-neon-cyan text-neon-cyan hover:bg-neon-cyan hover:text-dark px-2 py-1"}
+       ""}
       (icons/pin {:class "w-3 h-3"})
       "Today"]]))
 
@@ -275,7 +275,7 @@
        (when domain
          [:span.uppercase.tracking-wide (name domain)])
        (when overdue?
-         [:span.text-red-400.font-medium "overdue"])
+         [:span.text-sd-warnt.font-medium "overdue"])
        (when due-on
          [:span
           (if overdue?
@@ -320,7 +320,7 @@
   [tasks project-by-id task-count today now]
   [:div#task-list
    [:div.flex.items-center.justify-between.mb-3
-    [:h2.text-lg.font-semibold.text-neon-cyan "Tasks"]
+    [:h2.sd-section-label "Tasks"]
     [:span.text-sm.text-gray-500 (str task-count " tasks")]]
    (if (seq tasks)
      (for [task tasks]
@@ -329,7 +329,7 @@
      [:p.text-gray-400 "No tasks match these filters."])])
 
 (def ^:private filter-active-class
-  "border-neon-cyan")
+  "is-active-filter")
 
 (defn- task-filter-form
   "Render the filter form block."
@@ -634,7 +634,7 @@
   []
   [:div (deferred/skeleton-attrs "task-list")
    [:div.flex.items-center.justify-between.mb-3
-    [:h2.text-lg.font-semibold.text-neon-cyan "Tasks"]
+    [:h2.sd-section-label "Tasks"]
     [:span.text-sm.text-gray-500 "loading…"]]
    (for [i (range 5)
          :let [delay (deferred/pulse-delay i)]]

@@ -118,12 +118,12 @@
    the filter is the primary way in, so rows are single-line and quiet rather
    than card-like."
   [{:keys [parent config label]}]
-  [:div.flex.items-center.justify-between.gap-2.bg-dark-surface.rounded.px-3.py-2.border.border-dark.transition-colors.duration-300.hover:border-neon-yellow
+  [:div.flex.items-center.justify-between.gap-2.bg-dark-surface.rounded.px-3.py-2.border.border-dark.transition-colors.duration-300.hover:border-sd-a3
    {:data-filter-text label}
    [:div.flex.items-center.gap-2.min-w-0
     (icons/entity-icon (:entity-key config) {:class "w-4 h-4 shrink-0 text-gray-400"})
     [:span.text-sm.text-white.truncate label]]
-   [:button.bg-neon-yellow.bg-opacity-20.text-neon-yellow.px-2.py-1.rounded.text-xs.font-medium.hover:bg-opacity-30.transition-all.shrink-0
+   [:button.sd-btn.sd-btn-sm.shrink-0
     {:type "submit"
      :formaction (str "/app/timers/start/" (:entity-str config))
      :name "parent-id"
@@ -198,7 +198,7 @@
   [location active-count]
   (let [label  (or (:location/label location) "Unnamed")
         plural (< 1 active-count)]
-    [:div.bg-dark-surface.border.border-neon-yellow.rounded-lg.p-3.space-y-3
+    [:div.border-2.border-sd-a1.rounded-xl.p-3.space-y-3
      [:div.space-y-1
       [:p.text-sm.text-gray-200
        (str "Move " active-count " running timer" (when plural "s")
@@ -215,10 +215,10 @@
       (biff/form
        {:action "/app/timers/relocate"}
        [:input {:type "hidden" :name "location-id" :value (str (:xt/id location))}]
-       [:button.bg-neon-yellow.bg-opacity-20.text-neon-yellow.px-3.py-1.rounded.text-sm.font-medium.hover:bg-opacity-30.transition-all
+       [:button.sd-btn.sd-btn-primary
         {:type "submit"}
         (str "Split and continue at " label)])
-      [:button.text-sm.text-gray-400.hover:text-white.transition-all
+      [:button.sd-btn
        {:type "button"
         :onclick "document.getElementById('relocate-prompt').innerHTML = '';"}
        (str "Keep " (if plural "them" "it") " running here")]]]))
@@ -231,7 +231,7 @@
      (for [{:keys [entity-key config]} sections]
        (let [parent-str (:parent-entity-str config)]
          ^{:key entity-key}
-         [:a.inline-flex.items-center.gap-2.bg-neon-yellow.bg-opacity-20.text-neon-yellow.px-3.py-2.rounded.text-sm.font-medium.hover:bg-opacity-30.transition-all.no-underline
+         [:a.inline-flex.items-center.gap-2.sd-btn.sd-btn-sm
           {:href (str "/app/crud/form/" parent-str "/new?redirect=" redirect)}
           (icons/entity-icon entity-key)
           [:span (str "New " parent-str)]]))]))
@@ -319,14 +319,14 @@
                                 "?redirect=" redirect)]
            ^{:key (:xt/id log)}
            [:a.block.no-underline {:href edit-url}
-            [:div.bg-dark-surface.rounded.p-3.border.border-dark.flex.items-center.justify-between.transition-all.duration-300.hover:border-neon-cyan
+            [:div.bg-dark-surface.rounded.p-3.border.border-dark.flex.items-center.justify-between.transition-all.duration-300.hover:border-sd-a3
              [:div.flex.items-center.gap-2.min-w-0
               (icons/entity-icon (:entity-key config) {:class "w-4 h-4 shrink-0 text-gray-400"})
               [:div.min-w-0
                [:span.text-sm.text-white parent-name]
                [:span.text-xs.text-gray-500.ml-2
                 (str (t/format formatter start-local))]]]
-             [:span.text-sm.text-neon-cyan
+             [:span.text-sm.text-sd-a3t.sd-num
               (when duration (timer-routes/format-duration duration))]]]))]
       [:p.text-sm.text-gray-400 "No completed logs yet."])))
 

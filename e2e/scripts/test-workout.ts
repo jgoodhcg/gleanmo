@@ -177,9 +177,9 @@ async function main() {
     await expect(duration).toHaveAttribute('data-original-value', '0');
     await page.locator('[data-line-form] [data-adjust="duration:1"]').last().click();
     await expect(duration).toHaveValue('5');
-    await expect(duration).toHaveClass(/border-neon-cyan/);
+    await expect(duration).toHaveClass(/is-changed/);
     await page.locator('[data-line-form] [data-adjust="duration:-1"]').last().click();
-    await expect(duration).not.toHaveClass(/border-neon-cyan/);
+    await expect(duration).not.toHaveClass(/is-changed/);
     await duration.fill('90');
     const lineAction = await page.locator('[data-line-form]').last().getAttribute('action');
     const lineId = lineAction?.split('/').pop();

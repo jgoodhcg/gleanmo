@@ -35,11 +35,11 @@
   (let [pct (if (zero? total) 0 (int (* 100 (/ done total))))
         _filled (if (zero? total) 0 (int (* 20 (/ done total))))]
     [:div.flex.items-center.gap-3
-     [:span.text-lg.font-bold.text-white (str done "/" total)]
-     [:div.flex-1.h-3.bg-dark.rounded-full.overflow-hidden
-      [:div.h-full.bg-neon-cyan.transition-all.duration-300
+     [:span.sd-big.text-sd-a1t {:style {:font-size "30px"}} (str done "/" total)]
+     [:div.flex-1.h-3.rounded-full.overflow-hidden {:style {:background "var(--sd-track)"}}
+      [:div.h-full.bg-sd-a3.transition-all.duration-300
        {:style {:width (str pct "%")}}]]
-     [:span.text-sm.text-gray-400 (str pct "%")]]))
+     [:span.text-sm.text-sd-sub.sd-num (str pct "%")]]))
 
 (defn- stats-block
   "Render the motivational stats block."
@@ -49,9 +49,9 @@
                      (pos? week-diff) (str "+" week-diff " vs last week")
                      (neg? week-diff) (str week-diff " vs last week")
                      :else "same as last week")]
-    [:div.bg-dark-surface.border.border-dark.rounded-lg.p-4.mb-6
+    [:div.rounded-xl.border-2.border-sd-row.p-4.mb-6
      [:div.mb-4
-      [:div.text-sm.text-gray-400.mb-1 "Today's Progress"]
+      [:div.sd-label.text-sd-a1t.mb-1 "Today's Progress"]
       (progress-bar done-today total-today)]
      [:div.grid.grid-cols-2.gap-4.text-sm
       [:div
@@ -63,8 +63,9 @@
        [:span.text-gray-500 (str "(" week-trend ")")]]]]))
 
 (defn- action-button
-  "Small action button for task row."
-  [task-id action label color-class]
+  "Small action pill for a task row; `btn-class` picks the kind
+   (secondary or destructive)."
+  [task-id action label btn-class]
   [:form.inline
    {:method  "post"
     :action  (str "/app/task/" task-id "/" action)
@@ -74,8 +75,8 @@
     :hx-swap "outerHTML"}
    [:input {:type "hidden" :name "__anti-forgery-token" :value csrf/*anti-forgery-token*}]
    [:input {:type "hidden" :name "origin" :value "today"}]
-   [:button.px-2.py-1.text-xs.rounded.border.transition-all
-    {:type "submit" :class color-class}
+   [:button
+    {:type "submit" :class (str "sd-btn sd-btn-sm " btn-class)}
     label]])
 
 (defn- complete-button
@@ -89,9 +90,9 @@
     :hx-select "#today-content"
     :hx-swap "outerHTML"}
    [:input {:type "hidden" :name "__anti-forgery-token" :value csrf/*anti-forgery-token*}]
-   [:button.w-6.h-6.rounded.border-2.border-gray-500.hover:border-neon-cyan.hover:bg-neon-cyan.hover:bg-opacity-20.transition-all.flex.items-center.justify-center
-    {:type "submit" :title "Complete"}
-    (icons/check {:class "w-4 h-4 text-transparent hover:text-neon-cyan"})]])
+   [:button.sd-check
+    {:type "submit" :title "Complete" :aria-label "Complete"}
+    (icons/check)]])
 
 (defn- format-due-date
   "Format a due date for display, with overdue highlighting."
@@ -99,7 +100,7 @@
   (let [overdue? (and due-on (.isBefore due-on today))
         formatted (.format due-on (java.time.format.DateTimeFormatter/ofPattern "MMM d"))]
     (if overdue?
-      [:span.text-red-400.font-medium (str "Due: " formatted " (overdue)")]
+      [:span.text-sd-warnt.font-medium (str "Due: " formatted " (overdue)")]
       [:span (str "Due: " formatted)])))
 
 (defn- task-row-content
@@ -116,7 +117,7 @@
         domain     (:task/domain task)
         mode       (:task/mode task)
         notes      (:task/notes task)]
-    [:div.bg-dark-surface.rounded-lg.border.border-dark {:id row-id}
+    [:div.bg-dark-surface.rounded-xl.border.border-dark {:id row-id}
      ;; ── Collapsed row (always visible) ──
      [:div.flex.items-center.gap-3.p-3
       ;; Drag handle — outside clickable area
@@ -130,7 +131,7 @@
        [:div.flex.items-center.gap-2
         [:span.font-medium.text-white.truncate (:task/label task)]
         (when carried?
-          [:span {:title "Carried over"} (icons/clock-arrow-up {:class "w-4 h-4 text-yellow-500 inline-block"})])]
+          [:span {:title "Carried over"} (icons/clock-arrow-up {:class "w-4 h-4 text-sd-a4t inline-block"})])]
        (when proj-label
          [:div.text-xs.text-gray-500.truncate proj-label])]]
      ;; ── Expanded details (hidden by default) ──
@@ -150,19 +151,18 @@
          [:p.text-sm.text-gray-400.line-clamp-2 notes])
        ;; Action buttons (always visible when expanded)
        [:div.flex.items-center.gap-2.pt-1
-        (action-button id "defer-today" "tomorrow"
-                       "border-gray-600 text-gray-400 hover:border-neon-pink hover:text-neon-pink")
-        (action-button id "remove-from-today" "remove"
-                       "border-gray-600 text-gray-400 hover:border-red-500 hover:text-red-500")
-        [:a.px-2.py-1.text-xs.rounded.border.border-gray-600.text-gray-400.hover:border-neon-cyan.hover:text-neon-cyan.transition-all
+        (action-button id "defer-today" "tomorrow" "")
+        [:a.sd-btn.sd-btn-sm
          {:href (str "/app/crud/form/task/edit/" id)}
-         "edit"]]]]]))
+         (icons/pencil)
+         "edit"]
+        (action-button id "remove-from-today" "remove" "sd-btn-danger")]]]]))
 
 (defn- empty-state
   "Render empty state when no tasks for today."
   []
   [:div.text-center.py-12
-   [:div.flex.justify-center.mb-4.text-neon-cyan
+   [:div.flex.justify-center.mb-4.text-sd-a1t
     (icons/sparkles {:class "w-10 h-10"})]
    [:h3.text-lg.font-medium.text-white.mb-2 "All done for today!"]
    [:p.text-gray-400 "Add tasks from your backlog to plan your day."]])
@@ -201,15 +201,16 @@
      :placeholder "Quick add a task..."
      :autocomplete "off"
      :data-original-value ""}]
-   [:button.inline-flex.items-center.justify-center.rounded-md.bg-neon-cyan.text-dark.font-semibold.px-4.py-2.transition-all.hover:bg-transparent.hover:text-neon-cyan.border.border-neon-cyan.w-full.sm:w-auto
+   [:button.sd-btn.sd-btn-primary.w-full.sm:w-auto
     {:type "submit"}
+    (icons/plus)
     "Add"]])
 
 (defn- backlog-picker-button
   []
-  [:a.inline-flex.items-center.gap-2.px-4.py-2.bg-dark-surface.border.border-dark.rounded-lg.text-gray-300.hover:text-neon-cyan.hover:border-neon-cyan.transition-all
+  [:a.sd-btn
    {:href "/app/task/focus?today-filter=exclude"}
-   [:span "+"]
+   (icons/plus)
    [:span "Add from backlog"]])
 
 (defn- today-frame
@@ -218,8 +219,8 @@
   [:div#today-content
    ;; Header
    [:div.flex.items-center.justify-between.mb-6
-    [:h1.text-2xl.font-bold "Today"]
-    [:span.text-gray-400
+    [:h1.sd-title "Today"]
+    [:span.text-sd-sub
      (.format (user-local-date ctx)
               (java.time.format.DateTimeFormatter/ofPattern "EEE, MMM d"))]]
    stats

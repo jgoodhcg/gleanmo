@@ -22,6 +22,7 @@
    [tech.jgood.gleanmo.db.mutations :as mutations]
    [tech.jgood.gleanmo.db.queries :as queries]
    [tech.jgood.gleanmo.ui :as ui]
+   [tech.jgood.gleanmo.ui.icons :as icons]
    [tick.core :as t]))
 
 (def ^:private boulder-url "/app/boulder")
@@ -153,8 +154,7 @@
        w.addEventListener('click',function(){
          wallChips.forEach(function(o){
            var on=o===w;
-           o.classList.toggle('bg-neon-cyan',on); o.classList.toggle('text-black',on);
-           o.classList.toggle('text-gray-500',!on); });
+           o.classList.toggle('is-on',on); });
          cards.forEach(function(c){
            if(c.dataset.problemCard==='__new__') return;
            c.classList.toggle('hidden',
@@ -166,8 +166,7 @@
          var input=form.querySelector('[name='+name+']');
          var on=input.value!=='true';
          input.value=on?'true':'false';
-         b.classList.toggle('bg-neon-cyan',on); b.classList.toggle('text-black',on);
-         b.classList.toggle('text-gray-500',!on);
+         b.classList.toggle('is-on',on); b.setAttribute('aria-pressed',on?'true':'false');
          if(name==='flash'&&on){
            var s=form.querySelector('[name=sent]');
            if(s.value!=='true'){ form.querySelector('[data-toggle-chip=sent]').click(); }
@@ -194,17 +193,17 @@
   [input-name value]
   [:div.flex.items-center.gap-1.5.shrink-0
    [:button {:type "button" :data-adjust (str input-name ":-1")
-             :class "w-11 h-11 shrink-0 flex items-center justify-center rounded-lg border border-dark bg-dark-surface text-gray-300 text-lg"} "−"]
+             :class "sd-btn sd-btn-icon w-11 h-11 shrink-0 text-lg"} "−"]
    [:input {:type "number" :step "1" :name input-name :value value
             :class "w-12 text-center text-xl font-bold text-white bg-transparent border-none p-0 tabular-nums"}]
    [:button {:type "button" :data-adjust (str input-name ":1")
-             :class "w-11 h-11 shrink-0 flex items-center justify-center rounded-lg border border-dark bg-dark-surface text-gray-300 text-lg"} "+"]])
+             :class "sd-btn sd-btn-icon w-11 h-11 shrink-0 text-lg"} "+"]])
 
 (defn- toggle-chip
   [input-name label on?]
   [:button {:type "button" :data-toggle-chip input-name
-            :class (str "px-4 py-2.5 rounded-lg text-sm font-bold border border-dark "
-                        (if on? "bg-neon-cyan text-black" "text-gray-500 bg-dark-surface"))}
+            :aria-pressed (if on? "true" "false")
+            :class (when on? "is-on")}
    label])
 
 (defn- datalist
@@ -266,13 +265,10 @@
       [:span.text-gray-500.shrink-0 "▾"]]
      [:div {:id "bd-picker-panel" :class "hidden mt-2"}
       (when (seq walls)
-        [:div {:class "flex flex-wrap gap-1.5 mb-2"}
+        [:div {:class "sd-bar sd-bar-sm mb-2"}
          (for [[value label] (cons ["__all__" "all"] (map (juxt identity identity) walls))]
            [:button {:type "button" :data-wall-chip value
-                     :class (str "px-3 py-1.5 rounded-full text-[11px] font-bold border border-dark "
-                                 (if (= value "__all__")
-                                   "bg-neon-cyan text-black"
-                                   "text-gray-500 bg-dark-surface"))}
+                     :class (when (= value "__all__") "is-on")}
             label])])
       [:div {:class "flex flex-col gap-1.5 max-h-64 overflow-y-auto"}
        (for [p available]
@@ -291,7 +287,7 @@
         "manage problems"]]]
      (new-problem-fields problems)
      [:div {:class "text-[10px] font-semibold tracking-widest text-gray-500 mt-5 mb-2"} "RESULT"]
-     [:div.flex.gap-2
+     [:div.sd-bar
       (toggle-chip "sent" "Sent" false)
       (toggle-chip "flash" "Flash" false)
       (toggle-chip "top" "Top" false)]
@@ -305,7 +301,7 @@
       [:span {:class "text-[10px] font-semibold tracking-widest text-gray-500"} "TRIES"]
       (stepper-ctrl "attempts" "1")]
      [:button {:type "submit"
-               :class "w-full py-4 rounded-xl text-sm font-bold bg-neon-cyan text-black mt-3"}
+               :class "sd-btn sd-btn-primary w-full py-3 mt-3"}
       "Log attempt"])))
 
 (defn- running-attempt-panel
@@ -313,22 +309,23 @@
    ATTEMPT · RECORDING, big live m:ss clock. The log form below is what
    closes it."
   [running]
-  [:div {:class "rounded-xl border p-5"
-         :style {:border-color "rgba(34,211,238,.3)"
-                 :background "rgba(34,211,238,.05)"}}
-   [:div.flex.items-center.gap-2
-    [:span {:class "w-2 h-2 rounded-full bg-neon-cyan animate-pulse"}]
-    [:span {:class "text-[11px] font-semibold tracking-widest text-gray-400"}
-     "ATTEMPT · RECORDING"]]
-   [:div {:class "text-[46px] font-bold text-neon-cyan tabular-nums leading-tight mt-2"
-          :data-epoch-ms (epoch-ms (:boulder-attempt/beginning running))} "…"]])
+  ;; Running card: blinking warn bar down the side (system.md, Running).
+  [:div {:class "flex items-stretch gap-4 rounded-xl border-2 border-sd-row p-4"}
+   [:span.sd-run-bar {:aria-hidden "true"}]
+   [:div.flex-1.min-w-0
+    [:div.flex.items-center.gap-2
+     [:span.sd-run-dot]
+     [:span {:class "text-[11px] font-semibold tracking-widest text-gray-400"}
+      "ATTEMPT · RECORDING"]]
+    [:div {:class "sd-big text-sd-warnt mt-2"
+           :data-epoch-ms (epoch-ms (:boulder-attempt/beginning running))} "…"]]])
 
 (defn- attempt-card
   "One logged attempt in the session history: problem identity left, result
    detail right, both linking to the attempt's edit form."
   [a problems-by-id]
   (let [p (get problems-by-id (:boulder-attempt/problem-id a))]
-    [:a {:class "flex items-center justify-between gap-3 no-underline hover:text-neon-cyan rounded-xl border border-dark bg-dark-surface px-4 py-3"
+    [:a {:class "flex items-center justify-between gap-3 no-underline hover:border-sd-a3 rounded-xl border border-dark bg-dark-surface px-4 py-3"
          :href (str "/app/crud/form/boulder-attempt/edit/" (:xt/id a)
                     "?redirect=" (redirect-param))}
      (if p
@@ -365,7 +362,8 @@
         {:href problems-url} "problems"]
        (biff/form {:action (str screen-url "/" session-id "/end"), :method "post"}
                   [:button {:type "submit"
-                            :class "px-3.5 py-2 rounded-lg text-xs font-semibold text-red-400 bg-transparent border border-red-400/30 whitespace-nowrap"}
+                            :class "sd-btn sd-btn-sm sd-btn-running"}
+                   (icons/square)
                    "End session"])]]
 
      (if running
@@ -374,10 +372,10 @@
         (biff/form {:action (str screen-url "/" session-id "/attempt/start")
                     :method "post"}
                    [:button {:type "submit"
-                             :class "w-full py-4 rounded-xl text-base font-bold bg-neon-cyan text-black"}
+                             :class "sd-btn sd-btn-primary w-full py-3"}
                     "Start attempt"])
         [:button {:id "bd-backfill-toggle" :type "button"
-                  :class "w-full py-3 rounded-lg text-xs text-gray-500 border border-dashed border-dark bg-transparent"}
+                  :class "sd-btn w-full"}
          "Forgot to start? Log without a start time"]])
 
      ;; the log form: the trailing interaction while an attempt records;
@@ -432,7 +430,7 @@
                 [:datalist {:id "bd-gyms"}
                  (for [g gyms] [:option {:value g}])]
                 [:button {:type "submit"
-                          :class "w-full py-4 rounded-xl text-base font-bold bg-neon-cyan text-black"}
+                          :class "sd-btn sd-btn-primary w-full py-3"}
                  "Start session"])
      (when (seq recent)
        [:div.space-y-2
@@ -520,8 +518,7 @@
        w.addEventListener('click',function(){
          chips.forEach(function(o){
            var on=o===w;
-           o.classList.toggle('bg-neon-cyan',on); o.classList.toggle('text-black',on);
-           o.classList.toggle('text-gray-500',!on); });
+           o.classList.toggle('is-on',on); });
          rows.forEach(function(r){
            r.classList.toggle('hidden',
              w.dataset.wallChip!=='__all__' && r.dataset.wall!==w.dataset.wallChip); }); }); });
@@ -542,8 +539,8 @@
                  :method "post"}
                 [:button {:type "submit"
                           :class (if inactive?
-                                   "px-3 py-2 rounded-lg text-xs font-semibold border border-dark text-gray-400 bg-transparent whitespace-nowrap"
-                                   "px-3 py-2 rounded-lg text-xs font-semibold border border-red-400/30 text-red-400 bg-transparent whitespace-nowrap")}
+                                   "sd-btn sd-btn-sm"
+                                   "sd-btn sd-btn-sm sd-btn-danger")}
                  (if inactive? "restore" "retire")])]))
 
 (defn- problems-view
@@ -575,7 +572,7 @@
      [:div
       [:a.link.text-xs {:href screen-url} "← bouldering"]
       [:div.flex.items-center.justify-between.gap-3.mt-2
-       [:h1.text-2xl.font-bold.text-white "Problems"]
+       [:h1.sd-title "Problems"]
        ;; This screen manages problems but had no way to add one, which also
        ;; made the Manage Entities card pointing here a dead end for creation.
        [:a.link.text-sm.whitespace-nowrap
@@ -584,14 +581,11 @@
                                                 "UTF-8"))}
         "+ New problem"]]]
      (when (seq walls)
-       [:div {:class "flex flex-wrap gap-1.5"}
+       [:div {:class "sd-bar sd-bar-sm"}
         (for [[value label] (cons ["__all__" "all walls"]
                                   (map (juxt identity identity) walls))]
           [:button {:type "button" :data-wall-chip value
-                    :class (str "px-3 py-1.5 rounded-full text-[11px] font-bold border border-dark "
-                                (if (= value "__all__")
-                                  "bg-neon-cyan text-black"
-                                  "text-gray-500 bg-dark-surface"))}
+                    :class (when (= value "__all__") "is-on")}
            label])])
      [:div
       [:div.flex.items-baseline.gap-3.mb-3

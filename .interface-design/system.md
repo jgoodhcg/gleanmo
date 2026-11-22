@@ -263,3 +263,10 @@ Restyle these shared components; do not replace them:
 | Lucide with hand-drawn solid variants, solid by default | Keeps the 083 icon system; user prefers solid | 2026-11-21 |
 | Segmented frame by default; solid frame as a setting | User preference | 2026-11-21 |
 | Palette-only customization (presets plus custom hex) | Layout theme swapping is too costly to maintain | 2026-11-21 |
+| Legacy class names (gray, white, neon-*, dark-*, red/green/yellow) redirect to Spacedash tokens | Lets the whole app switch at once; screens move to sd-* names in their pass (roadmap 109) | 2026-11-21 |
+| Phone breakpoint is 767px (media query), not a 720px container query | Every page already uses Tailwind `md:` (768px); a different shell breakpoint left 720–767px with no nav | 2026-11-21 |
+| Desktop keeps the menu column; primary surfaces render there as a vertical button bar | The column holds the full layered nav and e2e relies on it; a header bar would duplicate it. Revisit in the Home in-depth pass | 2026-11-21 |
+| Appearance stored per device (localStorage), not on the user record | No data model change in the first pass; a phone and desktop can differ | 2026-11-21 |
+| Saira WOFF2 files are full fonts, not Latin subsets | Converted with woff2_compress (no subsetting); about 35 KB each | 2026-11-21 |
+| Loading skeletons are static; `animate-pulse` is disabled app-wide | Rule 2: only running items blink | 2026-11-21 |
+| `bg-neon-*` fills use the bright accent | They are pressable blocks with black text; the text-safe variant was too dark in light mode | 2026-11-21 |

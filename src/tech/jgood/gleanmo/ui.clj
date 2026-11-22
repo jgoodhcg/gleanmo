@@ -23,6 +23,17 @@
     (str "/js/main.js?t=" last-modified)
     "/js/main.js"))
 
+(def ^:private appearance-init-js
+  "Applies the viewer's Spacedash appearance (mode, palette, frame) to <html>
+   before first paint. Stored per device in localStorage by the settings page
+   controls in main.js; absent or unreadable storage means: follow the OS,
+   Classic palette, segmented frame."
+  "(function(){try{var d=document.documentElement,s=window.localStorage;
+var t=s.getItem('sd-theme');if(t==='light'||t==='dark')d.setAttribute('data-theme',t);
+var p=s.getItem('sd-palette');if(p)d.setAttribute('data-palette',p);
+if(p==='custom'){var c=JSON.parse(s.getItem('sd-custom-vars')||'null');if(c)for(var k in c)d.style.setProperty(k,c[k]);}
+if(s.getItem('sd-frame')==='solid')d.setAttribute('data-frame','solid');}catch(e){}})();")
+
 (defn base [{:keys [::recaptcha ::echarts] :as ctx} & body]
   (apply
    biff/base-html
@@ -36,7 +47,8 @@
                             (cond->> head
                               :always
                               (concat [[:link {:rel "manifest" :href "/manifest.json"}]
-                                       [:meta {:name "theme-color" :content "#0d1117"}]
+                                       [:script {:dangerouslySetInnerHTML {:__html appearance-init-js}}]
+                                       [:meta {:name "theme-color" :content "#ff9c00"}]
                                        [:meta {:name "apple-mobile-web-app-capable" :content "yes"}]
                                        [:meta {:name "apple-mobile-web-app-status-bar-style" :content "black-translucent"}]
                                        [:link {:rel "apple-touch-icon" :href "/img/icon-192.png"}]
@@ -44,7 +56,8 @@
                                        ;; so every page runs what git holds rather than what a CDN serves.
                                        [:link {:rel "stylesheet" :href "/vendor/choices-11.2.4/choices.min.css"}]
                                        [:link {:rel "stylesheet" :href (css-path)}]
-                                       [:link {:rel "stylesheet" :href "/fonts/space-mono/space-mono.css"}]
+                                       [:link {:rel "preload" :as "font" :type "font/woff2" :crossorigin "anonymous"
+                                               :href "/fonts/saira-condensed/saira-condensed-600.woff2"}]
                                        [:script {:src (js-path)}]
                                        [:script {:src "/vendor/choices-11.2.4/choices.min.js" :defer true}]
                                        [:script {:src "/vendor/htmx-1.9.0/htmx.min.js"}]

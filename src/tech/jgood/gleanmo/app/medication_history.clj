@@ -128,7 +128,7 @@
   [label value & [sub-value]]
   [:div.bg-dark-surface.p-6.rounded-lg.border.border-dark
    [:h3.text-sm.font-medium.text-gray-400 label]
-   [:p.text-3xl.font-bold {:style {:color "#32cd32"}} value]
+   [:p.text-3xl.font-bold {:class "text-sd-a1t"} value]
    (when sub-value
      [:p.text-sm.text-gray-400 sub-value])])
 
@@ -309,8 +309,8 @@
           ;; Filter status
           (when filtering?
             [:div.bg-dark-surface.border-l-4.p-4.mb-6
-             {:style {:border-left-color "#32cd32"}}
-             [:p {:style {:color "#32cd32"}}
+             {:style {:border-left-color "var(--sd-a1)"}}
+             [:p {:class "text-sd-a1t"}
               "Showing "
               (cond
                 (and start-date-str end-date-str)

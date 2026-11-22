@@ -635,7 +635,7 @@ async function main() {
     await expect(detail.locator('[data-goal-pin]')).toHaveText('★ Pinned');
     await expect(sidebarPin).toBeVisible();
     await expect(sidebarPin).toHaveText('Reading time');
-    await expect(sidebarPin).toHaveClass(/text-neon-cyan/); // The current goal is lit.
+    await expect(sidebarPin).toHaveAttribute('aria-current', 'page'); // The current goal is lit.
     await page.reload();
     await expect(detail.locator('[data-goal-pin]')).toHaveText('★ Pinned');
     await page.goto(`${BASE_URL}/app/goals`);
@@ -643,7 +643,7 @@ async function main() {
     await expect(rows.filter({ hasText: 'Reading time' }).locator('[data-goal-pin]'))
       .toHaveAttribute('aria-pressed', 'true');
     await expect(page.locator(`[data-goal-row][data-goal-id="${goalId}"]`)).toBeVisible();
-    await expect(sidebarPin).not.toHaveClass(/text-neon-cyan/);
+    await expect(sidebarPin).not.toHaveAttribute('aria-current', 'page');
     await Promise.all([
       page.waitForURL(new RegExp(`/app/goal/${goalId}$`)),
       sidebarPin.click(),

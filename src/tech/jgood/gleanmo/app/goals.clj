@@ -23,7 +23,8 @@
    [tech.jgood.gleanmo.goals.dashboard :as dashboard]
    [tech.jgood.gleanmo.goals.registry :as registry]
    [tech.jgood.gleanmo.schema :refer [schema]]
-   [tech.jgood.gleanmo.ui :as ui])
+   [tech.jgood.gleanmo.ui :as ui]
+   [tech.jgood.gleanmo.ui.icons :as icons])
   (:import
    [java.time Instant LocalDate]
    [java.time.format DateTimeFormatter]
@@ -406,10 +407,10 @@
 
 (defn- badge
   [goal]
-  [:span {:class (str "rounded border px-1.5 py-0.5 text-xs "
+  [:span {:class (str "sd-tag "
                       (if (= :open-ended (:goal/timing goal))
-                        "border-neon-lime text-neon-lime"
-                        "border-dark text-gray-400"))}
+                        "text-sd-a3t"
+                        "text-sd-sub"))}
    (case (:goal/timing goal)
      :open-ended "No deadline"
      :weekly     "Weekly reset"
@@ -426,25 +427,23 @@
                              :aria-pressed (str (pinned? goal))
                              :aria-label   (str (if (pinned? goal) "Unpin " "Pin ")
                                                 (:goal/label goal))
-                             :class        (if (pinned? goal)
-                                             "text-neon-cyan hover:text-white"
-                                             "text-gray-400 hover:text-neon-cyan")}]
+                             :class        "sd-btn sd-btn-sm"}]
                    body)))
 
 (defn- actions
   [goal]
-  [:div {:class "flex flex-wrap justify-end items-center gap-3 text-xs"
+  [:div {:class "flex flex-wrap justify-end items-center gap-2"
          :data-goal-actions true}
    (pin-form goal nil (if (pinned? goal) "★ Pinned" "☆ Pin"))
-   [:a.link {:href (str (goal-href goal) "/edit")} "Edit"]
+   [:a.sd-btn.sd-btn-sm {:href (str (goal-href goal) "/edit")} (icons/pencil) "Edit"]
    (biff/form {:action (str (goal-href goal) "/archive") :method "post"
                :class "inline"}
               [:input {:type "hidden" :name "archived" :value "true"}]
-              [:button.link {:type "submit"} "Archive"])
+              [:button.sd-btn.sd-btn-sm {:type "submit"} (icons/archive) "Archive"])
    (biff/form {:action (str (goal-href goal) "/delete") :method "post"
                :class "inline"
                :onsubmit "return confirm('Delete this goal? Your logs are not affected.');"}
-              [:button {:type "submit" :class "text-gray-400 hover:text-red-400"} "Delete"])])
+              [:button.sd-btn.sd-btn-sm.sd-btn-danger {:type "submit"} (icons/trash-2) "Delete"])])
 
 (defn- window-caption
   [goal {:keys [window reached?]} best?]
@@ -911,12 +910,11 @@
     [:a {:key          (str (:xt/id goal))
          :href         (goal-href goal)
          :data-home-goal (str (:xt/id goal))
-         :class        "block rounded-lg bg-dark-surface px-4 py-3 no-underline transition-colors hover:bg-dark-light"
-         :style        {:border "1px solid #1e2430"}}
+         :class        "block rounded-xl border-2 border-sd-row px-4 py-3 no-underline transition-colors hover:border-sd-a3"}
      [:div.flex.items-baseline.justify-between.gap-3
       [:div.min-w-0.truncate.text-sm.font-semibold.text-white (:goal/label goal)]
       [:div.shrink-0.text-xs.tabular-nums.text-gray-400 headline]]
-     [:div {:class "mt-2 h-1.5 w-full rounded-full bg-dark"}
+     [:div {:class "mt-2 h-1.5 w-full rounded-full" :style {:background "var(--sd-track)"}}
       (when (some? fraction)
         [:span {:class "block h-full rounded-full bg-neon-cyan"
                 :style {:width (str (min 100.0 (* 100.0 (max 0.0 fraction))) "%")}}])]
@@ -980,12 +978,11 @@
        (fn [i goal]
          [:a {:key   (str (:xt/id goal))
               :href  (goal-href goal)
-              :class "block rounded-lg bg-dark-surface px-4 py-3 no-underline transition-colors hover:bg-dark-light"
-              :style {:border "1px solid #1e2430"}}
+              :class "block rounded-xl border-2 border-sd-row px-4 py-3 no-underline transition-colors hover:border-sd-a3"}
           [:div.flex.items-baseline.justify-between.gap-3
            [:div.min-w-0.truncate.text-sm.font-semibold.text-white (:goal/label goal)]
            (skeleton-bar "w-20 shrink-0" i)]
-          [:div {:class "mt-2 h-1.5 w-full rounded-full bg-dark"}]
+          [:div {:class "mt-2 h-1.5 w-full rounded-full" :style {:background "var(--sd-track)"}}]
           [:div.mt-2 (skeleton-bar "w-32" i)]])
        pinned)]]))
 

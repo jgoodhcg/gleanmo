@@ -30,52 +30,52 @@
    :full   "w-full"})
 
 (defn page-shell
-  "An authenticated page: sidebar chrome around a width-constrained column.
-
-   Clearance for the fixed mobile tab bar is *not* handled here — it lives on
-   the main content area in `shared/side-bar`, so pages that still use their
-   own shell get it too."
+  "An authenticated page: the Spacedash frame around a width-constrained
+   column. The frame (`shared/side-bar`) owns the content padding and the
+   phone nav, so pages only pick a width."
   [ctx {:keys [width]} & content]
   (shared/side-bar
    ctx
    (into [:div {:class (str (get content-widths (or width :normal)
                                  (:normal content-widths))
-                            " mx-auto w-full p-4 sm:p-6 space-y-6")}]
+                            " w-full space-y-6")}]
          content)))
 
 (defn page-header
   "Page title, optional subtitle, optional right-aligned actions.
 
-   One `h1` treatment for the whole app; pages that want emphasis get it from
-   the subtitle or actions, not from a bigger heading."
+   One `h1` treatment for the whole app (Saira, 34px; 28px on a phone);
+   pages that want emphasis get it from the subtitle or actions, not from a
+   bigger heading."
   [{:keys [title subtitle actions]}]
-  [:div.flex.items-start.justify-between.gap-3
+  [:div.flex.flex-wrap.items-center.justify-between.gap-3
    [:div.min-w-0
-    [:h1.text-2xl.font-bold.text-white title]
+    [:h1.sd-title title]
     (when subtitle
-      [:p.text-sm.text-gray-400.mt-1 subtitle])]
+      [:p.text-sm.text-sd-sub.mt-1.mb-0 subtitle])]
    (when actions
-     [:div.flex.items-center.gap-3.shrink-0 actions])])
+     [:div.flex.flex-wrap.items-center.gap-2.shrink-0 actions])])
 
 (defn section-header
-  "The small uppercase label that separates sections within a page.
-   `right` is an optional trailing element (a count, a link)."
+  "The label that separates sections within a page: Saira uppercase in the
+   accent text color, no rule (system.md, Information). `right` is an
+   optional trailing element (a count, a link)."
   ([label] (section-header label nil))
   ([label right]
-   [:div.flex.items-baseline.gap-3
-    [:h2.text-xs.font-bold.tracking-widest.text-gray-400 label]
-    [:div.h-px.flex-1.bg-dark-border]
-    (when right [:div.text-xs.text-gray-500.shrink-0 right])]))
+   [:div.sd-section
+    [:h2 label]
+    (when right [:div.sd-section-meta right])]))
 
 (defn card
-  "Bordered surface panel. Accepts an optional leading attribute map."
+  "A content panel. Borders only, no shadow (system.md, Depth). Accepts an
+   optional leading attribute map."
   [& content]
   (let [[attrs content] (if (map? (first content))
                           [(first content) (rest content)]
                           [{} content])]
     (into [:div (update attrs :class
-                        #(str "rounded-xl border border-dark bg-dark-surface "
-                              "p-4 sm:p-6" (when % (str " " %))))]
+                        #(str "rounded-xl border-2 border-sd-row "
+                              "p-4 sm:p-5" (when % (str " " %))))]
           content)))
 
 (defn empty-state
@@ -85,7 +85,7 @@
    states were bare text that left the user stuck (see the timer dashboard
    note in roadmap/048-inline-entity-creation.md)."
   [{:keys [message action]}]
-  [:div {:class (str "rounded-xl border border-dashed border-dark "
+  [:div {:class (str "rounded-xl border-2 border-dashed border-sd-row "
                      "p-6 text-center space-y-3")}
-   [:p.text-sm.text-gray-400 message]
+   [:p.text-sm.text-sd-sub message]
    (when action [:div action])])
