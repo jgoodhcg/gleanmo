@@ -4,6 +4,7 @@
    [clojure.tools.logging :as log]
    [com.biffweb :as biff]
    [potpuri.core :as pot]
+   [tech.jgood.gleanmo.app.layout :as layout]
    [tech.jgood.gleanmo.app.shared :refer [get-user-time-zone str->instant!]]
    [tech.jgood.gleanmo.db.mutations :as mutations]
    [tech.jgood.gleanmo.db.queries :as db]
@@ -11,21 +12,19 @@
    [tech.jgood.gleanmo.ui.icons :as icons]
    [tick.core :as t]))
 
-(defn color-neon->tailwind
-  "Maps neon color keywords to neon Tailwind background color classes."
-  [color-neon]
-  (case (or color-neon :blue)
-    :blue   "bg-neon-azure"
-    :cyan   "bg-neon-cyan"
-    :green  "bg-neon-lime"
-    :violet "bg-neon-violet"
-    :red    "bg-neon-pink"
-    :orange "bg-neon-amber"
-    "bg-neon-azure")) ; fallback
+(defn- event-accent
+  [color]
+  (case color
+    :cyan   "border-sd-a1t"
+    :green  "border-sd-a3t"
+    :violet "border-sd-a2t"
+    :red    "border-sd-warnt"
+    :orange "border-sd-a4t"
+    "border-sd-ink"))
 
 (defn calendar-day-cell
   "Renders a single day cell for the calendar grid."
-  [year month day month-name days-in-month next-month-days cell-width
+  [year month day month-name days-in-month next-month-days
    events-by-date]
   (let [current-date        (t/date (str year
                                          "-" (format "%02d" month)
@@ -51,44 +50,33 @@
         bg-class            (cond
                               is-weekend "bg-dark-surface"
                               :else      "")
-        ;; Past day styling - fade text and reduce opacity while keeping accessible
-        past-classes        (when is-past "opacity-60")
-        text-classes        (if is-past "text-gray-600" "text-gray-500")
+        text-classes        (if is-past "text-sd-sub" "text-sd-ink")
         ;; Get events for this day
-        day-events          (get events-by-date date-str [])]
-    [:div.day-cell.hover:border-neon-gold.hover:border-2.text-xs.cursor-pointer.relative.transition-all
-     {:key       (str month "-" day),
-      :title     (str month-name " " day ", " year),
-      :class     (str border-classes " " bg-class " " text-classes " " past-classes),
-      :hx-get    (str "/app/calendar/event-form?date=" date-str),
-      :hx-target "#bc-modal",
-      :hx-swap   "innerHTML",
-      :style     {:width        cell-width,
-                  :aspect-ratio "3/4"}}
-     [:div.absolute.top-1.left-1 day]
+        day-events          (get events-by-date date-str [])
+        date-label          (str month-name " " day ", " year)]
+    [:div.day-cell.relative.text-xs
+     {:key (str month "-" day)
+      :class (str border-classes " " bg-class " " text-classes)
+      :style {:width "calc(100% / 31)" :aspect-ratio "3/4"}}
+     [:button.absolute.inset-0.w-full.cursor-pointer.text-left.hover:outline.hover:outline-2.hover:outline-sd-a1.focus-visible:outline.focus-visible:outline-2.focus-visible:outline-sd-a1
+      {:type "button"
+       :title date-label
+       :aria-label (str "Add event on " date-label)
+       :hx-get (str "/app/calendar/event-form?date=" date-str)
+       :hx-target "#bc-modal"
+       :hx-swap "innerHTML"}
+      [:span.absolute.top-1.left-1 day]]
 
-     ;; Event boxes
      (when (seq day-events)
-       [:div.absolute.top-6.left-1.right-1.bottom-1.space-y-1
-        (for [event (take 3 day-events)] ; Limit to 3 events to avoid
-                                         ; overflow
-          (let [bg-color (color-neon->tailwind (:calendar-event/color-neon event))
-                eid      (:xt/id event)]
-            [:a.block.w-full.rounded.px-1.py-0.5.text-xs.text-white.overflow-hidden.cursor-pointer.transition-all.hover:opacity-90.hover:border-2.hover:border-neon-gold.focus-visible:outline.focus-visible:outline-2.focus-visible:outline-neon-gold
-             {:key      eid,
-              :class    bg-color,
-              :title    (:calendar-event/label event),
-              :href     (str "/app/crud/form/calendar-event/edit/" eid),
-              :onclick  "event.stopPropagation();"}
-             [:div.truncate (:calendar-event/label event)]]))])]))
-
-(defn calendar-navigation
-  "Renders the navigation section for the calendar."
-  []
-  [:div.mt-8.text-center
-   [:a.inline-flex.items-center.px-4.py-2.bg-gray-700.hover:bg-gray-600.text-white.rounded.transition-colors
-    {:href "/app"}
-    "← Back to Home"]])
+       [:div.pointer-events-none.absolute.top-5.left-0.right-0.bottom-0
+        {:class "space-y-0.5"}
+        (for [event (take 3 day-events)]
+          [:a.pointer-events-auto.block.truncate.border-l-2.bg-sd-bg.text-sd-ink.no-underline.hover:underline.focus-visible:outline.focus-visible:outline-sd-a1
+           {:key (:xt/id event)
+            :class (str "px-0.5 " (event-accent (:calendar-event/color-neon event)))
+            :title (:calendar-event/label event)
+            :href (str "/app/crud/form/calendar-event/edit/" (:xt/id event))}
+           (:calendar-event/label event)])])]))
 
 (defn htmx-modal-container
   "Renders the HTMX modal container for the calendar."
@@ -100,7 +88,6 @@
 (defn calendar-month-row
   [{:keys [year
            month
-           cell-width
            events-by-date]}]
   (let [first-day       (t/date
                          (str year "-" (format "%02d" month) "-01"))
@@ -126,7 +113,7 @@
      [:div.month-label.w-8.px-1.mx-0.flex-shrink-0.text-primary.font-medium.text-sm.text-right.uppercase
       {:title month-name}
       month-name]
-     [:div.days-container.flex.border.border-transparent.hover:border-gray-600.rounded-md.transition-colors
+     [:div.days-container.flex.flex-1.min-w-0.border.border-transparent.hover:border-gray-600.rounded-md.transition-colors
       (for [day days]
         (calendar-day-cell year
                            month
@@ -134,7 +121,6 @@
                            month-name
                            days-in-month
                            next-month-days
-                           cell-width
                            events-by-date))]]))
 
 (defn year-calendar
@@ -150,11 +136,6 @@
                          (and parsed-year (<= 1900 parsed-year 2100)) parsed-year
                          :else                                          current-year)
         months         (range 1 13)
-        ;; Calculate available width for days (full screen minus month
-        ;; label and padding). Month label is 2rem; effective right padding 1rem
-        ;; (left padding offset by negative margin in desktop layout).
-        cell-width     "calc((100vw - 2rem - 1rem) / 31)" ; month-label + padding
-
         ;; Query events for the user and current year
         user-id        (:uid session)
         user-tz        (get-user-time-zone ctx)
@@ -174,56 +155,37 @@
                                  events)]
 
     (ui/page
-     {}
-     [:div.w-full.min-h-screen.p-4
-      ;; Mobile/small screen message
-      [:div.block.md:hidden.text-center.py-12.px-6
-       [:div.max-w-md.mx-auto.bg-gray-800.rounded-lg.p-6.border.border-gray-600
-        [:h2.text-xl.font-semibold.text-white.mb-4 "Desktop View Required"]
-        [:p.text-gray-300.mb-4
+     ctx
+     (layout/page-shell
+      ctx {:width :full}
+      [:div.md:hidden
+       (layout/card
+        (layout/page-header {:title "Desktop View Required"})
+        [:p.mt-4.text-sd-sub
          "The year-at-a-glance calendar is designed for desktop viewing to show all 12 months and events clearly."]
-        [:p.text-gray-400.text-sm.mb-6
+        [:p.text-sm.text-sd-sub
          "Please use a larger screen (tablet or desktop) to access the full calendar experience."]
-        [:a.inline-flex.items-center.px-4.py-2.bg-gray-700.hover:bg-gray-600.text-white.rounded.transition-colors
-         {:href "/app"}
-         "← Back to Home"]]]
-
-      ;; Desktop calendar (hidden on mobile)
+        [:a.sd-btn {:href "/app"} "← Back to Home"])]
       [:div.hidden.md:block
-       ;; Top navigation bar (full-width at top)
-       [:div.fixed.top-0.inset-x-0.z-40.bg-dark-surface.border-b.border-dark.py-2.px-3
-        [:div.flex.items-center.justify-between
-         [:a.link.text-sm {:href "/app"} "← Home"]
-         [:div.flex.items-center.space-x-2
-          [:a.link.text-sm
-           {:href (str "/app/calendar/year?year=" (dec year))}
-           (str "← " (dec year))]
-          [:h1.text-xl.font-bold.text-primary (str year " Calendar")]
-          [:a.link.text-sm
-           {:href (str "/app/calendar/year?year=" (inc year))}
-           (str (inc year) " →")]]]]
-
-       ;; Desktop content offset for fixed header
-       [:div.mt-12.pl-0.pr-4.-ml-4
-         ;; Hidden element to handle calendar refresh
-        [:div#calendar-refresh-trigger.hidden
-         {:hx-get (str "/app/calendar/year?year=" year)
-          :hx-trigger "eventCreated from:body"
-          :hx-select "#calendar-content"
-          :hx-target "#calendar-content"
-          :hx-swap "outerHTML"}]
-
-        [:div.year-calendar
-         [:div#calendar-content
-          (for [month months]
-            (calendar-month-row
-             (pot/map-of year
-                         month
-                         cell-width
-                         events-by-date)))]]]]
-
-       ;; HTMX modal target container (fixed overlay, hidden by default)
-      (htmx-modal-container)])))
+       (layout/page-header
+        {:title (str year " Calendar")
+         :actions [:nav.sd-bar {:aria-label "Calendar year"}
+                   [:a {:href (str "/app/calendar/year?year=" (dec year))}
+                    (str "← " (dec year))]
+                   [:a {:href (str "/app/calendar/year?year=" (inc year))}
+                    (str (inc year) " →")]]})
+       [:div#calendar-refresh-trigger.hidden
+        {:hx-get (str "/app/calendar/year?year=" year)
+         :hx-trigger "eventCreated from:body"
+         :hx-select "#calendar-content"
+         :hx-target "#calendar-content"
+         :hx-swap "outerHTML"}]
+       [:div.year-calendar.mt-4.overflow-x-auto
+        [:div#calendar-content.min-w-max
+         {:style {:min-width "max(100%, 45rem)"}}
+         (for [month months]
+           (calendar-month-row (pot/map-of year month events-by-date)))]]]
+      (htmx-modal-container)))))
 
 (defn big-calendar-event-form
   "HTMX fragment: Modal form to create a simple event for a given date.
@@ -231,12 +193,13 @@
   [{:keys [params], :as ctx}]
   (let [date (or (:date params) (str (t/date (t/today))))
         tz   (get-user-time-zone ctx)]
-    [:div.form-section.shadow-xl.w-full.max-w-md
+    [:div.form-section.w-full.max-w-md.mx-3
      [:div.flex.items-center.justify-between.mb-2
       [:h3.form-header "Add Event"]
-      [:button.text-secondary.hover:text-primary
+      [:button.sd-btn.sd-btn-icon.sd-btn-sm
        {:type "button",
         :aria-label "Close",
+        :title "Close",
         :onclick
         "var m=htmx.find('#bc-modal'); m.innerHTML=''; m.classList.add('hidden');"}
        (icons/x)]]
@@ -253,16 +216,17 @@
 
       [:div.mb-3
        [:label.form-label {:for "calendar-event-label"} "Label"]
-       [:input#w-calendar-event-label.form-input.w-full
+       [:input#calendar-event-label.form-input.w-full
         {:type         "text",
          :name         "calendar-event/label",
          :required     true,
-         :autocomplete "off"}]]
+         :autocomplete "off"
+         :data-original-value ""}]]
 
       [:div.mb-3
        [:label.form-label {:for "calendar-event-color-neon"} "Color"]
-       [:select#calendar-event-color-neon.form-input.w-full
-        {:name "calendar-event/color-neon"}
+       [:select#calendar-event-color-neon.form-select.w-full
+        {:name "calendar-event/color-neon" :data-original-value "blue"}
         [:option {:value "blue"} "Azure"]
         [:option {:value "cyan"} "Cyan"]
         [:option {:value "green"} "Lime"]
@@ -302,7 +266,7 @@
       (or (str/blank? label) (str/blank? date))
       (let [error "Label and date are required."]
         (log/warn error)
-        [:div.form-section.shadow-xl.w-full.max-w-md
+        [:div.form-section.w-full.max-w-md.mx-3
          [:div.flex.items-center.justify-between.mb-2
           [:h3.form-header "Add Event"]
           [:button.text-secondary.hover:text-primary
@@ -338,7 +302,7 @@
         (catch Exception e
           (log/error e "BigCal create-event: submit-tx error")
           (let [error (str "Failed to create event: " (.getMessage e))]
-            [:div.form-section.shadow-xl.w-full.max-w-md
+            [:div.form-section.w-full.max-w-md.mx-3
              [:div.flex.items-center.justify-between.mb-2
               [:h3.form-header "Add Event"]
               [:button.text-secondary.hover:text-primary

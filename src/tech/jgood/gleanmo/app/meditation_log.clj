@@ -141,30 +141,30 @@
          :id        "meditation-stats-form",
          :class     "bg-dark-surface p-6 rounded-lg border border-dark mb-6"}
         [:div.flex.flex-col.space-y-4
-         [:h2.text-lg.font-semibold "Filter by Date Range"]
+         (layout/section-header "Filter by Date Range")
 
          [:div.grid.grid-cols-1.md:grid-cols-2.gap-4
              ;; Start Date input
           [:div
-           [:label.block.text-sm.font-medium.leading-6.text-gray-300
+           [:label.form-label
             {:for "start-date"} "Start Date"]
            [:div.mt-2
-            [:input.rounded-md.block.w-full.border.border-dark.bg-dark.text-gray-100.py-1.5.px-3.focus:ring-2.focus:ring-neon.focus:border-neon
-             {:type "date", :name "start-date", :value start-date-str}]]]
+            [:input.form-input
+             {:type "date", :id "start-date", :name "start-date", :value start-date-str}]]]
 
              ;; End Date input
           [:div
-           [:label.block.text-sm.font-medium.leading-6.text-gray-300
+           [:label.form-label
             {:for "end-date"} "End Date"]
            [:div.mt-2
-            [:input.rounded-md.block.w-full.border.border-dark.bg-dark.text-gray-100.py-1.5.px-3.focus:ring-2.focus:ring-neon.focus:border-neon
-             {:type "date", :name "end-date", :value end-date-str}]]]]
+            [:input.form-input
+             {:type "date", :id "end-date", :name "end-date", :value end-date-str}]]]]
 
             ;; Submit and Clear buttons
          [:div.flex.space-x-4
-          [:button.bg-neon.hover:bg-neon-bright.text-dark.font-bold.py-2.px-4.rounded
+          [:button.sd-btn.sd-btn-primary
            {:type "submit"} "Apply Filter"]
-          [:a.bg-dark.hover:bg-dark-light.text-gray-300.border.border-dark.font-bold.py-2.px-4.rounded.text-center
+          [:a.sd-btn
            {:href "/app/stats/meditation"} "Clear Filter"]]])
 
        [:div#meditation-stats-container.mt-8
@@ -185,19 +185,19 @@
         [:div.grid.grid-cols-1.gap-4.md:grid-cols-4.mb-6
          [:div.bg-dark-surface.p-6.rounded-lg.border.border-dark
           [:h3.text-sm.font-medium.text-gray-400 "Total Meditation Logs"]
-          [:p.text-3xl.font-bold.text-white total-logs]]
+          [:p.sd-big total-logs]]
 
          [:div.bg-dark-surface.p-6.rounded-lg.border.border-dark
           [:h3.text-sm.font-medium.text-gray-400 "Completed Meditation Logs"]
-          [:p.text-3xl.font-bold.text-white completed-count]]
+          [:p.sd-big completed-count]]
 
          [:div.bg-dark-surface.p-6.rounded-lg.border.border-dark
           [:h3.text-sm.font-medium.text-gray-400 "Average Duration"]
-          [:p.text-3xl.font-bold.text-neon avg-duration]]
+          [:p.sd-big avg-duration]]
 
          [:div.bg-dark-surface.p-6.rounded-lg.border.border-dark
           [:h3.text-sm.font-medium.text-gray-400 "Daily Average"]
           [:div.flex.flex-col
-           [:p.text-3xl.font-bold.text-neon avg-daily-duration]
+           [:p.sd-big avg-daily-duration]
            (when days-display
              [:p.text-sm.text-gray-400 days-display])]]]]]))))

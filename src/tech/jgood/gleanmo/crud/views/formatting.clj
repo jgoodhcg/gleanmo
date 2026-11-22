@@ -136,7 +136,7 @@
   [_ value _]
   (if (nil? value)
     [:span.text-secondary "—"]
-    [:span.bg-enum.text-white.text-xs.font-medium.px-2.py-0.5.rounded-full
+    [:span.sd-tag.text-sd-a2t
      (name value)]))
 
 (defmethod format-cell-value :set-enum
@@ -147,7 +147,7 @@
     :else
     [:div.flex.flex-wrap.gap-1
      (for [v (sort-by name values)]
-       [:span.bg-enum.text-white.text-xs.font-medium.px-2.py-0.5.rounded-full
+       [:span.sd-tag.text-sd-a2t
         (name v)])]))
 
 (defmethod format-cell-value :boolean-or-enum
@@ -159,7 +159,7 @@
                         (icons/check)]
                        [:span.text-red-500.flex.items-center
                         (icons/x)])
-    :else [:span.bg-enum.text-white.text-xs.font-medium.px-2.py-0.5.rounded-full
+    :else [:span.sd-tag.text-sd-a2t
            (name value)]))
 
 (defmethod format-cell-value :default

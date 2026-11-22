@@ -27,13 +27,13 @@
   [bristol-counts]
   (let [types          [[:b1 "1"] [:b2 "2"] [:b3 "3"] [:b4 "4"] [:b5 "5"]
                         [:b6 "6"] [:b7 "7"]]
-        bristol-colors {:b1 "bg-neon-azure",
-                        :b2 "bg-neon-azure",
-                        :b3 "bg-neon-azure",
-                        :b4 "bg-neon-lime",
-                        :b5 "bg-neon-azure",
-                        :b6 "bg-neon-azure",
-                        :b7 "bg-neon-pink"}]
+        bristol-colors {:b1 "bg-sd-a2t",
+                        :b2 "bg-sd-a2t",
+                        :b3 "bg-sd-a2t",
+                        :b4 "bg-sd-a3t",
+                        :b5 "bg-sd-a2t",
+                        :b6 "bg-sd-a2t",
+                        :b7 "bg-sd-warnt"}]
     [:div.mt-3
      [:p.text-xs.text-gray-400.mb-1 "Bristol Types:"]
      [:div
@@ -46,8 +46,8 @@
            ;; Stack of segments for each occurrence
            [:div.w-full.flex.flex-col-reverse.gap-1
             (for [i (range cnt)]
-              [:div.w-full.opacity-70.h-1
-               {:key i, :class color}])]
+              [:div.w-full.opacity-60
+               {:key i, :class (str "h-0.5 " color)}])]
            [:p.text-xs.text-gray-500.mt-1
             label]]))]]))
 
@@ -144,38 +144,38 @@
 
          ;; Simple Frequency Statistics
        [:div.mb-8
-        [:h2.text-xl.font-semibold.mb-4.text-neon "BM Log Frequency"]
+        (layout/section-header "BM Log Frequency")
           ;; First row: 7, 14, 28 days
         [:div.grid.grid-cols-1.md:grid-cols-3.gap-4.mb-4
 
-         [:div.bg-dark-light.p-4.rounded-lg.border.border-neon
-          [:h3.text-lg.font-medium.text-neon "Last 7 Days"]
-          [:p.text-3xl.font-bold.text-white count-7]
+         [:div.p-4.rounded-xl.border-2.border-sd-row
+          [:h3.sd-label.text-sd-a3t "Last 7 Days"]
+          [:p.sd-big count-7]
           [:p.text-sm.text-gray-400
            (str (format "%.1f" (/ count-7 7.0)) " per day")]
           (bristol-chart bristol-7)]
 
-         [:div.bg-dark-light.p-4.rounded-lg.border.border-neon
-          [:h3.text-lg.font-medium.text-neon "Last 14 Days"]
-          [:p.text-3xl.font-bold.text-white count-14]
+         [:div.p-4.rounded-xl.border-2.border-sd-row
+          [:h3.sd-label.text-sd-a3t "Last 14 Days"]
+          [:p.sd-big count-14]
           [:p.text-sm.text-gray-400
            (str (format "%.1f" (/ count-14 14.0)) " per day")]
           (bristol-chart bristol-14)]
 
-         [:div.bg-dark-light.p-4.rounded-lg.border.border-neon
-          [:h3.text-lg.font-medium.text-neon "Last 28 Days"]
-          [:p.text-3xl.font-bold.text-white count-28]
+         [:div.p-4.rounded-xl.border-2.border-sd-row
+          [:h3.sd-label.text-sd-a3t "Last 28 Days"]
+          [:p.sd-big count-28]
           [:p.text-sm.text-gray-400
            (str (format "%.1f" (/ count-28 28.0)) " per day")]
           (bristol-chart bristol-28)]]
 
           ;; Second row: All Time (larger card)
         [:div.grid.grid-cols-1.lg:grid-cols-2.gap-4
-         [:div.bg-dark-light.p-6.rounded-lg.border.border-neon.lg:col-span-2
-          [:h3.text-xl.font-medium.text-neon "All Time"]
+         [:div.p-6.rounded-xl.border-2.border-sd-row.lg:col-span-2
+          [:h3.sd-label.text-sd-a3t "All Time"]
           [:div.flex.flex-col.lg:flex-row.lg:items-start.lg:justify-between
            [:div.mb-4.lg:mb-0
-            [:p.text-4xl.font-bold.text-white count-all]
+            [:p.sd-big count-all]
             [:p.text-sm.text-gray-400
              (or (:time-span-repr all-time-data) "No data")]
             [:p.text-sm.text-gray-400
@@ -185,6 +185,6 @@
 
          ;; Link to CRUD interface
        [:div.mt-8
-        [:a.text-neon.hover:text-white.underline
+        [:a.sd-btn
          {:href "/app/crud/list/bm-log"}
          "View all BM logs →"]]]))))

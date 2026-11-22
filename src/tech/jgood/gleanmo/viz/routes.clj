@@ -2,7 +2,7 @@
   (:require
    [cheshire.core :as json]
    [clojure.string :as str]
-   [tech.jgood.gleanmo.app.shared :refer [side-bar]]
+   [tech.jgood.gleanmo.app.layout :as layout]
    [tech.jgood.gleanmo.db.queries :as queries]
    [tech.jgood.gleanmo.db.relation-labels :as rel]
    [tech.jgood.gleanmo.schema.utils :as schema-utils]
@@ -85,27 +85,27 @@
     {:backgroundColor "transparent"
      :title {:text (str "Activity Calendar - " year-range)
              :left "center"
-             :textStyle {:color "#c9d1d9"
+             :textStyle {:color "var(--sd-ink)"
                          :fontSize 16
                          :fontWeight "bold"}}
-     :tooltip {:backgroundColor "rgba(22, 27, 34, 0.95)"
-               :borderColor "#30363d"
-               :textStyle {:color "#c9d1d9"}}
+     :tooltip {:backgroundColor "var(--sd-bg)"
+               :borderColor "var(--sd-row)"
+               :textStyle {:color "var(--sd-ink)"}}
      :calendar {:range year-range
                 :cellSize [12, 12]  ; Smaller cells for mobile
                 :orient "vertical"   ; KEY: Vertical orientation for mobile
                 :left 50             ; More space for month labels
                 :right 20
                 :top 60
-                :itemStyle {:color "#161b22"      ; Dark surface for empty cells
+                :itemStyle {:color "var(--sd-row)"      ; Dark surface for empty cells
                             :borderWidth 1
-                            :borderColor "#30363d"}
+                            :borderColor "var(--sd-row)"}
                 :dayLabel {:show true
-                           :color "#8b949e"
+                           :color "var(--sd-sub)"
                            :fontSize 9     ; Smaller font for mobile
                            :margin 8}
                 :monthLabel {:show true
-                             :color "#c9d1d9"
+                             :color "var(--sd-ink)"
                              :fontSize 11   ; Slightly larger for better readability
                              :fontWeight "bold"
                              :margin 10     ; Add margin for spacing
@@ -116,7 +116,7 @@
                :coordinateSystem "calendar"
                :data chart-data
                :itemStyle {:borderRadius 2}
-               :emphasis {:itemStyle {:borderColor "#ffd400"  ; Gold highlight
+               :emphasis {:itemStyle {:borderColor "var(--sd-a1)"  ; Gold highlight
                                       :borderWidth 2}}}]}))
 
 (defn generate-calendar-heatmap-config
@@ -126,22 +126,24 @@
     {:backgroundColor "transparent"
      :title {:text (str "Activity Calendar - " year-range)
              :left "center"
-             :textStyle {:color "#c9d1d9"
+             :textStyle {:color "var(--sd-ink)"
                          :fontSize 18
                          :fontWeight "bold"}}
-     :tooltip {:backgroundColor "rgba(22, 27, 34, 0.95)"
-               :borderColor "#30363d"
-               :textStyle {:color "#c9d1d9"}}
+     :tooltip {:backgroundColor "var(--sd-bg)"
+               :borderColor "var(--sd-row)"
+               :textStyle {:color "var(--sd-ink)"}}
      :calendar {:range year-range
-                :cellSize [18, 18]
-                :itemStyle {:color "#161b22"      ; Dark surface for empty cells
+                :cellSize ["auto", 18]
+                :left 28
+                :right 10
+                :itemStyle {:color "var(--sd-row)"      ; Dark surface for empty cells
                             :borderWidth 1
-                            :borderColor "#30363d"}
+                            :borderColor "var(--sd-row)"}
                 :dayLabel {:show true
-                           :color "#8b949e"
+                           :color "var(--sd-sub)"
                            :fontSize 11}
                 :monthLabel {:show true
-                             :color "#c9d1d9"
+                             :color "var(--sd-ink)"
                              :fontSize 12
                              :fontWeight "bold"}
                 :yearLabel {:show false}}
@@ -150,7 +152,7 @@
                :coordinateSystem "calendar"
                :data chart-data
                :itemStyle {:borderRadius 2}
-               :emphasis {:itemStyle {:borderColor "#ffd400"  ; Gold highlight
+               :emphasis {:itemStyle {:borderColor "var(--sd-a1)"  ; Gold highlight
                                       :borderWidth 2}}}]}))
 
 (defn render-responsive-chart-section
@@ -192,30 +194,30 @@
 
 (def heatmap-layout-version
   "Cache-busting version for lazy-loaded heatmap year fragments."
-  "background-v1")
+  "spacedash-v1")
 
 (defn year-skeleton-card
   "Render a lazy-loaded year-card placeholder."
   [entity-str {:keys [year count]} trigger]
-  [:section.year-card.space-y-3
+  [:section.year-card.space-y-3.rounded-xl.border-2.border-sd-row.p-3
    {:hx-get     (str "/app/viz/" entity-str "/year/" year
                      "?layout=" heatmap-layout-version)
     :hx-trigger trigger
     :hx-target  "this"
     :hx-swap    "outerHTML"}
    [:div.flex.items-baseline.justify-between.gap-4
-    [:h2.text-xl.font-bold (str year)]
-    [:span.text-sm.text-gray-400 (str count " entries")]]
-   [:div.animate-pulse.bg-dark-surface.opacity-60
+    [:h2.sd-section-label (str year)]
+    [:span.text-sm.text-sd-sub (str count " entries")]]
+   [:div.bg-sd-row.rounded-lg
     {:style {:height (year-card-height count)}}]])
 
 (defn render-year-card
   "Render a populated heatmap year card."
   [year count desktop-config mobile-config]
-  [:section.year-card.space-y-3
+  [:section.year-card.space-y-3.rounded-xl.border-2.border-sd-row.p-3
    [:div.flex.items-baseline.justify-between.gap-4
-    [:h2.text-xl.font-bold (str year)]
-    [:span.text-sm.text-gray-400 (str count " entries")]]
+    [:h2.sd-section-label (str year)]
+    [:span.text-sm.text-sd-sub (str count " entries")]]
    (render-responsive-chart-section
     (str "activity-chart-" year)
     nil
@@ -234,7 +236,7 @@
        (year-skeleton-card entity-str year-info "load"))
      (when (seq earlier-years)
        [:details.space-y-5
-        [:summary.cursor-pointer.font-semibold
+        [:summary.sd-btn.cursor-pointer
          (str "Show " (count earlier-years) " earlier years - "
               earlier-count " entries")]
         [:div.mt-5.space-y-10
@@ -244,8 +246,7 @@
 (defn no-data-panel
   "Render the empty state for an entity with no heatmap data."
   [entity-str]
-  [:div.py-6
-   [:p.text-gray-300 (str "No " entity-str " activity found.")]])
+  (layout/empty-state {:message (str "No " entity-str " activity found.")}))
 
 (defn viz-year-fragment
   "Build the heatmap fragment for one entity year."
@@ -311,24 +312,21 @@
                          :user-settings settings))]
         (ui/page
          (assoc ctx ::ui/echarts true)
-         (side-bar
-          ctx
-          [:div.container.mx-auto.p-6
-           [:h1.text-3xl.font-bold.mb-6
-            (str "Visualizations - " (str/capitalize entity-str))]
-           [:p.mb-6.text-gray-600
-            (str "Temporal pattern: " (name (:pattern temporal-pattern)))]
+         (layout/page-shell
+          ctx {:width :wide}
+          (layout/page-header
+           {:title (str "Visualizations - " (str/capitalize entity-str))
+            :subtitle (str "Temporal pattern: " (name (:pattern temporal-pattern)))})
+          (if (seq years)
+            (render-year-list entity-str years)
+            (no-data-panel entity-str)))))
 
-           (if (seq years)
-             (render-year-list entity-str years)
-             (no-data-panel entity-str))])))
-
-      ;; No temporal pattern detected
       (ui/page
        ctx
-       [:div.container.mx-auto.p-6
-        [:h1.text-3xl.font-bold.mb-6 "No Visualizations Available"]
-        [:p (str "No temporal patterns detected in " entity-str " schema.")]]))))
+       (layout/page-shell
+        ctx {:width :wide}
+        (layout/page-header {:title "No Visualizations Available"})
+        [:p (str "No temporal patterns detected in " entity-str " schema.")])))))
 
 (defn gen-routes
   "Generate visualization routes for an entity, similar to CRUD gen-routes."

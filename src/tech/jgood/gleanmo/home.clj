@@ -1,6 +1,7 @@
 (ns tech.jgood.gleanmo.home
   (:require [com.biffweb :as biff]
             [tech.jgood.gleanmo.app.layout :as layout]
+            [tech.jgood.gleanmo.app.shared :as shared]
             [tech.jgood.gleanmo.home.sample-charts :as charts]
             [tech.jgood.gleanmo.middleware :as mid]
             [tech.jgood.gleanmo.ui :as ui]
@@ -36,23 +37,23 @@
   [{:keys [title detail chart]} & {:keys [class]}]
   (layout/card
    {:class class}
-   [:div.text-sm.font-semibold.text-gray-200 title]
+   [:div.sd-label.text-sd-a3t title]
    [:div.text-xs.text-gray-500.mt-1.mb-3 detail]
    chart))
 
 (defn home-page [{:keys [params] :as ctx}]
   (ui/page
    ctx
-   [:div.min-h-screen.bg-dark-bg.font-mono.text-gray-200
+   (shared/public-frame
     [:header.border-b.border-dark
-     [:div.max-w-4xl.mx-auto.px-4.py-4.flex.items-center.justify-between.gap-4
-      [:span.text-sm.font-bold.tracking-widest "GLEANMO"]
-      [:nav.flex.items-center.gap-4.text-sm
-       [:a.link {:href "/signin"} "sign in"]
-       [:a.link {:href "/signup"} "sign up"]
-       [:a.text-gray-400 {:href lp-github-url :aria-label "Gleanmo on GitHub"}
+     [:div.max-w-4xl.mx-auto.py-3
+      [:nav.flex.flex-wrap.items-center.gap-2 {:aria-label "Account"}
+       [:a.sd-btn {:href "/signin"} "Sign in"]
+       [:a.sd-btn.sd-btn-primary {:href "/signup"} "Sign up"]
+       [:a.sd-btn.sd-btn-icon
+        {:href lp-github-url :aria-label "Gleanmo on GitHub" :title "Gleanmo on GitHub"}
         (lp-icon :gh "w-5 h-5")]]]]
-    [:main.max-w-4xl.mx-auto.px-4.py-8.space-y-8
+    [:main.max-w-4xl.mx-auto.py-8.space-y-8
      [:ul.list-disc.pl-5.space-y-2.text-sm.leading-relaxed.text-gray-300
       (for [line about-lines]
         [:li {:key line} line])]
@@ -65,51 +66,45 @@
        (sample-chart (charts/reading-finished))
        (sample-chart (charts/reading-audiobook))]]]
     [:footer.border-t.border-dark
-     [:div.max-w-4xl.mx-auto.px-4.py-4.text-xs.text-gray-500
+     [:div.max-w-4xl.mx-auto.py-4.text-xs.text-sd-sub
       "Built by "
       [:a.link {:href "https://github.com/jgoodhcg"} "jgoodhcg"]
       " · "
       [:a.link {:href lp-github-url} "source"]]]
     (when-some [error (:error params)]
-      [:div.lp-toast.rounded-md.border.border-dark.bg-dark-surface.px-4.py-2.text-sm.text-rose-400
+      [:div.lp-toast.rounded-md.border.border-dark.bg-dark-surface.px-4.py-2.text-sm.text-sd-warnt
        (case error
          "not-signed-in" "You must be signed in to view that page."
-         "There was an error.")])]))
+         "There was an error.")]))))
 
 ;; --- auth pages -------------------------------------------------------------
 
 (defn- lp-auth-shell
-  "Landing-styled shell for the auth pages: dark backdrop, minimal header
-  linking home, and a centered card."
+  "Render an authentication page with the public frame and a shared card."
   [ctx & content]
   (ui/page
    ctx
-   [:div.lp-landing.min-h-screen.font-mono.text-slate-200.lp-hero-glow
-    [:header.border-b.border-lp-rule.lp-header-blur
-     [:div.max-w-6xl.mx-auto.px-8.py-4.flex.items-center.justify-between.gap-4
-      [:a.flex.items-center.gap-2.no-underline.text-slate-200 {:href "/"}
-       [:span.block.w-4.h-4.rounded.bg-lp-accent]
-       [:span.text-sm.font-bold.tracking-widest "GLEANMO"]]
-      [:a.text-slate-400 {:href lp-github-url :aria-label "Gleanmo on GitHub"}
-       (lp-icon :gh "w-5 h-5")]]]
-    [:main.max-w-md.mx-auto.px-6.py-16
-     (into [:div.lp-surface.border.border-lp-edge.rounded-xl.p-8] content)]]))
+   (shared/public-frame
+    [:header.max-w-md.mx-auto.flex.justify-end
+     [:a.sd-btn.sd-btn-icon
+      {:href lp-github-url :aria-label "Gleanmo on GitHub" :title "Gleanmo on GitHub"}
+      (lp-icon :gh "w-5 h-5")]]
+    [:main.max-w-md.mx-auto.py-8
+     (apply layout/card content)])))
 
 (defn- lp-email-input [attrs]
-  [:input.w-full.rounded-lg.border.border-lp-edge-2.px-4.text-sm.text-slate-200
-   (merge {:class "py-2.5 bg-transparent placeholder:text-slate-600 focus:outline-none focus:border-lp-accent"}
-          attrs)])
+  [:input.form-input.w-full attrs])
 
 (defn- lp-submit-btn [attrs label]
-  [:button.w-full.mt-3.rounded-lg.bg-lp-accent.px-5.text-sm.font-semibold.text-lp-accent-ink
-   (update (merge {:type "submit"} attrs) :class #(str "py-2.5 " %))
+  [:button.sd-btn.sd-btn-primary.w-full.mt-3
+   (merge {:type "submit"} attrs)
    label])
 
 (defn- lp-auth-error
   "Error banner for auth cards. `msgs` maps error codes to copy."
   [error msgs]
   (when error
-    [:p.mt-3.text-sm.leading-normal.text-rose-400
+    [:p.mt-3.text-sm.leading-normal.text-sd-warnt
      (get msgs error "There was an error.")]))
 
 (defn- lp-recaptcha-attrs [site-key callback]
@@ -128,16 +123,16 @@
 (defn link-sent [{:keys [params] :as ctx}]
   (lp-auth-shell
    ctx
-   [:h2.text-xl.font-bold.text-slate-100 "Check your inbox"]
-   [:p.mt-3.text-sm.leading-relaxed.text-slate-400
+   [:h1.sd-title "Check your inbox"]
+   [:p.mt-3.text-sm.leading-relaxed.text-sd-sub
     "We've sent a sign-in link to "
-    [:span.font-semibold.text-slate-200 (:email params)] "."]))
+    [:span.font-semibold.text-sd-ink (:email params)] "."]))
 
 (defn verify-email-page [{:keys [params] :as ctx}]
   (lp-auth-shell
    ctx
-   [:h2.text-xl.font-bold.text-slate-100 (str "Sign up for " settings/app-name)]
-   [:p.mt-3.text-sm.leading-relaxed.text-slate-400
+   [:h1.sd-title (str "Sign up for " settings/app-name)]
+   [:p.mt-3.text-sm.leading-relaxed.text-sd-sub
     "It looks like you opened this link on a different device or browser than the one "
     "you signed up on. For verification, please enter the email you signed up with:"]
    [:div.mt-5
@@ -153,8 +148,8 @@
 (defn signin-page [{:keys [recaptcha/site-key params] :as ctx}]
   (lp-auth-shell
    (assoc ctx ::ui/recaptcha true)
-   [:h2.text-xl.font-bold.text-slate-100 (str "Sign in to " settings/app-name)]
-   [:p.mt-3.text-sm.leading-relaxed.text-slate-400
+   [:h1.sd-title (str "Sign in to " settings/app-name)]
+   [:p.mt-3.text-sm.leading-relaxed.text-sd-sub
     "We'll email you a 6-digit code — no password needed."]
    [:div.mt-5
     (biff/form
@@ -170,18 +165,18 @@
                   (assoc lp-send-errors
                          "invalid-link" "Invalid or expired link. Sign in to get a new link."
                          "not-signed-in" "You must be signed in to view that page."))
-   [:p.mt-5.text-sm.text-slate-400
+   [:p.mt-5.text-sm.text-sd-sub
     "Don't have an account yet? "
-    [:a.text-lp-accent.no-underline {:href "/signup"} "Sign up"] "."]
-   [:div.mt-4.text-xs.text-slate-600 biff/recaptcha-disclosure]))
+    [:a.link {:href "/signup"} "Sign up"] "."]
+   [:div.mt-4.text-xs.text-sd-sub biff/recaptcha-disclosure]))
 
 (defn enter-code-page [{:keys [recaptcha/site-key params] :as ctx}]
   (lp-auth-shell
    (assoc ctx ::ui/recaptcha true)
-   [:h2.text-xl.font-bold.text-slate-100 "Enter your code"]
-   [:p.mt-3.text-sm.leading-relaxed.text-slate-400
+   [:h1.sd-title "Enter your code"]
+   [:p.mt-3.text-sm.leading-relaxed.text-sd-sub
     "Enter the 6-digit code that we sent to "
-    [:span.font-semibold.text-slate-200 (:email params)] "."]
+    [:span.font-semibold.text-sd-ink (:email params)] "."]
    [:div.mt-5
     (biff/form
      {:action "/auth/verify-code"
@@ -201,15 +196,15 @@
       :hidden {:email (:email params)
                :on-error "/signin"}}
      (biff/recaptcha-callback "submitSignin" "signin")
-     [:button.text-sm.text-lp-accent
+     [:button.sd-btn
       (merge (lp-recaptcha-attrs site-key "submitSignin") {:type "submit"})
       "Send another code"])]))
 
 (defn signup-page [{:keys [recaptcha/site-key params] :as ctx}]
   (lp-auth-shell
    (assoc ctx ::ui/recaptcha true)
-   [:h2.text-xl.font-bold.text-slate-100 (str "Sign up for " settings/app-name)]
-   [:p.mt-3.text-sm.leading-relaxed.text-slate-400
+   [:h1.sd-title (str "Sign up for " settings/app-name)]
+   [:p.mt-3.text-sm.leading-relaxed.text-sd-sub
     "We'll email you a magic link — no password needed."]
    [:div.mt-5
     (biff/form
@@ -222,10 +217,10 @@
                       :placeholder "Enter your email address"})
      (lp-submit-btn (lp-recaptcha-attrs site-key "submitSignup") "Sign up"))]
    (lp-auth-error (:error params) lp-send-errors)
-   [:p.mt-5.text-sm.text-slate-400
+   [:p.mt-5.text-sm.text-sd-sub
     "Already have an account? "
-    [:a.text-lp-accent.no-underline {:href "/signin"} "Sign in"] "."]
-   [:div.mt-4.text-xs.text-slate-600 biff/recaptcha-disclosure]))
+    [:a.link {:href "/signin"} "Sign in"] "."]
+   [:div.mt-4.text-xs.text-sd-sub biff/recaptcha-disclosure]))
 
 (def module
   {:routes [["" {:middleware [mid/wrap-redirect-signed-in]}

@@ -30,8 +30,7 @@
       ;; Check that the form action includes the user ID
       (let [form-attrs (second result)]
         (is (= (str "/app/users/" user-id "/settings/turn-off-sensitive") (:action form-attrs)))
-        (is (= "post" (:method form-attrs)))
-        (is (= "inline" (:class form-attrs))))))
+        (is (= "post" (:method form-attrs))))))
 
   (testing "should contain button element"
     (let [user-id (UUID/randomUUID)
@@ -66,7 +65,7 @@
               result (shared/side-bar sidebar-ctx [:div "test content"])]
           ;; Should return a valid hiccup structure
           (is (vector? result))
-          (is (= :div.flex.min-h-screen.overflow-x-hidden (first result)))))))
+          (is (some #{"test content"} (tree-seq coll? seq result)))))))
 
   (testing "should handle missing user gracefully"
     (with-open [node (test-xtdb-node [])]
@@ -78,7 +77,7 @@
             result (shared/side-bar sidebar-ctx [:div "test content"])]
         ;; Should still return a valid structure even with no user data
         (is (vector? result))
-        (is (= :div.flex.min-h-screen.overflow-x-hidden (first result))))))
+        (is (some #{"test content"} (tree-seq coll? seq result))))))
 
   (testing "should default to false for show-sensitive when no settings exist"
     (with-open [node (test-xtdb-node [])]
@@ -106,8 +105,7 @@
       ;; Check that the form action includes the user ID
       (let [form-attrs (second result)]
         (is (= (str "/app/users/" user-id "/settings/turn-off-archived") (:action form-attrs)))
-        (is (= "post" (:method form-attrs)))
-        (is (= "inline" (:class form-attrs))))))
+        (is (= "post" (:method form-attrs))))))
 
   (testing "should contain button element for archived button"
     (let [user-id (UUID/randomUUID)

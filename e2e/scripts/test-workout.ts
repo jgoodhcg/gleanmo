@@ -113,7 +113,7 @@ async function main() {
     // same log form still sitting under it — not dropped into the history.
     await expect(page.getByText('SET 2 · STOPPED')).toBeVisible();
     await expect(page.locator('[data-set-card]')).toHaveCount(1);
-    const stoppedClock = await page.locator('#wk-stopped-panel .tabular-nums')
+    const stoppedClock = await page.locator('#wk-stopped-panel [data-stopped-clock]')
       .first().innerText();
     expect(stoppedClock).toMatch(/^\d+:\d\d$/);
     await expect(page.locator('#wk-form-card')).not.toHaveClass(/hidden/);
@@ -131,7 +131,7 @@ async function main() {
 
     // Logging from the stopped state writes into set 2 and leaves its clock
     // alone — the whole point of stopping before reaching for the picker.
-    const stoppedAgain = await page.locator('#wk-stopped-panel .tabular-nums')
+    const stoppedAgain = await page.locator('#wk-stopped-panel [data-stopped-clock]')
       .first().innerText();
     await page.locator('#wk-line-form [name="reps"]').fill('7');
     await page.locator('#wk-log-primary').click();

@@ -145,6 +145,17 @@ async function main() {
     }
     console.log('  [✓] restored back onto the wall');
 
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto(BASE_URL + '/app/boulder/session');
+    await page.locator('input[name="gym"]').fill('E2E Gym');
+    await page.getByRole('button', { name: 'Start session', exact: true }).click();
+    await page.getByRole('button', { name: 'End session', exact: true }).click();
+    await page.locator('a[href$="/summary"]').first().click();
+    await expect(page.getByRole('heading', { name: 'E2E Gym session' })).toBeVisible();
+    await expect(page.getByText('No attempts in this session.')).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+    console.log('  [✓] session summary is reachable on mobile');
+
     console.log('\n=== Test Passed ===\n');
   } catch (error) {
     console.error('\n=== Test Failed ===');

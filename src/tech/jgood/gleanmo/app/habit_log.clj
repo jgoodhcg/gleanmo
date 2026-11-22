@@ -94,10 +94,12 @@
 
          ;; Habit selection dropdown
        [:div.mb-6
-        [:label.block.text-sm.font-medium.text-gray-400 "Select a habit:"]
+        [:label.form-label {:for "habit-pattern-select"} "Select a habit"]
         [:div.mt-1
          [:select.form-select
-          {:onchange "window.location.href=this.value;"}
+          {:id "habit-pattern-select"
+           :data-enhance "choices"
+           :onchange "window.location.href=this.value;"}
           [:option {:value base-url} "-- Select habit --"]
           (for [{id :xt/id, habit-label :habit/label} all-habits]
             [:option
@@ -171,10 +173,10 @@
          ;; dates exist)
        (when (and habit-id (seq habit-log-dates))
          [:div.mb-4
-          [:button.bg-neon-cyan.hover:bg-opacity-80.text-black.font-bold.py-2.px-4.rounded.flex.items-center
+          [:button.sd-btn.sd-btn-primary
            {:id      "copy-dates-btn",
             :onclick (str "copyToClipboard(`" dates-only-text "`)")}
-           (icons/copy {:class "w-4 h-4 mr-2"})
+           (icons/copy)
            "Copy Dates"]])
 
          ;; Hidden textarea containing just the dates for copying

@@ -220,9 +220,9 @@
 (defn- frame-top
   "The top frame bar: brand tab, long a1 segment, short a2, the a4 clock, and
    the a3 end cap."
-  []
+  [home-url]
   [:div.sd-ftop
-   [:a.sd-fseg.sd-brand {:href "/app" :style {:background "var(--sd-a1)"}} "Gleanmo"]
+   [:a.sd-fseg.sd-brand {:href home-url :style {:background "var(--sd-a1)"}} "Gleanmo"]
    [:div.sd-fseg {:aria-hidden "true" :style {:background "var(--sd-a1)" :flex "1 1 auto"}}]
    [:div.sd-fseg {:aria-hidden "true" :style {:background "var(--sd-a2)" :flex "0 0 64px"}}]
    [:div.sd-fseg.sd-clock {:style {:background "var(--sd-a4)"}}
@@ -237,6 +237,16 @@
    [:div.sd-fseg {:style {:background "var(--sd-a1)" :flex "1 1 auto" :max-height "40vh"}}]
    [:div.sd-fseg {:style {:background "var(--sd-a4)" :flex "0 0 56px"}}]
    [:div.sd-fseg {:style {:background "var(--sd-a2)" :flex "1 1 auto"}}]])
+
+(defn public-frame
+  "Render the Spacedash frame for a page without an authenticated menu."
+  [& content]
+  [:div.sd-frame
+   (frame-top "/")
+   (frame-left)
+   [:div.sd-fmain
+    [:div.sd-fillet {:aria-hidden "true"}]
+    (into [:div.sd-content] content)]])
 
 (defn side-bar
   "The authenticated app shell: the Spacedash frame around the menu column
@@ -256,7 +266,7 @@
        :class
        "sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-50 focus:bg-sd-bg focus:px-4 focus:py-2 focus:rounded"}
       "Skip to content"]
-     (frame-top)
+     (frame-top "/app")
      (frame-left)
      [:div.sd-fmain
       [:div.sd-fillet {:aria-hidden "true"}]

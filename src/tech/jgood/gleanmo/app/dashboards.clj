@@ -14,18 +14,17 @@
    `ui.icons` (called at card size, tinted with the card accent) or an entity
    key, which is looked up in the entity icon registry."
   [title description href icon color-class]
-  [:a.block.group {:href href}
-   [:div.bg-dark-surface.rounded-lg.p-6.border.border-dark.transition-all.duration-300.hover:shadow-lg.hover:transform.hover:scale-105
-    {:class (str "hover:border-" color-class)}
-    [:div.flex.items-center.mb-3
-     [:div.w-12.h-12.rounded-lg.flex.items-center.justify-center.mr-4
-      {:class (str "bg-" color-class ".bg-opacity-20")}
-      (let [opts {:class (str "w-6 h-6 text-" color-class)}]
-        (if (keyword? icon)
-          (icons/entity-icon icon opts)
-          (icon opts)))]
-     [:h3.text-xl.font-semibold.text-white title]]
-    [:p.text-gray-400.text-sm description]]])
+  [:a.block.rounded-xl.no-underline.hover:text-sd-ink.focus-visible:outline.focus-visible:outline-2.focus-visible:outline-sd-a1
+   {:href href}
+   (layout/card
+    {:class "h-full transition-colors hover:border-sd-a3"}
+    [:div.flex.items-center.gap-3.mb-2
+     (let [opts {:class (str "w-6 h-6 shrink-0 " color-class)}]
+       (if (keyword? icon)
+         (icons/entity-icon icon opts)
+         (icon opts)))
+     [:h3.sd-section-label.text-sd-ink title]]
+    [:p.text-sd-sub.text-sm.mb-0 description])])
 
 (defn- icon-label
   "A section header label led by an icon."
@@ -51,35 +50,35 @@
     [:div.grid.grid-cols-1.md:grid-cols-2.gap-6
      (dashboard-card "Goals"
                      "Targets, weekly rhythms, and books to finish, from your logs"
-                     "/app/goals" :goal "neon-cyan")
+                     "/app/goals" :goal "text-sd-a1t")
      (dashboard-card "Retire / Restore Problems"
                      "Bulk-manage which problems are on the wall"
-                     "/app/boulder/problems" :boulder-problem "neon-lime")]
+                     "/app/boulder/problems" :boulder-problem "text-sd-a3t")]
 
     (layout/section-header "ENTITIES")
     [:div.grid.grid-cols-1.md:grid-cols-2.gap-6
      (dashboard-card "Tasks" "Things to do, with behavioral signals"
-                     "/app/crud/task" :task "neon-lime")
+                     "/app/crud/task" :task "text-sd-a3t")
      (dashboard-card "Habits" "Daily routines you want to track"
-                     "/app/crud/habit" :habit "neon-cyan")
+                     "/app/crud/habit" :habit "text-sd-a1t")
      (dashboard-card "Meditations" "Types of meditation practices"
-                     "/app/crud/meditation" :meditation "neon-cyan")
+                     "/app/crud/meditation" :meditation "text-sd-a1t")
      (dashboard-card "Medications" "Medications and dosages"
-                     "/app/crud/medication" :medication "neon-pink")
+                     "/app/crud/medication" :medication "text-sd-a2t")
      (dashboard-card "Locations" "Places where activities happen"
-                     "/app/crud/location" :location "neon-azure")
+                     "/app/crud/location" :location "text-sd-a3t")
      (dashboard-card "Projects" "Time tracking projects"
-                     "/app/crud/project" :project "neon-yellow")
+                     "/app/crud/project" :project "text-sd-a4t")
      (dashboard-card "Books" "Books you're reading or have read"
-                     "/app/crud/book" :book "neon-azure")
+                     "/app/crud/book" :book "text-sd-a3t")
      (dashboard-card "Book Sources" "Where books come from"
-                     "/app/crud/book-source" :book-source "neon-azure")
+                     "/app/crud/book-source" :book-source "text-sd-a3t")
      (dashboard-card "Exercises" "Exercise definitions for workouts"
-                     "/app/crud/exercise" :exercise "neon-pink")
+                     "/app/crud/exercise" :exercise "text-sd-a2t")
      (dashboard-card "Boulder Problems" "Gym problems, walls, and holds"
-                     "/app/crud/boulder-problem" :boulder-problem "neon-lime")
+                     "/app/crud/boulder-problem" :boulder-problem "text-sd-a3t")
      (dashboard-card "Symptom Episodes" "Illness or injury periods"
-                     "/app/crud/symptom-episode" :symptom-episode "neon-pink")])))
+                     "/app/crud/symptom-episode" :symptom-episode "text-sd-a2t")])))
 
 (defn activity-logs-dashboard
   "Dashboard for viewing activity logs"
@@ -93,32 +92,32 @@
       :subtitle "View and manage your logged activities"})
     [:div.grid.grid-cols-1.md:grid-cols-2.gap-6
      (dashboard-card "Habit Logs" "Habit completion records"
-                     "/app/crud/habit-log" :habit-log "neon-lime")
+                     "/app/crud/habit-log" :habit-log "text-sd-a3t")
      (dashboard-card "Meditation Logs" "Meditation session records"
-                     "/app/crud/meditation-log" :meditation-log "neon-cyan")
+                     "/app/crud/meditation-log" :meditation-log "text-sd-a1t")
      (when (show-bm-logs? ctx)
        (dashboard-card "BM Logs" "BM tracking entries"
-                       "/app/crud/bm-log" :bm-log "neon-azure"))
+                       "/app/crud/bm-log" :bm-log "text-sd-a3t"))
      (dashboard-card "Medication Logs" "Medication intake records"
-                     "/app/crud/medication-log" :medication-log "neon-pink")
+                     "/app/crud/medication-log" :medication-log "text-sd-a2t")
      (dashboard-card "Project Logs" "Time tracking entries"
-                     "/app/crud/project-log" :project-log "neon-yellow")
+                     "/app/crud/project-log" :project-log "text-sd-a4t")
      (dashboard-card "Reading Logs" "Book reading session records"
-                     "/app/crud/reading-log" :reading-log "neon-azure")
+                     "/app/crud/reading-log" :reading-log "text-sd-a3t")
      (dashboard-card "Symptom Logs" "Symptom entries and vitals"
-                     "/app/crud/symptom-log" :symptom-log "neon-pink")
+                     "/app/crud/symptom-log" :symptom-log "text-sd-a2t")
      (dashboard-card "Mood Logs" "Mood, energy, and stress check-ins"
-                     "/app/crud/mood-log" :mood-log "neon-cyan")
+                     "/app/crud/mood-log" :mood-log "text-sd-a1t")
      (dashboard-card "Exercise Sessions" "Workout session records"
-                     "/app/crud/exercise-session" :exercise-session "neon-pink")
+                     "/app/crud/exercise-session" :exercise-session "text-sd-a2t")
      (dashboard-card "Exercise Sets" "Timed sets within workouts"
-                     "/app/crud/exercise-set" :exercise-set "neon-pink")
+                     "/app/crud/exercise-set" :exercise-set "text-sd-a2t")
      (dashboard-card "Exercise Lines" "Reps/weight of an exercise within a set"
-                     "/app/crud/exercise-line" :exercise-line "neon-pink")
+                     "/app/crud/exercise-line" :exercise-line "text-sd-a2t")
      (dashboard-card "Boulder Sessions" "Climbing gym sessions"
-                     "/app/crud/boulder-session" :boulder-session "neon-lime")
+                     "/app/crud/boulder-session" :boulder-session "text-sd-a3t")
      (dashboard-card "Boulder Attempts" "Problem attempts and sends"
-                     "/app/crud/boulder-attempt" :boulder-attempt "neon-lime")])))
+                     "/app/crud/boulder-attempt" :boulder-attempt "text-sd-a3t")])))
 
 (defn stats-dashboard
   "Dashboard for visualizations and statistics"
@@ -136,38 +135,38 @@
                           (icon-label icons/calendar-days "ACTIVITY CALENDARS"))]
 
      (dashboard-card "Habit Calendar" "Daily habit completion patterns"
-                     "/app/viz/habit-log" :habit-log "neon-lime")
+                     "/app/viz/habit-log" :habit-log "text-sd-a3t")
      (dashboard-card "Meditation Calendar" "Meditation session frequency"
-                     "/app/viz/meditation-log" :meditation-log "neon-cyan")
+                     "/app/viz/meditation-log" :meditation-log "text-sd-a1t")
      (when (show-bm-logs? ctx)
        (dashboard-card "BM Calendar" "BM tracking calendar"
-                       "/app/viz/bm-log" :bm-log "neon-azure"))
+                       "/app/viz/bm-log" :bm-log "text-sd-a3t"))
      (dashboard-card "Medication Calendar" "Medication intake calendar"
-                     "/app/viz/medication-log" :medication-log "neon-pink")
+                     "/app/viz/medication-log" :medication-log "text-sd-a2t")
      (dashboard-card "Project Calendar" "Time tracking calendar"
-                     "/app/viz/project-log" :project-log "neon-yellow")
+                     "/app/viz/project-log" :project-log "text-sd-a4t")
      (dashboard-card "Symptom Calendar" "Symptom log frequency"
-                     "/app/viz/symptom-log" :symptom-log "neon-pink")
+                     "/app/viz/symptom-log" :symptom-log "text-sd-a2t")
      (dashboard-card "Mood Calendar" "Mood check-in patterns"
-                     "/app/viz/mood-log" :mood-log "neon-cyan")
+                     "/app/viz/mood-log" :mood-log "text-sd-a1t")
      (dashboard-card "Exercise Calendar" "Workout session frequency"
-                     "/app/viz/exercise-session" :exercise-session "neon-pink")
+                     "/app/viz/exercise-session" :exercise-session "text-sd-a2t")
      (dashboard-card "Bouldering Calendar" "Climbing session frequency"
-                     "/app/viz/boulder-session" :boulder-session "neon-lime")
+                     "/app/viz/boulder-session" :boulder-session "text-sd-a3t")
 
       ;; Statistics
      [:div.lg:col-span-3.mt-4 (layout/section-header
                                (icon-label icons/chart-column "STATISTICS"))]
 
      (dashboard-card "Habit Patterns" "Pattern detection and date predictions"
-                     "/app/stats/habit-patterns" icons/search "neon-lime")
+                     "/app/stats/habit-patterns" icons/search "text-sd-a3t")
      (dashboard-card "Meditation Stats" "Session duration and frequency stats"
-                     "/app/stats/meditation" :meditation-log "neon-cyan")
+                     "/app/stats/meditation" :meditation-log "text-sd-a1t")
      (when (show-bm-logs? ctx)
        (dashboard-card "BM Stats" "BM tracking statistics"
-                       "/app/stats/bm" :bm-log "neon-azure"))
+                       "/app/stats/bm" :bm-log "text-sd-a3t"))
      (dashboard-card "Medication History" "Per-medication dosage timeline"
-                     "/app/stats/medication-history" :medication-log "neon-pink")])))
+                     "/app/stats/medication-history" :medication-log "text-sd-a2t")])))
 
 (def routes
   ["/dashboards" {}

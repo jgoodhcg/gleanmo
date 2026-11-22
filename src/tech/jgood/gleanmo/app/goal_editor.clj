@@ -189,6 +189,7 @@
      [:select.form-select
       {:id                  "measurement"
        :name                "measurement"
+       :data-enhance        "choices"
        :data-original-value (str (:measurement form))
        :hx-get              "/app/goals/editor"
        :hx-trigger          "change"
@@ -316,7 +317,7 @@
          [:div.mt-2
           (into [:select.form-select
                  {:id "progress-measure", :name "progress-measure",
-                  :data-original-value (str (:progress-measure form))}]
+                  :data-original-value (or (:progress-measure form) "pages")}]
                 (for [[v label] [["pages" "Pages"] ["chapters" "Chapters"]
                                  ["audio" "Audio position"]]]
                   [:option {:value v, :selected (= v (or (:progress-measure form)
@@ -336,6 +337,7 @@
    [:div.mt-2
     (into [:select.form-select
            {:id "time-zone", :name "time-zone", :required true,
+            :data-enhance "choices",
             :data-original-value (str (:time-zone form))}]
           (for [z (sort (ZoneId/getAvailableZoneIds))]
             [:option {:value z, :selected (= z (:time-zone form))} z]))]
@@ -355,7 +357,7 @@
        {:title    (if goal-id "Edit goal" "New goal")
         :subtitle "Progress is always computed from your logs; nothing is copied onto the goal."})
       (when (seq errors)
-        [:div.rounded-lg.border.border-red-500.bg-dark-surface.p-4.text-sm.text-red-300
+        [:div.rounded-lg.border.border-sd-warnt.bg-sd-row.p-4.text-sm.text-sd-warnt
          {:role "alert"}
          "The goal was not saved. Fix the highlighted fields below."])
       (biff/form

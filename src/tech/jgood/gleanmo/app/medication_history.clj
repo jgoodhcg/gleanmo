@@ -128,7 +128,7 @@
   [label value & [sub-value]]
   [:div.bg-dark-surface.p-6.rounded-lg.border.border-dark
    [:h3.text-sm.font-medium.text-gray-400 label]
-   [:p.text-3xl.font-bold {:class "text-sd-a1t"} value]
+   [:p.sd-big.text-sd-a1t value]
    (when sub-value
      [:p.text-sm.text-gray-400 sub-value])])
 
@@ -281,22 +281,21 @@
           [:div.grid.grid-cols-1.md:grid-cols-2.gap-4
            [:div
             [:label.form-label {:for "start-date"} "Start Date"]
-            [:input.form-input {:type "date" :name "start-date" :value start-date-str}]]
+            [:input.form-input {:type "date" :id "start-date" :name "start-date" :value start-date-str}]]
            [:div
             [:label.form-label {:for "end-date"} "End Date"]
-            [:input.form-input {:type "date" :name "end-date" :value end-date-str}]]]
+            [:input.form-input {:type "date" :id "end-date" :name "end-date" :value end-date-str}]]]
 
           ;; Preset buttons + actions
           [:div.flex.flex-wrap.items-center.gap-2
-           (for [[label preset-val] [["7d" "7d"] ["30d" "30d"] ["90d" "90d"] ["1yr" "1yr"]]]
-             [:a {:href  (str "/app/stats/medication-history?"
-                              (when selected-med (str "medication-id=" (:xt/id selected-med) "&"))
-                              "preset=" preset-val)
-                  :class (str "px-3 py-1 rounded text-sm font-medium border transition-all duration-200 "
-                              (if (= active-preset preset-val)
-                                "border-neon-gold bg-dark text-gold"
-                                "border-dark bg-dark-surface text-gray-300 hover:border-gold hover:text-gold"))}
-              label])
+           [:nav.sd-bar.sd-bar-sm {:aria-label "Date range presets"}
+            (for [[label preset-val] [["7d" "7d"] ["30d" "30d"] ["90d" "90d"] ["1yr" "1yr"]]]
+              [:a (cond-> {:href (str "/app/stats/medication-history?"
+                                      (when selected-med
+                                        (str "medication-id=" (:xt/id selected-med) "&"))
+                                      "preset=" preset-val)}
+                    (= active-preset preset-val) (assoc :aria-current "page"))
+               label])]
            [:div.flex-grow]
            [:button.form-button-primary.font-bold {:type "submit"} "Apply"]
            [:a.form-button-secondary.text-center

@@ -177,7 +177,10 @@
             ;; handler skips for an optional field, so the stored value
             ;; survives until a scale point is actually chosen.
             legacy   (when (and (some? value) (not (number? value)))
-                       (if (keyword? value) (name value) (str value)))]
+                       (if (keyword? value) (name value) (str value)))
+            original (or selected
+                         (when (and input-required (not legacy)) (ffirst options))
+                         "")]
         [:div
          [:label.form-label {:for input-name}
           input-label]
@@ -188,7 +191,7 @@
              :name                input-name,
              :required            input-required,
              :autocomplete        "off",
-             :data-original-value (or selected "")}
+             :data-original-value original}
             (when (or (not input-required) legacy)
               [:option {:value "", :selected (nil? selected)}
                (if legacy

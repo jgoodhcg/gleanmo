@@ -138,14 +138,14 @@
             "Sync now"])
           (biff/form
            {:action (str base-path "/disconnect"), :method "post"}
-           [:button.form-button-secondary
+           [:button.sd-btn.sd-btn-danger
             {:type "submit", :data-testid "cronometer-disconnect"}
             "Disconnect"])]])
        (when (queries/cronometer-connection-for-user (:biff/db ctx) user-id)
          [:p.text-sm.text-red-400
           "A connection is stored but cannot be decrypted with the current key. Reconnect to replace it."]))
      [:details {:open (nil? email)}
-      [:summary.text-sm.text-gray-400.cursor-pointer.py-1
+      [:summary.sd-btn.cursor-pointer
        (if email "Change credentials" "Connect an account")]
       [:div.mt-3 (layout/card (connect-form (some? email)))]]]))
 
@@ -154,7 +154,7 @@
   [:div.flex.items-baseline.justify-between.gap-3.py-2.border-t.border-dark
    {:data-testid "cronometer-count"}
    [:span.text-sm.text-gray-400 label]
-   [:span.text-sm.font-semibold.text-gray-200 n]])
+   [:span.text-sm.sd-num.font-semibold.text-sd-ink n]])
 
 (def ^:private macro-keys [:energy :protein :carbs :fat :fiber])
 
@@ -168,9 +168,9 @@
        [:div.grid.grid-cols-2.sm:grid-cols-5.gap-3
         (for [k macro-keys
               :let [{:keys [label unit]} (nutrients/by-key k)]]
-          [:div.rounded-lg.border.border-dark.p-3 {:key (name k)}
-           [:div.text-xs.text-gray-500 label]
-           [:div.text-lg.font-semibold.text-gray-200
+          [:div.rounded-xl.border-2.border-sd-row.p-3 {:key (name k)}
+           [:div.sd-label.text-sd-a3t label]
+           [:div.sd-num.text-lg.font-semibold.text-sd-ink
             (fmt-amount (get totals k 0))
             [:span.text-xs.text-gray-500.ml-1 (name unit)]]])]])))
 

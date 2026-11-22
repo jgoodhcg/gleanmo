@@ -660,7 +660,7 @@
                  [:button {:type "submit"
                            :class "sd-btn sd-btn-sm"}
                   "Resume timer"])]
-     [:div {:class "sd-big text-gray-400 mt-2"}
+     [:div {:class "sd-big text-gray-400 mt-2" :data-stopped-clock true}
       (fmt-clock (:exercise-set/beginning ex-set) (:exercise-set/end ex-set))]
      [:p.text-xs.text-gray-500.mt-1
       "Clock stopped and saved. Log what you did below."]]))
@@ -883,8 +883,8 @@
            "Nothing logged yet — hit Start set when you begin."]))]
 
      [:div.pt-4
-      [:a.link.text-xs {:href (str "/app/crud/form/exercise-session/edit/" session-id
-                                   "?redirect=" (redirect-param))}
+      [:a.sd-btn.sd-btn-sm {:href (str "/app/crud/form/exercise-session/edit/" session-id
+                                       "?redirect=" (redirect-param))}
        "edit session"]]
      (memory-region (when full? memory))
      (when-not full?
@@ -984,9 +984,9 @@
 
 (defn- stat-tile
   [label value]
-  [:div {:class "rounded-lg border border-dark bg-dark-surface px-4 py-3"}
-   [:div {:class "text-[10px] tracking-widest text-gray-500"} label]
-   [:div.text-xl.font-bold.text-white.tabular-nums.mt-0.5 value]])
+  (layout/card
+   [:div.sd-label.text-sd-a3t label]
+   [:div.sd-big.mt-1 value]))
 
 (defn- fmt-thousands [n] (format "%,d" (long n)))
 
@@ -1016,8 +1016,8 @@
     [:div.space-y-6
      (error-banner ctx)
      [:div
-      [:a.link.text-xs {:href screen-url} "← workout"]
-      [:h1.text-2xl.font-bold.text-white.mt-2
+      [:a.sd-btn.sd-btn-sm {:href screen-url} "← Workout"]
+      [:h1.sd-title.mt-3
        (or (:exercise-session/label session) "Workout session")]
       [:p.text-sm.text-gray-400.mt-1
        (str (fmt-session-start ctx (:exercise-session/beginning session))
@@ -1032,9 +1032,7 @@
       (stat-tile "VOLUME" (if (str/blank? volume) "—" volume))]
 
      [:div
-      [:div.flex.items-baseline.gap-3.mb-3
-       [:h2 {:class "text-[11px] font-bold tracking-widest text-gray-400"} "SETS"]
-       [:span {:class "flex-1 h-px bg-dark-border"}]]
+      (layout/section-header "Sets")
       (if (seq sets)
         [:div {:class "flex flex-col gap-2.5"}
          (for [[i ex-set] (map-indexed vector sets)]
@@ -1044,8 +1042,8 @@
          "No sets in this session."])]
 
      [:div.pt-2
-      [:a.link.text-xs {:href (str "/app/crud/form/exercise-session/edit/" session-id
-                                   "?redirect=" (redirect-param))}
+      [:a.sd-btn.sd-btn-sm {:href (str "/app/crud/form/exercise-session/edit/" session-id
+                                       "?redirect=" (redirect-param))}
        "edit session"]]
      ;; A finished session still gets the line editors — fixing a workout you
      ;; logged badly is exactly what this page is for.

@@ -154,7 +154,7 @@
        w.addEventListener('click',function(){
          wallChips.forEach(function(o){
            var on=o===w;
-           o.classList.toggle('is-on',on); });
+           o.setAttribute('aria-pressed',String(on)); });
          cards.forEach(function(c){
            if(c.dataset.problemCard==='__new__') return;
            c.classList.toggle('hidden',
@@ -268,7 +268,7 @@
         [:div {:class "sd-bar sd-bar-sm mb-2"}
          (for [[value label] (cons ["__all__" "all"] (map (juxt identity identity) walls))]
            [:button {:type "button" :data-wall-chip value
-                     :class (when (= value "__all__") "is-on")}
+                     :aria-pressed (str (= value "__all__"))}
             label])])
       [:div {:class "flex flex-col gap-1.5 max-h-64 overflow-y-auto"}
        (for [p available]
@@ -407,8 +407,8 @@
          "Nothing logged yet — climb, then log the attempt here."])]
 
      [:div.pt-4
-      [:a.link.text-xs {:href (str "/app/crud/form/boulder-session/edit/" session-id
-                                   "?redirect=" (redirect-param))}
+      [:a.sd-btn.sd-btn-sm {:href (str "/app/crud/form/boulder-session/edit/" session-id
+                                       "?redirect=" (redirect-param))}
        "edit session"]]
      [:script (biff/unsafe (str tick-script "\n" form-script))]]))
 
@@ -446,9 +446,9 @@
 
 (defn- stat-tile
   [label value]
-  [:div {:class "rounded-lg border border-dark bg-dark-surface px-4 py-3"}
-   [:div {:class "text-[10px] tracking-widest text-gray-500"} label]
-   [:div.text-xl.font-bold.text-white.tabular-nums.mt-0.5 value]])
+  (layout/card
+   [:div.sd-label.text-sd-a3t label]
+   [:div.sd-big.mt-1 value]))
 
 (defn- session-summary-view
   "Read-only recap of one session: headline stats plus every attempt, so a
@@ -465,8 +465,8 @@
         ended       (:boulder-session/end boulder-session)]
     [:div.space-y-6
      [:div
-      [:a.link.text-xs {:href screen-url} "← bouldering"]
-      [:h1.text-2xl.font-bold.text-white.mt-2
+      [:a.sd-btn.sd-btn-sm {:href screen-url} "← Bouldering"]
+      [:h1.sd-title.mt-3
        (str (:boulder-session/gym boulder-session) " session")]
       [:p.text-sm.text-gray-400.mt-1
        (str (:boulder-session/beginning boulder-session)
@@ -479,9 +479,7 @@
       (stat-tile "PROBLEMS" (str n-problems))]
 
      [:div
-      [:div.flex.items-baseline.gap-3.mb-3
-       [:h2 {:class "text-[11px] font-bold tracking-widest text-gray-400"} "ATTEMPTS"]
-       [:span {:class "flex-1 h-px bg-dark-border"}]]
+      (layout/section-header "Attempts")
       (if (seq attempts)
         [:div {:class "flex flex-col gap-2.5"}
          (for [a attempts]
@@ -491,8 +489,8 @@
          "No attempts in this session."])]
 
      [:div.pt-2
-      [:a.link.text-xs {:href (str "/app/crud/form/boulder-session/edit/" session-id
-                                   "?redirect=" (redirect-param))}
+      [:a.sd-btn.sd-btn-sm {:href (str "/app/crud/form/boulder-session/edit/" session-id
+                                       "?redirect=" (redirect-param))}
        "edit session"]]]))
 
 (defn session-summary-page
@@ -518,7 +516,7 @@
        w.addEventListener('click',function(){
          chips.forEach(function(o){
            var on=o===w;
-           o.classList.toggle('is-on',on); });
+           o.setAttribute('aria-pressed',String(on)); });
          rows.forEach(function(r){
            r.classList.toggle('hidden',
              w.dataset.wallChip!=='__all__' && r.dataset.wall!==w.dataset.wallChip); }); }); });
@@ -570,12 +568,12 @@
                       sort)]
     [:div.space-y-5
      [:div
-      [:a.link.text-xs {:href screen-url} "← bouldering"]
+      [:a.sd-btn.sd-btn-sm {:href screen-url} "← Bouldering"]
       [:div.flex.items-center.justify-between.gap-3.mt-2
        [:h1.sd-title "Problems"]
        ;; This screen manages problems but had no way to add one, which also
        ;; made the Manage Entities card pointing here a dead end for creation.
-       [:a.link.text-sm.whitespace-nowrap
+       [:a.sd-btn.sd-btn-primary
         {:href (str "/app/crud/form/boulder-problem/new?redirect="
                     (java.net.URLEncoder/encode problems-url
                                                 "UTF-8"))}
@@ -585,13 +583,10 @@
         (for [[value label] (cons ["__all__" "all walls"]
                                   (map (juxt identity identity) walls))]
           [:button {:type "button" :data-wall-chip value
-                    :class (when (= value "__all__") "is-on")}
+                    :aria-pressed (str (= value "__all__"))}
            label])])
      [:div
-      [:div.flex.items-baseline.gap-3.mb-3
-       [:h2 {:class "text-[11px] font-bold tracking-widest text-gray-400"} "ON THE WALL"]
-       [:span {:class "flex-1 h-px bg-dark-border"}]
-       [:span.text-xs.text-gray-500.tabular-nums (str (count active))]]
+      (layout/section-header "On the wall" (str (count active)))
       (if (seq active)
         [:div {:class "flex flex-col gap-2"}
          (for [p active] ^{:key (:xt/id p)} (problem-row p))]
@@ -604,10 +599,7 @@
           "+ New problem"]])]
      (when (seq retired)
        [:div
-        [:div.flex.items-baseline.gap-3.mb-3
-         [:h2 {:class "text-[11px] font-bold tracking-widest text-gray-400"} "RETIRED"]
-         [:span {:class "flex-1 h-px bg-dark-border"}]
-         [:span.text-xs.text-gray-500.tabular-nums (str (count retired))]]
+        (layout/section-header "Retired" (str (count retired)))
         [:div {:class "flex flex-col gap-2"}
          (for [p retired] ^{:key (:xt/id p)} (problem-row p))]])
      [:script (biff/unsafe problems-script)]]))

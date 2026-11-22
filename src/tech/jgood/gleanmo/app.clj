@@ -54,8 +54,11 @@
 (def about-page
   (ui/page
    {:base/title (str "About " settings/app-name)}
-   [:p "This app was made with "
-    [:a.link {:href "https://biffweb.com"} "Biff"] "."]))
+   (shared/public-frame
+    [:main.max-w-4xl.mx-auto.space-y-4
+     (layout/page-header {:title (str "About " settings/app-name)})
+     [:p "This app was made with "
+      [:a.link {:href "https://biffweb.com"} "Biff"] "."]])))
 
 (def db-viz-supported-types
   #{:user
@@ -143,23 +146,26 @@
      {}
      (side-bar
       ctx
-        ;; supported types
-      [:div.my-4
+      (layout/page-header {:title "Database Browser"})
+      [:div.sd-bar.sd-bar-sm.my-4
        (for [t (-> db-viz-supported-types
                    sort)]
-         [:a.link.mr-2
-          {:href (str "/app/db/" (name t) "?offset=0&limit=" limit)}
-          t])]
+         [:a
+          (cond-> {:href (str "/app/db/" (name t) "?offset=0&limit=" limit)}
+            (= t type) (assoc :aria-current "page"))
+          (name t)])]
       (when (some? type)
           ;; pagination
-        [:div.mt-4.mb-2
-         [:a.link.mr-4
-          {:href (str "/app/db/" (name type)
+        [:nav.sd-bar.sd-bar-sm.mt-4.mb-2 {:aria-label "Database pages"}
+         [:a
+          {:aria-label "Previous page"
+           :href (str "/app/db/" (name type)
                       "?offset=" (max 0 (- offset limit))
                       "&limit="  limit)}
           "<-"]
-         [:a.link
-          {:href (str "/app/db/" (name type)
+         [:a
+          {:aria-label "Next page"
+           :href (str "/app/db/" (name type)
                       "?offset=" (+ offset limit)
                       "&limit="  limit)}
           "->"]])
@@ -187,7 +193,7 @@
                           all-attributes))
                    all-entities)]
           [:div.my-4
-           [:h2.form-header (str (name type) " entities")]
+           (layout/section-header (str (name type) " entities"))
            [:div.table-container
             [:table.min-w-full.table-fixed {:style {:table-layout "fixed"}}
              [:thead.table-header
@@ -393,7 +399,7 @@
        (side-bar
         ctx
         [:div.max-w-xl.mx-auto.space-y-4
-         [:h1.text-2xl.font-semibold "Access Restricted"]
+         (layout/page-header {:title "Access Restricted"})
          [:p "This action is limited to super users."]]))
       (let [result (obs/persist-instance-snapshot! ctx)
             status (if result "ok" "empty")]
@@ -413,7 +419,7 @@
        (side-bar
         ctx
         [:div.max-w-xl.mx-auto.space-y-4
-         [:h1.text-2xl.font-semibold "Access Restricted"]
+         (layout/page-header {:title "Access Restricted"})
          [:p
           "This page is limited to super users. Contact an administrator if you need access."]]))
       (let [results (db/scan-diagnostics
@@ -426,7 +432,7 @@
          (side-bar
           ctx
           [:div.max-w-3xl.mx-auto.space-y-6
-           [:h1.text-2xl.font-semibold "DB Scan Diagnostics"]
+           (layout/page-header {:title "DB Scan Diagnostics"})
            [:p.text-sm.text-gray-400
             "Sequential index-only scans (no document pulls), scoped to your user. Run while the instance is otherwise idle to see uncontended cost."]
            [:table.w-full.text-sm
@@ -456,7 +462,7 @@
        (side-bar
         ctx
         [:div.max-w-xl.mx-auto.space-y-4
-         [:h1.text-2xl.font-semibold "Access Restricted"]
+         (layout/page-header {:title "Access Restricted"})
          [:p
           "This page is limited to super users. Contact an administrator if you need access."]]))
       (let [selected-label   (or (:window params) "1 hour")
@@ -485,8 +491,7 @@
          (side-bar
           ctx
           [:div.max-w-5xl.mx-auto.space-y-6
-           [:h1.text-2xl.font-semibold
-            "Performance Dashboard (This Instance)"]
+           (layout/page-header {:title "Performance Dashboard (This Instance)"})
            (when persist-status
              [:div.bg-dark-surface.border.border-dark.rounded.px-4.py-3.text-sm
               (case persist-status
@@ -518,7 +523,7 @@
              "Persist & Reset Metrics"])
 
            [:section.space-y-4
-            [:h2.text-xl.font-semibold "Live Metrics (since last persist)"]
+            (layout/section-header "Live Metrics (since last persist)")
             (if (and live-doc (seq live-merged))
               (let [generated (:performance-report/generated-at live-doc)]
                 (into
@@ -538,8 +543,8 @@
               [:p.text-sm.text-gray-500 "No live metrics captured yet."])]
 
            [:form.mb-4 {:method "get"}
-            [:label.mr-2 "Window:"]
-            [:select.bg-dark-surface.text-white.rounded.px-2.py-1
+            [:label.form-label {:for "performance-window"} "Window"]
+            [:select#performance-window.form-select
              {:name     "window",
               :onchange "this.form.submit()"}
              (for [{:keys [label]} window-options]

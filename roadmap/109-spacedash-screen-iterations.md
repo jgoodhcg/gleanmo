@@ -44,27 +44,27 @@ In-depth states: **pending**, **briefed**, **iterating**, **reviewed**, **retire
 | 1 | Home and activity timeline | `/app` | done | pending | Event colours are still user hex values; type icons are sub-grey, not per-type accents |
 | 2 | Today | `/app/task/today` | done | pending |  |
 | 3 | Timers workspace | `/app/timers` | done | pending | Running state not checked visually (series account has none) |
-| 4 | Generic CRUD form (new and edit, log entities first) | `/app/crud/form/<entity>/…` | done | pending | Pre-existing: new mood-log shows valence "changed" on load; no field icons in input caps yet |
+| 4 | Generic CRUD form (new and edit, log entities first) | `/app/crud/form/<entity>/…` | done | pending | New mood logs use the rendered valence default for change tracking. Field icons remain an in-depth detail. |
 | 5 | Logging hub | `/app/log` | done | pending |  |
-| 6 | Workout workspace | `/app/exercise/session` | done | pending | Not checked visually; e2e not rerun |
-| 7 | Bouldering workspace | `/app/boulder/session` | done | pending | Not checked visually; e2e not rerun |
-| 8 | Generic CRUD list (list, table, cards) | `/app/crud/<entity>` | done | pending | Not checked visually |
-| 9 | Goals dashboard | `/app/goals` | done | pending | Goal chart hex colours resolved by the main.js chart theming; not checked visually |
-| 10 | Goal detail | `/app/goal/:id` | done | pending | Same as 9 |
-| 11 | Focus | `/app/task/focus` | done | pending | Not checked visually |
-| 12 | Workout summary | `/app/exercise/session/:id/summary` | pending | pending | Shared layer only (tokens, frame, pills, inputs); no per-screen pass yet |
-| 13 | Bouldering summary and problems | `/app/boulder/session/:id/summary`, `/app/boulder/problems` | pending | pending | Shared layer only (tokens, frame, pills, inputs); no per-screen pass yet |
-| 14 | Generic heatmap | `/app/viz/<entity>` | pending | pending | Shared layer only (tokens, frame, pills, inputs); no per-screen pass yet |
-| 15 | Meditation, habit, BM statistics; medication history | `/app/stats/…` | pending | pending | Shared layer only (tokens, frame, pills, inputs); no per-screen pass yet |
-| 16 | Year calendar and event form | `/app/calendar/…` | pending | pending | Shared layer only (tokens, frame, pills, inputs); no per-screen pass yet |
-| 17 | Activity logs, entities, stats dashboards | `/app/dashboards/…` | pending | pending | Shared layer only (tokens, frame, pills, inputs); no per-screen pass yet |
-| 18 | New and edit goal | `/app/goals/new`, `/app/goal/:id/edit` | pending | pending | Shared layer only (tokens, frame, pills, inputs); no per-screen pass yet |
+| 6 | Workout workspace | `/app/exercise/session` | done | pending | The workout browser test covers running and stopped sets and summary editing. |
+| 7 | Bouldering workspace | `/app/boulder/session` | done | pending | Covered by the after-series capture. |
+| 8 | Generic CRUD list (list, table, cards) | `/app/crud/<entity>` | done | pending | Covered by the after-series capture. |
+| 9 | Goals dashboard | `/app/goals` | done | pending | The shared chart renderer applies the selected palette. Covered by the after-series capture. |
+| 10 | Goal detail | `/app/goal/:id` | done | pending | Covered by the after-series capture. |
+| 11 | Focus | `/app/task/focus` | done | pending | Covered by the after-series capture. |
+| 12 | Workout summary | `/app/exercise/session/:id/summary` | done | pending | Summary uses shared KPI typography, section headers and action pills. |
+| 13 | Bouldering summary and problems | `/app/boulder/session/:id/summary`, `/app/boulder/problems` | done | pending | Summary uses shared KPIs and action pills. Wall filters expose their selected state. |
+| 14 | Generic heatmap | `/app/viz/<entity>` | done | pending | Heatmap cards use palette tokens and fit the available desktop width. The fragment cache version changed. |
+| 15 | Meditation, habit, BM statistics; medication history | `/app/stats/…` | done | pending | Statistics use shared form controls. BM chart marks and CRUD tags use restrained accents. |
+| 16 | Year calendar and event form | `/app/calendar/…` | done | pending | Calendar uses the shared frame and an outlined event marker. Day buttons open the add-event form. The year grid remains desktop-only. |
+| 17 | Activity logs, entities, stats dashboards | `/app/dashboards/…` | done | pending | Dashboard links use shared cards with accent icons and visible keyboard focus. |
+| 18 | New and edit goal | `/app/goals/new`, `/app/goal/:id/edit` | done | pending | Measurement and time zone use searchable selects. The progress field uses its visible default for change tracking. |
 | 19 | Entity timer pages | `/app/timer/<entity>` | done | pending | Shares the timer cards with row 3 |
 | 20 | User settings | `/app/my-user`, `/app/users/:id/edit` | done | pending | Appearance (mode, palette, frame) added, stored per device |
-| 21 | Sign in, sign up, link sent, verification | `/signin` … | pending | pending | Shared layer only (tokens, frame, pills, inputs); no per-screen pass yet |
-| 22 | Public home and about | `/`, `/about/` | pending | pending | Shared layer only (tokens, frame, pills, inputs); no per-screen pass yet |
-| 23 | Monitoring and database browser | `/app/monitoring/…`, `/app/db` | pending | pending | Shared layer only (tokens, frame, pills, inputs); no per-screen pass yet |
-| 24 | API tokens and Cronometer import | `/app/api-tokens`, `/app/cronometer` | pending | pending | Shared layer only (tokens, frame, pills, inputs); no per-screen pass yet |
+| 21 | Sign in, sign up, link sent, verification | `/signin` … | done | pending | Authentication routes use the public frame, shared input caps and action pills. |
+| 22 | Public home and about | `/`, `/about/` | done | pending | Landing and About use the public frame. |
+| 23 | Monitoring and database browser | `/app/monitoring/…`, `/app/db` | done | pending | Monitoring and database browser use shared headings and controls. Privileged views need a super-user visual check. |
+| 24 | API tokens and Cronometer import | `/app/api-tokens`, `/app/cronometer` | done | pending | Revoke and Disconnect use destructive pills. The token reveal controls wrap on narrow screens. |
 
 ### Every screen, grouped under its ledger row
 
@@ -113,10 +113,17 @@ global feedback) are reviewed inside their parent screens; see the
 
 ## Validation
 
-- [ ] Every ledger row has a first-pass state of done or blocked
-- [ ] Series capture before the shared layer lands and after the first pass
-- [ ] `just e2e-test-all` passes after the first pass; before/after pairs recorded
+- [x] Every ledger row has a first-pass state of done or blocked
+- [x] Series capture before the shared layer lands and after the first pass
+- [x] `just e2e-test-all` passes after the first pass; before/after pairs recorded
 - [ ] Every ledger row reaches **reviewed** or **retired** in the in-depth column
+
+On 2026-11-21, the baseline and first-pass series each captured 70 frames.
+All 26 browser suites passed, and 114 named before/after screenshots paired.
+The Ice palette persisted from Settings to the goal editor on a light phone
+viewport and a dark desktop viewport.
+The privileged monitoring and database views still need a browser check with
+a local super-user fixture.
 
 ## Scope
 

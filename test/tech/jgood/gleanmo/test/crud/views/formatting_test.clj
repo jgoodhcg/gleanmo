@@ -173,12 +173,9 @@
     (testing "handles nil value"
       (is (= [:span.text-secondary "—"] (fmt/format-cell-value :enum nil {}))))
 
-    (testing "displays enum value in badge style"
+    (testing "displays the enum value as text"
       (let [result (fmt/format-cell-value :enum :admin {})]
-        (is
-         (=
-          :span.bg-enum.text-white.text-xs.font-medium.px-2.py-0.5.rounded-full
-          (first result)))
+        (is (= :span.sd-tag.text-sd-a2t (first result)))
         (is (= "admin" (last result)))))))
 
 (deftest format-cell-value-default-test

@@ -60,7 +60,7 @@
   [ctx]
   (let [url (str (base-url ctx) "/agents")]
     [:p.text-sm.text-gray-300 {:data-testid "agent-setup-hint"}
-     "Setting up an agent? Tell it " [:code.text-neon-cyan (str "set up Gleanmo, see " url)]
+     "Setting up an agent? Tell it " [:code.text-sd-a1t (str "set up Gleanmo, see " url)]
      ". It will suggest what to grant here and where to keep the token."]))
 
 (defn- new-token-callout
@@ -70,11 +70,11 @@
    token's grants but never the token, so pasting it into a chat leaks nothing."
   [token prompt]
   (layout/card
-   {:class "border-neon-cyan" :data-testid "new-api-token"}
+   {:class "border-sd-a3" :data-testid "new-api-token"}
    [:p.text-sm.text-gray-300.mb-2
     "Copy this token now. Only a hash and its first few characters are kept, so the full token can't be shown again."]
-   [:div.flex.items-center.gap-2
-    [:input.form-input.flex-1.min-w-0.font-mono.text-sm
+   [:div.flex.flex-wrap.items-center.gap-2
+    [:input.form-input.w-full.sm:w-auto.sm:flex-1.min-w-0.font-mono.text-sm
      {:type         "password"
       :id           "new-api-token-value"
       :value        token
@@ -217,7 +217,7 @@
     (when-not revoked-at
       (biff/form
        {:action (str base-path "/" id "/revoke"), :method "post", :class "shrink-0"}
-       [:button.form-button-secondary {:type "submit"} "Revoke"]))]])
+       [:button.sd-btn.sd-btn-sm.sd-btn-danger {:type "submit"} "Revoke"]))]])
 
 (defn- create-section
   "The create form in its swap container. Re-sent after a create so the form

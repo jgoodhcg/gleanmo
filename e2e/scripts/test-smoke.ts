@@ -156,10 +156,20 @@ async function main() {
     }
     await captureScreenshot(page, '05-crud-forms');
 
-    // ── 6. Calendar page (no sidebar — full-width layout) ──
+    await loadPage(page, '/app/crud/form/mood-log/new', 'valence default');
+    const valence = page.locator('select[name="mood-log/valence"]');
+    await expect(valence).toHaveAttribute('data-original-value', await valence.inputValue());
+    await expect(valence).not.toHaveClass(/is-changed/);
+
+    // ── 6. Calendar page ──
     console.log('\n6. Calendar page...');
     await loadPage(page, '/app/calendar/year', 'calendar-year');
+    await assertSidebar(page, 'calendar-year');
     await captureScreenshot(page, '06-calendar');
+    await page.getByRole('button', { name: /^Add event on/ }).first().click();
+    await expect(page.locator('#bc-event-form').getByLabel('Label')).toBeVisible();
+    await page.getByRole('button', { name: 'Close', exact: true }).click();
+    await expect(page.locator('#bc-modal')).toBeHidden();
 
     // ── 7. Reading-log timer page ──
     console.log('\n7. Reading-log timer page...');
@@ -180,6 +190,25 @@ async function main() {
     await expect(page.locator('h1:has-text("Goals")')).toBeVisible({ timeout: 5000 });
     await expect(page.locator('#sidebar a[href="/app/goals"]')).toHaveCount(1);
     await captureScreenshot(page, '09-goals');
+
+    // Use the settings controls and verify the palette across a navigation.
+    await loadPage(page, '/app/my-user', 'my-user');
+    const settingsPath = new URL(page.url()).pathname + '/edit';
+    await loadPage(page, settingsPath, 'appearance');
+    await page.getByRole('button', { name: 'Ice', exact: true }).click();
+    for (const [mode, width, height] of [['Light', 390, 844], ['Dark', 1280, 900]] as const) {
+      await page.setViewportSize({ width, height });
+      await loadPage(page, settingsPath, 'appearance');
+      await page.getByRole('button', { name: mode, exact: true }).click();
+      await loadPage(page, '/app/goals/new', 'Ice goal editor');
+      await expect(page.locator('html')).toHaveAttribute('data-palette', 'ice');
+      await expect(page.locator('html')).toHaveAttribute('data-theme', mode.toLowerCase());
+      await expect(page.locator('.sd-brand')).toHaveCSS('background-color', 'rgb(95, 151, 255)');
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+      if (process.env.SCREENSHOT_PHASE === 'after') {
+        await page.screenshot({ path: 'screenshots/spacedash-ice-goal-editor-' + mode.toLowerCase() + '.png' });
+      }
+    }
 
     console.log('\n=== Smoke Test Passed ===\n');
   } catch (error) {

@@ -135,14 +135,7 @@ a {
   --rose-bonbon: var(--sd-a2t);
   --lime-green: var(--sd-a3t);
 
-  /* Landing page palette (public home keeps its own look until its pass). */
-  --lp-bg: #0a0c10;
-  --lp-surface: #0b0e13;
-  --lp-rule: #14181f;
-  --lp-edge: #1e2430;
-  --lp-edge-2: #232a36;
-  --lp-accent: #22d3ee;
-  --lp-accent-ink: #06121a;
+
 }
 
 @keyframes sd-blink {
@@ -580,11 +573,6 @@ a {
     opacity: 0.7;
     cursor: pointer;
   }
-
-  @media (prefers-color-scheme: dark) {
-    :root:not([data-theme="light"]) input::-webkit-calendar-picker-indicator { filter: invert(1); }
-  }
-  :root[data-theme="dark"] input::-webkit-calendar-picker-indicator { filter: invert(1); }
 
   /* Toggle (checkbox): 44×24 pill with an a3 left cap; checked = a2 fill. */
   input[type="checkbox"] {
@@ -1394,28 +1382,7 @@ a {
 
   /* Relationship values in lists are links: text color, not a block. */
   .text-relationship { color: var(--sd-a3t); }
-  .bg-enum { background-color: var(--sd-a2); color: var(--sd-on); }
 
-  /* Landing page utilities */
-  .lp-bg { background-color: var(--lp-bg); }
-  .lp-surface { background-color: var(--lp-surface); }
-  .lp-rule-bg { background-color: var(--lp-rule); }
-  .border-lp-rule { border-color: var(--lp-rule); }
-  .border-lp-edge { border-color: var(--lp-edge); }
-  .border-lp-edge-2 { border-color: var(--lp-edge-2); }
-  .text-lp-accent { color: var(--lp-accent); }
-  .bg-lp-accent { background-color: var(--lp-accent); }
-  .text-lp-accent-ink { color: var(--lp-accent-ink); }
-  .lp-hero-glow {
-    background: radial-gradient(1100px 500px at 50% -6%, rgba(34,211,238,.05), transparent 60%), var(--lp-bg);
-  }
-  .lp-mail-card {
-    background: linear-gradient(180deg, rgba(34,211,238,.03), transparent 40%);
-  }
-  .lp-header-blur {
-    background: rgba(10,12,16,.78);
-    backdrop-filter: blur(10px);
-  }
   .lp-toast {
     position: fixed;
     bottom: 1rem;
