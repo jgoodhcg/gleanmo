@@ -3,7 +3,7 @@ title: "Time Align Daily Loop"
 status: ready
 description: "Daily planning on /app/plan: plan-item records (anchored windows, flexible budgets, or 'sometime today') compared at read time against activity logs on a sleep-compressed timeline"
 created: 2026-11-15
-updated: 2026-11-21
+updated: 2026-11-22
 tags: [planning, timers, analytics, ux, new-entity, api]
 priority: high
 ---
@@ -20,7 +20,7 @@ This unit keeps the planned-beside-actual picture and replaces the score with se
 AI agents will create most plans through the existing API (`src/tech/jgood/gleanmo/api.clj`).
 A manual way to create them is still required.
 
-**Target:** v0 in production by Sunday evening 2026-11-22 (the user merges and pushes; agents prepare and verify).
+**Original target:** v0 in production by Sunday evening 2026-11-22; paused on that date to resume later. The user merges and pushes; agents prepare and verify.
 
 ## Decisions (2026-11-21)
 
@@ -188,6 +188,43 @@ Add a sweep-line `intersect-intervals`.
   Pass the relation id where the timer form accepts one; otherwise link to the timer page.
 - `✓ Log` for a habit links to the habit-log quick add with the habit preselected.
 
+### Spacedash adaptation (added 2026-11-22)
+
+The mockups predate Spacedash v1 (`.interface-design/system.md`, chosen 2026-11-21, applied in roadmap 109).
+They fix layout, copy, and behavior only.
+Their colors and fonts are the old neon tokens and do not carry over.
+Where a mockup and `system.md` disagree, `system.md` wins.
+Build the page with these mappings:
+
+| Mockup element | Spacedash treatment |
+|---|---|
+| Page shell, title "Sat, Nov 21", day arrows | Frame shell. The page title and subtitle go in the header. Previous and next day are icon-only secondary pills. |
+| `+ Plan` | The area's **one primary** (filled a1 pill). |
+| `▶ Start` / `✓ Log` on anytime rows | Small secondary pills, or icon-only secondary in dense rows. Not primaries: rule "one primary per area". |
+| Budget progress bars | The segmented **progress track** component. |
+| Source colors (cyan, lime, violet, amber, pink, gray) | Gone: Spacedash has only a1–a4 and warn. Show the source with its **083 entity icon** in that entity's accent text color, the same mapping the timeline row uses. Don't invent a per-source palette. |
+| Planned blocks (dashed outlines) | Dashed 2px outline in a text-safe accent (`--sd-a3t`) with no fill. They are tappable (edit plan), but read as "intention", not "action". |
+| Recorded blocks (solid fills) | **Open decision, see below.** Rule 1 reserves bold fills for pressable things. Recorded blocks are tappable (they open the log), but a column of solid blocks reads as information. Recommendation: a `--sd-row` fill plus a 3px solid left edge in the entity accent, with the entity icon and title in sans. Keep bold fills for the buttons. |
+| A recorded block still running | Rule 2: an 8px blinking **warn** bar on the block, which grows to "now", with live times in `--sd-warnt`. This is the only blinking element on the page. |
+| Red "now" line | `--sd-warn` line with **no blink**. It marks time, not a running item. |
+| "Unplanned" dotted outline | A 1px dotted `--sd-sub` outline. |
+| Sleep bands (striped) | A `--sd-row` fill with a `--sd-sub` label, no stripes. Revisit after the user sees it. |
+| Hour labels and block times | System sans in `--sd-sub`, tabular numerals, per "timeline times are sans". |
+| Footer stats | The **KPI** component: a Saira label with an icon over a big number. |
+| Mockup C mode switch ("At a time / For a while / Sometime today") | **Button bar** (a joined choice group; the selected segment is a3). |
+| Mockup C inputs and the What select | The standard input shape. Choices.js uses the Spacedash restyle; time inputs get a clock icon in the left cap. Changed-field highlighting is unchanged. |
+| Delete plan (edit form) | Quiet destructive text, never filled. |
+
+Check phone and desktop, light and dark, and the Ice palette, per "Applying v1 to a screen".
+
+Related changes that landed with Spacedash:
+
+- **Name collision.** Home's activity feed moved to `/app/timeline` (`c7d10d6`), and that page is labelled "timeline" in the primary nav.
+  The plan page's section is therefore titled "Day" rather than "Timeline", and the page title stays the date.
+- **Nav placement is open (see below).** The primary surfaces in `app/shared.clj` are home, timeline, timers, today, and more on phone.
+- **The user schema is also touched by 110** (`110-appearance-on-user.md`, draft).
+  Add `wake-time` and `sleep-time` in a separate change from 110's fields, and rebase whichever lands second.
+
 ### Manual creation (mockup C)
 
 - `/app/plan/new?day=…` is a custom form:
@@ -268,6 +305,14 @@ Not included in v0:
 - Old Time Align data model: `jgoodhcg/time-align-mobile` `src/main/time_align_mobile/db.cljs` (periods with `:planned`, buckets, templates).
 - Related units: [094-today-plan.md](./094-today-plan.md), [066-unified-timer-page.md](./066-unified-timer-page.md), [036-timer-overlap-metrics.md](./036-timer-overlap-metrics.md), [032-task-activity-logs.md](./032-task-activity-logs.md), [010-calendar.md](./010-calendar.md), and [104-recorded-time-zone.md](./104-recorded-time-zone.md).
 
+## Open Decisions (resolve when resuming, before building)
+
+1. **Math scope (decision 8):** confirm the split, or pull the evening "why" tag into v0.
+2. **Recorded-block look under Spacedash:** a `--sd-row` fill with an accent left edge (recommended), or bold accent fills as an exception to rule 1. If it's the exception, record it in the `system.md` Decisions table.
+3. **Nav placement of `/app/plan`:**
+   - Recommended: put it on the More page and the desktop sidebar's second layer, and add a "Plan" link in the Today and Home shortcuts.
+   - Alternative: make it a fifth primary surface. That makes six items in the phone bar, so something would have to move to More.
+
 ## Open Questions (after v0)
 
 - How do non-timer commitments (meetings, errands) enter the recorded side without manual timer runs? This ties to 010 and decision 4.
@@ -281,3 +326,6 @@ Not included in v0:
   On targets: "don't box us out of making something that doesn't have a target or importing calendar events."
   On overlap: "a plan entity can only target one thing, but plan entities can overlap just like project timers can… we just try and take on that wonkiness."
   The user asked whether A copied the old timeline app's style. It didn't: only the old data model was read, and the colors come from Gleanmo's earlier mockups.
+- 2026-11-22: Spacedash v1 landed on `dev` (d8bb7af..81b962a).
+  Added "Spacedash adaptation" so the mockups' neon colors don't leak into the build, and listed the decisions still open on resume.
+  The deadline was Sunday 2026-11-22; the user paused this unit to resume later.
