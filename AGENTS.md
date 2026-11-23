@@ -1,14 +1,15 @@
 # AGENTS
 
-Follows `AGENT_BLUEPRINT.md` (version: 2026-11-18.1)
+Follows `AGENT_BLUEPRINT.md` (version: 2026-11-23.1)
 
-## Session Start
+## Herdr Tab Naming
 
-- Herdr tab naming `[BP-WF-HERDR]`: use `herdr-app` and `hc` by default.
-  Before other task work, run `herdr-app ls` when `HC_TERMINAL_ID` is set or `HERDR_ENV=1`.
+- Herdr tab naming `[BP-WF-HERDR]`: rename a tab only when the user asks.
+  Use `herdr-app` and `hc` by default.
+  When asked, run `herdr-app ls`.
   Use `HC_TERMINAL_ID` to find the terminal's containing tab when available.
   If that terminal is absent from a successful listing, verify it with `hc get "<terminal ID>"`.
-  If only the core terminal is verified and it has no tab, skip renaming.
+  If only the core terminal is verified and it has no tab, report that there is no tab to rename.
   If desktop discovery does not verify the caller and `HERDR_ENV=1`, run `herdr pane current --current` for the legacy TUI.
   Verify caller identity against task context, agent kind, and directory before renaming.
   For the desktop app, run `herdr-app do tab.rename --id "<resolved-tab-id>" --name "<label>"`.

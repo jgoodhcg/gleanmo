@@ -1,5 +1,5 @@
 ---
-version: "2026-11-18.1"
+version: "2026-11-23.1"
 ---
 
 # Agent Blueprint
@@ -22,7 +22,7 @@ Use these IDs in alignment reports for deterministic, machine-checkable outcomes
 - `BP-CORE-09` `AGENTS.md` stores a commit trailer template (placeholders), not concrete co-author/provider/model values.
 - `BP-CORE-11` On conflicting instructions, apply the precedence order in `[BP-PRECEDENCE]`.
 - `BP-CORE-12` Completion reports name the checks that ran and the checks that did not (`[BP-VERIFY]`).
-- `BP-CORE-14` `AGENTS.md` surfaces each blueprint rule that must run at session start or before other task work as an executable line: rule identifier plus exact command. See `BP-INSTR-11`.
+- `BP-CORE-14` `AGENTS.md` surfaces each blueprint rule that runs at session start, before other task work, or on user request as an executable line: rule identifier plus exact command. See `BP-INSTR-11`.
 - `BP-CORE-15` Repositories apply the public-by-default and sensitive-content controls in `[BP-PUBLIC]`; `AGENTS.md` surfaces the pre-stage trigger.
 
 **SHOULD**
@@ -151,7 +151,7 @@ How to author `AGENTS.md` and work units so agents actually follow them. Instruc
 - `BP-INSTR-08` Keep rationale out of the instruction stream. Justification aimed at humans (history, comparisons, persuasion) belongs in a README or companion doc; keep at most one line of "why" per rule. (density)
 - `BP-INSTR-09` One word, one meaning. Use one term per concept across this blueprint, `AGENTS.md`, and work units. Three terms are fixed here: **validate** = run the project validation commands; **confirm** = get user approval; **check** = evaluate a stated condition. An agent reads three verbs as three operations. (vocabulary discipline)
 - `BP-INSTR-10` Write requirements with `must`, `can`, or `will`. In a rule body, "should" reads as optional and "may/might/could" read as speculative. Write `must` for a requirement, `can` for a permission, or delete the rule. `SHOULD` stays valid as the normative label in `Core Invariants`. (removes hedge ambiguity)
-- `BP-INSTR-11` Surface do-first triggers in `AGENTS.md` as executable lines. When a blueprint rule must run at session start or before other task work, `AGENTS.md` must state the trigger, carry the exact command inline, and include the rule identifier. Verification requires the identifier and the command to both be present; this trigger bridge is not a restatement under `BP-INSTR-05`. (availability at point of use)
+- `BP-INSTR-11` Surface rule triggers in `AGENTS.md` as executable lines. When a blueprint rule runs at session start, before other task work, or on user request, `AGENTS.md` must state the trigger, carry the exact command inline, and include the rule identifier. Verification requires the identifier and the command to both be present; this trigger bridge is not a restatement under `BP-INSTR-05`. (availability at point of use)
 
 Source for `BP-INSTR-09` and `BP-INSTR-10`: ASD-STE100 Simplified Technical English (Issue 9, 2025), adapted for agent instructions via [SimpleEnglish](https://github.com/AminBlg/SimpleEnglish) — AminBlg, MIT. `BP-INSTR-03` and `BP-INSTR-06` restate that standard's "one instruction per sentence" and "condition before command" rules, derived here independently. ASD-STE100 is a registered trademark of ASD; no specification or dictionary text is reproduced. Full bibliography: `references/sources.md` (`[18]`, `[19]`).
 
@@ -294,13 +294,14 @@ Always print the chosen port so the user (and agent) knows where to connect. Doc
 
 ### Herdr Commands and Tab Naming [BP-WF-HERDR]
 
-- `BP-WF-HERDR-01` After the first user prompt, resolve the Herdr interface before other task work.
+- `BP-WF-HERDR-01` Rename a tab only when the user asks.
+  When a task needs Herdr, resolve the Herdr interface before selecting commands.
   Use `herdr-app` for desktop layout and `hc` for core terminals by default.
-  When `HC_TERMINAL_ID` is set or `HERDR_ENV=1`, start with `herdr-app ls`.
+  Start with `herdr-app ls`.
   When `HC_TERMINAL_ID` is set, match that terminal to its containing tab.
   If the terminal is absent from a successful desktop listing, verify it with `hc get "<terminal ID>"`.
   When `HC_TERMINAL_ID` is unset, look for a unique desktop caller and verify it under `BP-WF-HERDR-03`.
-  A verified core terminal without an app tab needs no rename.
+  A verified core terminal without an app tab has no tab to rename.
   When desktop discovery does not verify the caller and `HERDR_ENV=1`, run `herdr pane current --current` to check the legacy TUI.
   If the TUI reports `server_not_running`, report that the TUI caller could not be resolved.
   An installed binary or running window alone does not establish caller identity.
@@ -319,7 +320,7 @@ Always print the chosen port so the user (and agent) knows where to connect. Doc
   Run `herdr tab rename "<resolved-tab-id>" "<label>"` with that returned ID.
   `HC_TERMINAL_ID` identifies a core terminal, not an app pane or tab.
   Treat inherited `HERDR_TAB_ID`, `HERDR_PANE_ID`, and `HERDR_WORKSPACE_ID` as hints that can become stale.
-  Complete one successful rename per session; discovery and recovery attempts do not count as completion.
+  One successful rename completes the request; discovery and recovery attempts do not count as completion.
 - `BP-WF-HERDR-04` For any `herdr`, `herdr-app`, or `hc` command, use a standalone shell call.
   Keep the command outside chains and conditionals so its exit status stays visible and harness prefix rules can match.
   If the sandbox blocks the connection before dispatch, retry the same authorized command once with elevated permissions.
@@ -932,12 +933,12 @@ Date versions are honest, monotonically increasing, and require zero decision ov
 - `roadmap/` is the canonical place for scoped work units and execution prompts.
 - A `ready` work unit is executable without additional clarification.
 - Keep policy lean: prefer references over duplicated instructions.
-- A blueprint reference alone does not satisfy `BP-INSTR-11`; `AGENTS.md` must surface each do-first trigger.
+- A blueprint reference alone does not satisfy `BP-INSTR-11`; `AGENTS.md` must surface each rule trigger.
 
 ### Align Project With This Blueprint
 
 When asked to align a project:
-1. Compare `AGENTS.md` and `roadmap/` against this blueprint, including each `BP-INSTR-11` do-first trigger bridge.
+1. Compare `AGENTS.md` and `roadmap/` against this blueprint, including each `BP-INSTR-11` trigger bridge.
 2. Report gaps and propose a minimal patch plan.
 3. Apply focused edits and run project validation commands.
 4. Return with completed changes plus any remaining questions.
@@ -979,26 +980,6 @@ Use this format exactly:
 # AGENTS
 
 Follows `AGENT_BLUEPRINT.md` (version: [BLUEPRINT_VERSION])
-
-## Session Start
-
-- Herdr tab naming `[BP-WF-HERDR]`: use `herdr-app` and `hc` by default.
-  Before other task work, run `herdr-app ls` when `HC_TERMINAL_ID` is set or `HERDR_ENV=1`.
-  Use `HC_TERMINAL_ID` to find the terminal's containing tab when available.
-  If that terminal is absent from a successful listing, verify it with `hc get "<terminal ID>"`.
-  If only the core terminal is verified and it has no tab, skip renaming.
-  If desktop discovery does not verify the caller and `HERDR_ENV=1`, run `herdr pane current --current` for the legacy TUI.
-  Verify caller identity against task context, agent kind, and directory before renaming.
-  For the desktop app, run `herdr-app do tab.rename --id "<resolved-tab-id>" --name "<label>"`.
-  For the TUI, run `herdr tab rename "<resolved-tab-id>" "<label>"` with the returned tab ID.
-  Use one relevant emoji and at most five task words for `<label>`.
-  Run each Herdr command as its own shell call.
-  On a sandbox connection denial, retry once with elevated permissions per `BP-WF-HERDR-04`.
-  On missing IDs or conflicting metadata, repeat discovery in the selected interface.
-  Never select a target from focus, list order, or directory alone.
-  After renaming, repeat discovery and check the verified tab's label.
-  If identity remains unresolved or access fails, report the reason and continue the task.
-  Follow `AGENT_BLUEPRINT.md` `[BP-WF-HERDR]` for discovery, recovery, and Codex permission rules.
 
 ## Project Overview
 
@@ -1067,6 +1048,27 @@ Write the trailer lines consecutively. A blank line between trailers stops `git 
 
 - [constraints, data sensitivity, architectural boundaries]
 - [`BP-WRITE-04` exemptions: files or sections that carry persuasive voice, or "none"]
+
+## Herdr Tab Naming
+
+- Herdr tab naming `[BP-WF-HERDR]`: rename a tab only when the user asks.
+  Use `herdr-app` and `hc` by default.
+  When asked, run `herdr-app ls`.
+  Use `HC_TERMINAL_ID` to find the terminal's containing tab when available.
+  If that terminal is absent from a successful listing, verify it with `hc get "<terminal ID>"`.
+  If only the core terminal is verified and it has no tab, report that there is no tab to rename.
+  If desktop discovery does not verify the caller and `HERDR_ENV=1`, run `herdr pane current --current` for the legacy TUI.
+  Verify caller identity against task context, agent kind, and directory before renaming.
+  For the desktop app, run `herdr-app do tab.rename --id "<resolved-tab-id>" --name "<label>"`.
+  For the TUI, run `herdr tab rename "<resolved-tab-id>" "<label>"` with the returned tab ID.
+  Use one relevant emoji and at most five task words for `<label>`.
+  Run each Herdr command as its own shell call.
+  On a sandbox connection denial, retry once with elevated permissions per `BP-WF-HERDR-04`.
+  On missing IDs or conflicting metadata, repeat discovery in the selected interface.
+  Never select a target from focus, list order, or directory alone.
+  After renaming, repeat discovery and check the verified tab's label.
+  If identity remains unresolved or access fails, report the reason and continue the task.
+  Follow `AGENT_BLUEPRINT.md` `[BP-WF-HERDR]` for discovery, recovery, and Codex permission rules.
 
 ## Skills (optional)
 

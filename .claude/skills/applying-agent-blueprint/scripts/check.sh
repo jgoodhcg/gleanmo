@@ -69,19 +69,21 @@ else
   flunk "BP-ADOPT-02" "references/ is missing:$missing"
 fi
 
-# BP-CORE-14: AGENTS.md surfaces session-start triggers as executable lines
-# (identifier + exact command). Only the mandatory trigger (BP-WF-HERDR) is
-# machine-checkable; optional adopted triggers are checked during alignment.
+# BP-CORE-14: AGENTS.md surfaces triggered rules as executable lines
+# (identifier + exact command). Tab renaming is on request only
+# (BP-WF-HERDR-01): the Herdr bridge must carry the on-request trigger, so a
+# bridge that still renames before other task work fails here.
 if [ -f "$ROOT/AGENTS.md" ] && grep -q "BP-WF-HERDR" "$ROOT/AGENTS.md" &&
+  grep -qF 'only when the user asks' "$ROOT/AGENTS.md" &&
   grep -qF 'herdr pane current --current' "$ROOT/AGENTS.md" &&
   grep -qF 'herdr-app ls' "$ROOT/AGENTS.md" &&
   grep -qF 'HC_TERMINAL_ID' "$ROOT/AGENTS.md" &&
   grep -qF 'HERDR_ENV' "$ROOT/AGENTS.md" &&
   grep -qF 'herdr tab rename "<resolved-tab-id>" "<label>"' "$ROOT/AGENTS.md" &&
   grep -qF 'herdr-app do tab.rename --id "<resolved-tab-id>" --name "<label>"' "$ROOT/AGENTS.md"; then
-  pass "BP-CORE-14" "AGENTS.md carries TUI and desktop discovery and rename commands"
+  pass "BP-CORE-14" "AGENTS.md carries the on-request Herdr rename trigger with TUI and desktop commands"
 else
-  flunk "BP-CORE-14" "AGENTS.md must surface BP-WF-HERDR with TUI and desktop discovery and rename commands"
+  flunk "BP-CORE-14" "AGENTS.md must surface BP-WF-HERDR as on-request only (\"only when the user asks\"), with TUI and desktop discovery and rename commands"
 fi
 
 # BP-WF-HERDR-02: the tab label must be derived from the task, not hardcoded.

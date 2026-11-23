@@ -7,26 +7,6 @@ Fill the bracketed placeholders from project detection and the user interview. D
 
 Follows `AGENT_BLUEPRINT.md` (version: [BLUEPRINT_VERSION])
 
-## Session Start
-
-- Herdr tab naming `[BP-WF-HERDR]`: use `herdr-app` and `hc` by default.
-  Before other task work, run `herdr-app ls` when `HC_TERMINAL_ID` is set or `HERDR_ENV=1`.
-  Use `HC_TERMINAL_ID` to find the terminal's containing tab when available.
-  If that terminal is absent from a successful listing, verify it with `hc get "<terminal ID>"`.
-  If only the core terminal is verified and it has no tab, skip renaming.
-  If desktop discovery does not verify the caller and `HERDR_ENV=1`, run `herdr pane current --current` for the legacy TUI.
-  Verify caller identity against task context, agent kind, and directory before renaming.
-  For the desktop app, run `herdr-app do tab.rename --id "<resolved-tab-id>" --name "<label>"`.
-  For the TUI, run `herdr tab rename "<resolved-tab-id>" "<label>"` with the returned tab ID.
-  Use one relevant emoji and at most five task words for `<label>`.
-  Run each Herdr command as its own shell call.
-  On a sandbox connection denial, retry once with elevated permissions per `BP-WF-HERDR-04`.
-  On missing IDs or conflicting metadata, repeat discovery in the selected interface.
-  Never select a target from focus, list order, or directory alone.
-  After renaming, repeat discovery and check the verified tab's label.
-  If identity remains unresolved or access fails, report the reason and continue the task.
-  Follow `AGENT_BLUEPRINT.md` `[BP-WF-HERDR]` for discovery, recovery, and Codex permission rules.
-
 ## Project Overview
 
 [One paragraph: what this is, language/framework, key domains.]
@@ -100,6 +80,27 @@ See `AGENT_BLUEPRINT.md` `Execution Modes` for the full policy.
 
 - [constraints, data sensitivity, architectural boundaries — ground these in detection + recon]
 - [`BP-WRITE-04` exemptions: files or sections that carry persuasive voice, or "none"]
+
+## Herdr Tab Naming
+
+- Herdr tab naming `[BP-WF-HERDR]`: rename a tab only when the user asks.
+  Use `herdr-app` and `hc` by default.
+  When asked, run `herdr-app ls`.
+  Use `HC_TERMINAL_ID` to find the terminal's containing tab when available.
+  If that terminal is absent from a successful listing, verify it with `hc get "<terminal ID>"`.
+  If only the core terminal is verified and it has no tab, report that there is no tab to rename.
+  If desktop discovery does not verify the caller and `HERDR_ENV=1`, run `herdr pane current --current` for the legacy TUI.
+  Verify caller identity against task context, agent kind, and directory before renaming.
+  For the desktop app, run `herdr-app do tab.rename --id "<resolved-tab-id>" --name "<label>"`.
+  For the TUI, run `herdr tab rename "<resolved-tab-id>" "<label>"` with the returned tab ID.
+  Use one relevant emoji and at most five task words for `<label>`.
+  Run each Herdr command as its own shell call.
+  On a sandbox connection denial, retry once with elevated permissions per `BP-WF-HERDR-04`.
+  On missing IDs or conflicting metadata, repeat discovery in the selected interface.
+  Never select a target from focus, list order, or directory alone.
+  After renaming, repeat discovery and check the verified tab's label.
+  If identity remains unresolved or access fails, report the reason and continue the task.
+  Follow `AGENT_BLUEPRINT.md` `[BP-WF-HERDR]` for discovery, recovery, and Codex permission rules.
 
 ## Skills (optional)
 
