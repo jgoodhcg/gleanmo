@@ -44,8 +44,10 @@
 
 (defn- visibility-off-button
   "A secondary pill that turns one visibility setting back off. Shown in the
-   menu while the setting is on, so the user can see it is on."
-  [user-id action icon label]
+   menu while the setting is on, so the user can see it is on. `redirect` is
+   the page to land back on afterwards (the handler falls back to /app), so
+   turning several off in a row doesn't bounce the user away from the menu."
+  [user-id action icon label redirect]
   (biff/form
    {:action (str "/app/users/" user-id "/settings/" action),
     :method "post",
@@ -54,27 +56,32 @@
              :class "sd-btn sd-btn-sm w-full justify-start"
              :title (str "Hide " label)}
     icon
-    [:span label]]))
+    [:span label]]
+   (when redirect
+     [:input {:type "hidden" :name "redirect" :value redirect}])))
 
 (defn turn-off-sensitive-button
   "Show a button to turn off sensitive display when sensitive mode is enabled.
    Takes a boolean show-sensitive parameter and user-id for the form action."
-  [show-sensitive user-id]
-  (when show-sensitive
-    (visibility-off-button user-id "turn-off-sensitive" (icons/lock) "Sensitive")))
+  ([show-sensitive user-id] (turn-off-sensitive-button show-sensitive user-id nil))
+  ([show-sensitive user-id redirect]
+   (when show-sensitive
+     (visibility-off-button user-id "turn-off-sensitive" (icons/lock) "Sensitive" redirect))))
 
 (defn turn-off-archived-button
   "Show a button to turn off archived display when archived mode is enabled.
    Takes a boolean show-archived parameter and user-id for the form action."
-  [show-archived user-id]
-  (when show-archived
-    (visibility-off-button user-id "turn-off-archived" (icons/archive) "Archived")))
+  ([show-archived user-id] (turn-off-archived-button show-archived user-id nil))
+  ([show-archived user-id redirect]
+   (when show-archived
+     (visibility-off-button user-id "turn-off-archived" (icons/archive) "Archived" redirect))))
 
 (defn turn-off-bm-logs-button
   "Show a button to hide BM logs in overview, sidebar, and dashboards when visible."
-  [show-bm-logs user-id]
-  (when show-bm-logs
-    (visibility-off-button user-id "turn-off-bm-logs" (icons/entity-icon :bm-log) "BM logs")))
+  ([show-bm-logs user-id] (turn-off-bm-logs-button show-bm-logs user-id nil))
+  ([show-bm-logs user-id redirect]
+   (when show-bm-logs
+     (visibility-off-button user-id "turn-off-bm-logs" (icons/entity-icon :bm-log) "BM logs" redirect))))
 
 (def quick-action-items
   "Logging destinations ordered by measured use: production entry counts over
@@ -253,19 +260,21 @@
 
 (defn navigation-menu
   "Render the shared destination links and account controls as a navigation landmark."
-  [{:keys [session uri] :as ctx} attrs]
+  [{:keys [session uri query-string] :as ctx} attrs]
   (let [user-id     (:uid session)
         {:keys [show-sensitive show-archived show-bm-logs] :as settings}
         (query/resolve-user-settings ctx)
         account-url (str "/app/users/" user-id)
         {:keys [super-user]} (query/get-user-authz (:biff/db ctx) user-id)
-        super-user? (true? super-user)]
+        super-user? (true? super-user)
+        here        (cond-> uri
+                      (seq query-string) (str "?" query-string))]
     [:nav (assoc attrs :aria-label "Menu")
       ;; Visibility settings that are on, each with a way to turn it off.
      [:div.flex.flex-col.gap-1
-      (turn-off-sensitive-button show-sensitive user-id)
-      (turn-off-archived-button show-archived user-id)
-      (turn-off-bm-logs-button show-bm-logs user-id)]
+      (turn-off-sensitive-button show-sensitive user-id here)
+      (turn-off-archived-button show-archived user-id here)
+      (turn-off-bm-logs-button show-bm-logs user-id here)]
 
       ;; Layer 1 — shared primary surfaces in a vertical button bar.
      [:div.sd-bar.sd-bar-v.mt-2
