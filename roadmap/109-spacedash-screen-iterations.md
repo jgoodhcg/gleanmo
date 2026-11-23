@@ -41,11 +41,11 @@ In-depth states: **pending**, **briefed**, **iterating**, **reviewed**, **retire
 
 | # | Screen | Route | First pass | In-depth | Notes for the in-depth pass |
 |---|---|---|---|---|---|
-| 1 | Home and activity timeline | `/app` | done | iterating | The timeline uses two-line entries, accent icons, and the secondary accent for dates and times. Pinned goals use borderless rows and the footer stats strip is removed. The frame clock shows the date on phone. |
+| 1 | Home and activity timeline | `/app`, `/app/timeline` | done | iterating | 2026-11-22: Home is now shortcuts (running now, the five most-used logs, pinned goals, less-used logs, pages), ordered by 90-day entry counts. The timeline moved to `/app/timeline` and took the Log tab's place in the nav. The timeline uses two-line entries, accent icons, and the secondary accent for dates and times. The frame clock shows the date on phone. |
 | 2 | Today | `/app/task/today` | done | iterating | Progress and task rows use spacing in place of card outlines. |
 | 3 | Timers workspace | `/app/timers` | done | iterating | The location pin is in the input cap. Start and recent-log rows have no card backgrounds. |
 | 4 | Generic CRUD form (new and edit, log entities first) | `/app/crud/form/<entity>/…` | done | pending | New mood logs use the rendered valence default for change tracking. Field icons remain an in-depth detail. |
-| 5 | Logging hub | `/app/log` | done | iterating | Logging options are borderless links. |
+| 5 | Logging hub | `/app/log` | retired | — | 2026-11-22: redirects to Home, which carries the same shortcuts. |
 | 6 | Workout workspace | `/app/exercise/session` | done | pending | The workout browser test covers running and stopped sets and summary editing. |
 | 7 | Bouldering workspace | `/app/boulder/session` | done | pending | Covered by the after-series capture. |
 | 8 | Generic CRUD list (list, table, cards) | `/app/crud/<entity>` | done | pending | Covered by the after-series capture. |

@@ -625,8 +625,7 @@ async function main() {
     const loadHome = async () => {
       await page.goto(`${BASE_URL}/app`);
       await page.waitForLoadState('networkidle');
-      await expect(page.locator('#overview-recent')).toBeVisible({ timeout: 15000 });
-      await expect(page.locator('text=Activity timeline').first()).toBeVisible({ timeout: 15000 });
+      await expect(page.locator('[data-deferred-pending]')).toHaveCount(0, { timeout: 15000 });
       await page.waitForLoadState('networkidle');
     };
     await loadHome();

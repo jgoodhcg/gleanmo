@@ -77,39 +77,50 @@
     (visibility-off-button user-id "turn-off-bm-logs" (icons/entity-icon :bm-log) "BM logs")))
 
 (def quick-action-items
-  "Logging destinations ordered by measured use (28-day Plausible sample — see
-   roadmap/063-qol-quick-actions.md item 1). Shared by the sidebar and the
-   /app/log hub so the two can never drift apart.
+  "Logging destinations ordered by measured use: production entry counts over
+   the 90 days to 2026-11-22. Shared by the sidebar and the Home shortcuts so
+   the two can never drift apart (earlier order: 28-day Plausible sample,
+   roadmap/063-qol-quick-actions.md item 1).
 
-   `:lead?` marks the timer workspace, which the sidebar renders among the
-   primary surfaces rather than in this list; `:bm?` marks the entry gated
-   behind the show-bm-logs setting. `:entity` names the entity whose registry
-   icon the entry wears; the timer workspace has none (see
+   `:frequent?` marks the five logged on most days of that window, which Home
+   lists first. `:lead?` marks the timer workspace, which the sidebar renders
+   among the primary surfaces rather than in this list; `:bm?` marks the entry
+   gated behind the show-bm-logs setting. `:entity` names the entity whose
+   registry icon the entry wears; the timer workspace has none (see
    `quick-action-icon`)."
   [{:label "timers", :href "/app/timers", :lead? true}
-   {:label "habit log", :href "/app/crud/form/habit-log/new", :entity :habit-log}
+   {:label "workout",
+    :href  "/app/exercise/session",
+    :entity :exercise-session,
+    :frequent? true}
    {:label "project log",
     :href  "/app/crud/form/project-log/new",
-    :entity :project-log}
+    :entity :project-log,
+    :frequent? true}
+   {:label "habit log",
+    :href  "/app/crud/form/habit-log/new",
+    :entity :habit-log,
+    :frequent? true}
    {:label "medication log",
     :href  "/app/crud/form/medication-log/new",
-    :entity :medication-log}
+    :entity :medication-log,
+    :frequent? true}
    {:label "bm log",
     :href  "/app/crud/form/bm-log/new",
     :entity :bm-log,
-    :bm?   true}
-   {:label "workout", :href "/app/exercise/session", :entity :exercise-session}
-   {:label "bouldering", :href "/app/boulder/session", :entity :boulder-session}
+    :bm?   true,
+    :frequent? true}
+   {:label "reading log",
+    :href  "/app/crud/form/reading-log/new",
+    :entity :reading-log}
+   {:label "meditation log",
+    :href  "/app/crud/form/meditation-log/new",
+    :entity :meditation-log}
    {:label "symptom log",
     :href  "/app/crud/form/symptom-log/new",
     :entity :symptom-log}
    {:label "mood log", :href "/app/crud/form/mood-log/new", :entity :mood-log}
-   {:label "meditation log",
-    :href  "/app/crud/form/meditation-log/new",
-    :entity :meditation-log}
-   {:label "reading log",
-    :href  "/app/crud/form/reading-log/new",
-    :entity :reading-log}
+   {:label "bouldering", :href "/app/boulder/session", :entity :boulder-session}
    {:label "calendar event",
     :href  "/app/crud/form/calendar-event/new",
     :entity :calendar-event}
@@ -129,14 +140,24 @@
   [show-bm-logs]
   (remove #(and (:bm? %) (not show-bm-logs)) quick-action-items))
 
+(defn shortcut-link
+  "One Home shortcut: a borderless row with the entry's icon and label, at
+   least 44px tall for touch."
+  [{:keys [label href] :as item}]
+  [:a.flex.min-h-11.items-center.gap-3.rounded-lg.px-2.py-2.text-base.no-underline.hover:bg-sd-row.focus-visible:outline.focus-visible:outline-2.focus-visible:outline-sd-a1
+   {:key href, :href href}
+   (or (:icon-node item)
+       (quick-action-icon item {:class "w-5 h-5 text-sd-a2t"}))
+   [:span label]])
+
 (def primary-surfaces
   "Layer 1 of the navigation: the handful of places the app is actually used
    from, grouped by intent rather than by implementation. Everything else is
    reachable *through* these rather than sitting beside them in a flat list.
    Shared by the desktop sidebar and the mobile tab bar so the two agree."
   [{:label "home",   :icon icons/house, :href "/app"}
+   {:label "timeline", :icon icons/history, :href "/app/timeline"}
    {:label "timers", :icon icons/timer, :href "/app/timers"}
-   {:label "log",    :icon icons/plus,  :href "/app/log"}
    {:label "today",  :icon icons/check, :href "/app/task/today"}])
 
 (defn- surface-active?
@@ -254,9 +275,8 @@
          (icon)
          [:span label]])]
 
-      ;; Layer 2 — log something. Ordered by measured use (28-day Plausible
-      ;; sample, see roadmap/063-qol-quick-actions.md item 1); the order lives in
-      ;; `quick-action-items`, shared with the home strip and the /app/log hub.
+      ;; Layer 2 — log something. Ordered by measured use (90-day entry counts,
+      ;; see `quick-action-items`), shared with the Home shortcuts.
      [:div.sd-menu-label "Log something"]
      (for [{:keys [label href] :as item} (remove :lead? (visible-quick-actions
                                                          show-bm-logs))]

@@ -188,7 +188,7 @@
   [m]
   (let [entity (get log-entity (:source m) (:source m))]
     (or (some #(when (= entity (:entity %)) (:href %)) shared/quick-action-items)
-        "/app/log")))
+        "/app")))
 
 (defn- data-attrs
   "`<prefix><key>` attributes for the non-nil values of `m`."

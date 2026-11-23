@@ -4,7 +4,6 @@
    [clojure.tools.logging :as log]
    [com.biffweb :as biff]
    [tech.jgood.gleanmo.app.deferred :as deferred]
-   [tech.jgood.gleanmo.app.goals :as goals]
    [tech.jgood.gleanmo.app.layout :as layout]
    [tech.jgood.gleanmo.app.shared :as shared]
    [tech.jgood.gleanmo.app.timers :as timers-app]
@@ -272,7 +271,9 @@
                         default-label)
         :start      (get session beginning-key)}))))
 
-(defn- active-timer-summaries
+(defn active-timer-summaries
+  "Everything running now: timers from every timer entity, then workout and
+   bouldering sessions. Each lookup reads the sparse `running` flag."
   [ctx]
   ;; Sequential on purpose: these overlap the dashboard cascade via a future,
   ;; and total in-flight queries are kept low to avoid thrashing the small
@@ -296,7 +297,9 @@
         (apply concat))
    (running-session-summaries ctx)))
 
-(defn- render-active-timers
+(defn render-active-timers
+  "The Running now strip for `timers` (see `active-timer-summaries`), or
+   nothing when none are running."
   [ctx timers]
   (when (seq timers)
     [:section.space-y-3
@@ -716,24 +719,17 @@
    (render-upcoming-events ctx)])
 
 (defn- recent-activity-section
-  "Fetch overview data once and render timers and the timeline from it.
-   `goals-region` sits between the timers and the timeline."
-  [{:keys [params] :as ctx} goals-region]
+  "Fetch and render the timeline."
+  [{:keys [params] :as ctx}]
   (let [limit (try
                 (some-> (:limit params) Integer/parseInt)
                 (catch Exception _ nil))
         ctx    (assoc ctx ::rel/rel-cache (atom {}))
-        ;; Items and timers are independent reads — overlap them.
-        items-future (future (doall (fetch-overview-items ctx)))
-        timers (active-timer-summaries ctx)
-        items  @items-future
+        items  (fetch-overview-items ctx)
         timeline-items (timeline-activity ctx items {:limit (or limit 18)})]
     (rel/prewarm-relation-cache! ctx timeline-items)
     [:div#overview-recent
-     [:div.space-y-5
-      (render-active-timers ctx timers)
-      goals-region
-      (render-activity-feed ctx timeline-items)]]))
+     (render-activity-feed ctx timeline-items)]))
 
 (def ^:private skeleton-type-cycle
   ["reading-log" "habit-log" "medication-log"
@@ -753,45 +749,28 @@
        [:div.h-3.rounded.bg-sd-row {:class "w-1/2"}]
        [:div.h-3.rounded.bg-sd-row {:class "w-1/3"}]]])])
 
-(defn- pinned-goals-region
-  "Pinned goal cards when this render computes the goals tier, their
-   label-only skeleton otherwise."
-  [ctx]
-  (if (deferred/wants? ctx :goals)
-    [:div {:id "home-pinned-goals"}
-     (goals/pinned-goal-cards (goals/pinned-goal-entries ctx))]
-    [:div (deferred/skeleton-attrs "home-pinned-goals")
-     (goals/pinned-goals-skeleton ctx)]))
-
 (defn- recent-skeleton
   []
   [:div (deferred/skeleton-attrs "overview-recent")
    (timeline-skeleton)])
 
-(defn overview-shell
-  "Home before its data: the timeline skeleton and two loaders. The timeline
-   tier (timers, timeline, stats) fills first; pinned goals follow it rather
-   than run beside it, so goal computation never overlaps the timeline's
-   queries (roadmap/091-pinned-goals.md, roadmap/098-perceived-performance.md)."
+(defn timeline-shell
+  "The timeline page before its data: a skeleton and its loader. Running
+   timers and pinned goals live on Home (`app/home_shortcuts.clj`)."
   [ctx]
   [:div.flex.flex-col.space-y-5
-   ;; Visually hidden: home leads with Running Now and the timeline, and a
-   ;; visible title would spend vertical space on the most-used page to say
-   ;; nothing. Screen readers and the page-heading invariant still need one.
-   [:h1.sr-only "Home"]
+   ;; Visually hidden: the section header already says "Activity timeline".
+   ;; Screen readers and the page-heading invariant still need an h1.
+   [:h1.sr-only "Timeline"]
    (recent-skeleton)
-   (deferred/loader ctx {:tier :timeline :region-ids ["overview-recent"]})
-   (deferred/loader ctx {:tier :goals :after :timeline
-                         :region-ids ["home-pinned-goals"]})])
+   (deferred/loader ctx {:tier :timeline :region-ids ["overview-recent"]})])
 
-(defn overview-full
-  "Home with every region computed, or only the tier a loader asked for."
+(defn timeline-full
+  "The timeline page with the timeline computed."
   [ctx]
   [:div.flex.flex-col.space-y-5
-   [:h1.sr-only "Home"]
-   (if (deferred/wants? ctx :timeline)
-     (recent-activity-section ctx (pinned-goals-region ctx))
-     [:<> (recent-skeleton) (pinned-goals-region ctx)])])
+   [:h1.sr-only "Timeline"]
+   (recent-activity-section ctx)])
 
 (defn stats-fragment
   [ctx]

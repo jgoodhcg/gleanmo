@@ -2,7 +2,7 @@
 // Usage: npm run test:smoke
 //
 // Verifies that major pages load without errors:
-// 1. Home/overview (with HTMX lazy-loaded fragments)
+// 1. Home shortcuts and the timeline page (with HTMX lazy-loaded fragments)
 // 2. Today page
 // 3. Task Focus page
 // 4. CRUD list pages (tasks, habits, projects)
@@ -70,16 +70,26 @@ async function main() {
     const testEmail = 'e2e-smoke@localhost';
     await authenticateForDev(page, testEmail);
 
-    // ── 1. Home / Overview ──
-    console.log('1. Home page (overview with HTMX fragments)...');
+    // ── 1. Home: shortcuts, running now, pinned goals ──
+    console.log('1. Home page (shortcuts with deferred pinned goals)...');
     await loadPage(page, '/app', 'home');
     await assertSidebar(page, 'home');
     await assertTabBar(page, 'home');
 
-    // The shell's loaders fill every skeleton region from /app?full=1.
-    await expect(page.locator('#overview-recent')).toBeVisible({ timeout: 15000 });
+    const main = page.locator('#side-bar-page-content');
+    for (const href of ['/app/exercise/session', '/app/crud/form/project-log/new',
+                        '/app/crud/form/habit-log/new', '/app/crud/form/medication-log/new']) {
+      await expect(main.locator(`a[href="${href}"]`)).toBeVisible();
+    }
+    console.log('  + Most-used log shortcuts shown');
+    // The shell's loader fills the pinned-goals region from /app?full=1.
     await expect(page.locator('[data-deferred-pending]')).toHaveCount(0, { timeout: 15000 });
     console.log('  + Deferred regions loaded');
+    // The old log hub now lands on Home.
+    const logHub = await page.request.get(`${BASE_URL}/app/log`, { maxRedirects: 0 });
+    expect(logHub.status()).toBe(303);
+    expect(logHub.headers()['location']).toMatch(/\/app$/);
+    console.log('  + /app/log redirects to Home');
     // The full page stands alone, pinned goals and all.
     const homeFull = await page.request.get(`${BASE_URL}/app?full=1`);
     expect(homeFull.status()).toBe(200);
@@ -94,6 +104,16 @@ async function main() {
     expect(missingGoal.headers()['location']).toMatch(/\/app\/goals$/);
     console.log('  + Missing goal page redirects to the list');
     await captureScreenshot(page, '01-home');
+
+    // ── 1b. Timeline (formerly Home) ──
+    console.log('\n1b. Timeline page (HTMX deferred)...');
+    await loadPage(page, '/app/timeline', 'timeline');
+    await assertTabBar(page, 'timeline');
+    await expect(page.locator('#overview-recent')).toBeVisible({ timeout: 15000 });
+    await expect(page.locator('[data-deferred-pending]')).toHaveCount(0, { timeout: 15000 });
+    await expect(page.locator('text=Activity timeline').first()).toBeVisible();
+    console.log('  + Timeline loaded');
+    await captureScreenshot(page, '10-timeline');
 
     // ── 2. Today page ──
     console.log('\n2. Today page...');

@@ -1,6 +1,6 @@
 // E2E: navigation chrome and the shared page shell.
 //
-// Covers the mobile tab bar, the More page, and the Log hub. Each page must
+// Covers the mobile tab bar, the More page, and Home's shortcuts (the old Log hub). Each page must
 // have one heading and keep interactive controls clear of the fixed tab bar.
 //
 // Written against roles, aria labels and hrefs rather than classes or pixel
@@ -18,7 +18,7 @@ const BASE_URL = process.env.BASE_URL || 'http://localhost:8080';
 // dashboard, stats, and the primary surfaces.
 const ROUTES = [
   '/app',
-  '/app/log',
+  '/app/timeline',
   '/app/more',
   '/app/timers',
   '/app/task/today',
@@ -82,12 +82,13 @@ async function testMorePage(page: Page) {
 }
 
 async function testLogHub(page: Page) {
-  console.log('\n4. /app/log hub');
+  console.log('\n4. Home shortcuts replace the /app/log hub');
   await page.goto(`${BASE_URL}/app/log`, { waitUntil: 'networkidle' });
-  const links = page.locator('#side-bar-page-content a[href*="/app/"]');
+  await expect(page).toHaveURL(`${BASE_URL}/app`);
+  const links = page.locator('#side-bar-page-content a[href*="/app/crud/form/"]');
   const n = await links.count();
-  if (n < 8) throw new Error(`Log hub should list the logging destinations, found ${n}`);
-  console.log(`  [✓] ${n} logging destinations`);
+  if (n < 8) throw new Error(`Home should list the logging destinations, found ${n}`);
+  console.log(`  [✓] /app/log lands on Home with ${n} log-form shortcuts`);
 }
 
 async function testShellInvariants(browser: Browser) {

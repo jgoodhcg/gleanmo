@@ -61,10 +61,9 @@ async function main() {
     await page.waitForLoadState('networkidle');
     console.log('  [✓] Timer running');
 
-    console.log('\n3. Loading the home overview...');
+    console.log('\n3. Loading Home...');
     await page.goto(`${BASE_URL}/app`);
     await page.waitForLoadState('networkidle');
-    // The overview hydrates via HTMX; the strip only exists once it swaps in.
     await expect(page.locator('text=Running now').first()).toBeVisible({ timeout: 15000 });
     await expect(page.locator(`text=${projectLabel}`).first()).toBeVisible({ timeout: 10000 });
     await captureScreenshot(page, '01-running-now');
@@ -142,10 +141,10 @@ async function main() {
     }
     console.log('  [✓] Timers page unchanged');
 
-    console.log('\n8. Checking the Home timeline at 320px...');
+    console.log('\n8. Checking the timeline at 320px...');
     await page.setViewportSize({ width: 320, height: 720 });
     await page.emulateMedia({ colorScheme: 'dark' });
-    await page.goto(`${BASE_URL}/app`);
+    await page.goto(`${BASE_URL}/app/timeline`);
     const timeline = page.locator('section').filter({
       has: page.getByRole('heading', { name: 'Activity timeline', exact: true }),
     });
