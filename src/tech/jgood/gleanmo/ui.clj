@@ -29,7 +29,8 @@
    controls in main.js; absent or unreadable storage means: follow the OS,
    Classic palette, segmented frame."
   "(function(){try{var d=document.documentElement,s=window.localStorage;
-var t=s.getItem('sd-theme');if(t==='light'||t==='dark')d.setAttribute('data-theme',t);
+var t=s.getItem('sd-theme');if(t==='light'||t==='dark'){d.setAttribute('data-theme',t);
+var m=document.querySelectorAll('meta[name=theme-color]');for(var i=0;i<m.length;i++)m[i].content=t==='light'?'#f7f4ee':'#141413';}
 var p=s.getItem('sd-palette');if(p)d.setAttribute('data-palette',p);
 if(p==='custom'){var c=JSON.parse(s.getItem('sd-custom-vars')||'null');if(c)for(var k in c)d.style.setProperty(k,c[k]);}
 if(s.getItem('sd-frame')==='solid')d.setAttribute('data-frame','solid');}catch(e){}})();")
@@ -47,8 +48,11 @@ if(s.getItem('sd-frame')==='solid')d.setAttribute('data-frame','solid');}catch(e
                             (cond->> head
                               :always
                               (concat [[:link {:rel "manifest" :href "/manifest.json"}]
+                                       ;; Window/status bar matches --sd-bg (system.md). The init script
+                                       ;; below overrides both when the viewer picked an explicit mode.
+                                       [:meta {:name "theme-color" :media "(prefers-color-scheme: light)" :content "#f7f4ee"}]
+                                       [:meta {:name "theme-color" :media "(prefers-color-scheme: dark)" :content "#141413"}]
                                        [:script {:dangerouslySetInnerHTML {:__html appearance-init-js}}]
-                                       [:meta {:name "theme-color" :content "#ff9c00"}]
                                        [:meta {:name "apple-mobile-web-app-capable" :content "yes"}]
                                        [:meta {:name "apple-mobile-web-app-status-bar-style" :content "black-translucent"}]
                                        [:link {:rel "apple-touch-icon" :href "/img/icon-192.png"}]

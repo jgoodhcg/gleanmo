@@ -998,6 +998,11 @@ function toggleTaskRow(rowId) {
     if (pref === 'theme') {
       if (value === 'light' || value === 'dark') root.setAttribute('data-theme', value);
       else root.removeAttribute('data-theme');
+      // Keep the PWA window/status bar on --sd-bg; 'auto' falls back to each meta's media default.
+      document.querySelectorAll('meta[name=theme-color]').forEach(m => {
+        const mode = value === 'light' || value === 'dark' ? value : (m.media.includes('light') ? 'light' : 'dark');
+        m.content = mode === 'light' ? '#f7f4ee' : '#141413';
+      });
     } else if (pref === 'palette') {
       root.setAttribute('data-palette', value);
       clearCustom(root);
