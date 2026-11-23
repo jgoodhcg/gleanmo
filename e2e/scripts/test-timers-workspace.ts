@@ -170,6 +170,9 @@ async function main() {
     // 7 parents, cap of 5: the two alphabetically last are collapsed away and
     // the overflow note reports them. Every row is still in the DOM.
     await expect(startRow(page, projectLabel)).toBeVisible({ timeout: 10000 });
+    const locationCap = page.locator('.sd-input-with-icon');
+    await expect(locationCap.locator('.choices__inner')).toHaveCSS('border-left-width', '36px');
+    await expect(locationCap.locator('svg.sd-input-cap-icon')).toBeVisible();
     await expect(startRow(page, bookTitle)).toBeVisible({ timeout: 5000 });
     await expect(startRow(page, meditationLabel)).toBeAttached({ timeout: 5000 });
     await expect(startRow(page, meditationLabel)).toBeHidden({ timeout: 5000 });
@@ -360,6 +363,30 @@ async function main() {
     console.log('  [+] One-tap meditation start using the previous log as template');
     await captureScreenshot(page, '07-meditation-one-tap');
     await stopFromWorkspace(page, meditationLabel);
+
+    console.log('\n10. Checking searchable dropdown colors...');
+    await page.emulateMedia({ colorScheme: 'dark' });
+    const location = page.locator('.sd-input-with-icon .choices__inner');
+    await location.click();
+    const locationPanel = page.locator('.sd-input-with-icon .choices__list--dropdown');
+    await expect(locationPanel).toBeVisible();
+    await expect(location).toHaveCSS('border-left-color', 'rgb(255, 156, 0)');
+    await expect(locationPanel).toHaveCSS('background-color', 'rgb(20, 20, 19)');
+    await locationPanel.locator('input').fill(secondLocationLabel);
+    const option = locationPanel.getByRole('option', { name: secondLocationLabel });
+    await expect(option).toHaveCSS('background-color', 'rgb(255, 156, 0)');
+    await expect(option).toHaveCSS('color', 'rgb(0, 0, 0)');
+
+    await page.goto(`${BASE_URL}/app/stats/medication-history`);
+    await page.locator('.choices__inner').click();
+    const medicationPanel = page.locator('.choices__list--dropdown');
+    await expect(medicationPanel).toBeVisible();
+    await expect(medicationPanel).toHaveCSS('background-color', 'rgb(20, 20, 19)');
+    const emptyNotice = medicationPanel.getByText('No choices to choose from');
+    await expect(emptyNotice).toHaveCSS('color', 'rgb(154, 148, 139)');
+    await page.emulateMedia({ colorScheme: 'light' });
+    await expect(medicationPanel).toHaveCSS('background-color', 'rgb(247, 244, 238)');
+    await expect(emptyNotice).toHaveCSS('color', 'rgb(115, 105, 94)');
 
     console.log('\n=== Test Passed ===\n');
   } catch (error) {

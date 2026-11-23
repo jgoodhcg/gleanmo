@@ -267,11 +267,13 @@
           [:div
            [:label.form-label {:for "medication-id"} "Medication"]
            [:select.form-select
-            {:name          "medication-id"
+            {:id            "medication-id"
+             :name          "medication-id"
              :data-enhance  "choices"
              :data-placeholder "Select a medication..."
              :data-allow-clear "true"}
-            [:option {:value ""} ""]
+            (when (seq medications)
+              [:option {:value ""} "No medication selected"])
             (for [med medications]
               [:option {:value    (str (:xt/id med))
                         :selected (= (:xt/id med) (:xt/id selected-med))}

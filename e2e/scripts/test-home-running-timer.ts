@@ -142,6 +142,26 @@ async function main() {
     }
     console.log('  [✓] Timers page unchanged');
 
+    console.log('\n8. Checking the Home timeline at 320px...');
+    await page.setViewportSize({ width: 320, height: 720 });
+    await page.emulateMedia({ colorScheme: 'dark' });
+    await page.goto(`${BASE_URL}/app`);
+    const timeline = page.locator('section').filter({
+      has: page.getByRole('heading', { name: 'Activity timeline', exact: true }),
+    });
+    const day = timeline.getByRole('heading', { level: 3 }).first();
+    await expect(day.locator('span').first()).toHaveCSS('color', 'rgb(154, 148, 139)');
+    await expect(day.locator('span').last()).toHaveCSS('color', 'rgb(155, 155, 255)');
+    await expect(timeline.locator('time').first()).toHaveCSS('color', 'rgb(155, 155, 255)');
+    await expect(timeline.getByRole('button')).toHaveCount(0);
+    await expect(timeline.locator('details')).toHaveCount(0);
+    await expect(timeline.locator('[data-etype="exercise-session"]')).toBeVisible();
+    await expect(timeline.locator('[data-etype="boulder-session"]')).toBeVisible();
+    await expect(page.locator('.sd-clock .sd-date')).toBeVisible();
+    await expect(page.locator('.sd-clock .sd-date')).toHaveText(/[A-Z]{3} \d{1,2} [A-Z]{3}/);
+    await expect(page.locator('.sd-clock .sd-time')).toHaveText(/\d{2}:\d{2}/);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+
     console.log('\n=== Test Passed ===\n');
   } catch (error) {
     console.error('\n=== Test Failed ===');

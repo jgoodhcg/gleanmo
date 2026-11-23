@@ -83,7 +83,9 @@ async function main() {
     // The full page stands alone, pinned goals and all.
     const homeFull = await page.request.get(`${BASE_URL}/app?full=1`);
     expect(homeFull.status()).toBe(200);
-    expect(await homeFull.text()).toContain('id="home-pinned-goals"');
+    const homeHtml = await homeFull.text();
+    expect(homeHtml).toContain('id="home-pinned-goals"');
+    expect(homeHtml).not.toContain('Entries today');
     console.log('  + Full home page: 200');
     // A goal page for a goal the user does not have falls back to the list.
     const missingGoal = await page.request.get(`${BASE_URL}/app/goal/${crypto.randomUUID()}`,
@@ -209,6 +211,25 @@ async function main() {
         await page.screenshot({ path: 'screenshots/spacedash-ice-goal-editor-' + mode.toLowerCase() + '.png' });
       }
     }
+
+    console.log('\n10. Dedicated mobile More page...');
+    await page.setViewportSize({ width: 390, height: 844 });
+    await loadPage(page, '/app/task/today', 'mobile today');
+    await expect(page.locator('#sidebar')).toBeHidden();
+    const mobileNav = page.getByRole('navigation', { name: 'Primary' });
+    const more = mobileNav.getByRole('link', { name: 'more' });
+    await more.click();
+    await expect(page).toHaveURL(/\/app\/more$/);
+    await expect(page.getByRole('heading', { name: 'More', exact: true })).toBeVisible();
+    await expect(more).toHaveAttribute('aria-current', 'page');
+    const menu = page.getByRole('main').getByRole('navigation', { name: 'Menu' });
+    await expect(menu.getByRole('link', { name: 'account' })).toBeVisible();
+    await expect(menu.getByRole('button', { name: 'sign out' })).toBeVisible();
+    await page.reload();
+    await menu.getByRole('link', { name: 'goals', exact: true }).click();
+    await expect(page).toHaveURL(/\/app\/goals$/);
+    await page.goBack();
+    await expect(more).toHaveAttribute('aria-current', 'page');
 
     console.log('\n=== Smoke Test Passed ===\n');
   } catch (error) {

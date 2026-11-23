@@ -5,6 +5,7 @@
    [com.biffweb :as biff]
    [tech.jgood.gleanmo.app.deferred :as deferred]
    [tech.jgood.gleanmo.app.goals :as goals]
+   [tech.jgood.gleanmo.app.layout :as layout]
    [tech.jgood.gleanmo.app.shared :as shared]
    [tech.jgood.gleanmo.app.timers :as timers-app]
    [tech.jgood.gleanmo.crud.views :as crud-views]
@@ -67,47 +68,21 @@
   [color-key]
   (get event-colors color-key (get event-colors :default)))
 
-(def timeline-type-order
-  ["reading-log"
-   "meditation-log"
-   "project-log"
-   "task"
-   "medication-log"
-   "habit-log"
-   "bm-log"
-   "symptom-log"
-   "mood-log"
-   "boulder-session"
-   "calendar-event"
-   "exercise-session"])
-
 (def timeline-type-meta
-  {"reading-log"      {:code "READ" :label "reading log"}
-   "meditation-log"  {:code "MED" :label "meditation log"}
-   "project-log"     {:code "PROJ" :label "project log"}
-   "task"            {:code "TASK" :label "task"}
-   "medication-log"  {:code "MEDS" :label "medication log"}
-   "habit-log"       {:code "HABIT" :label "habit log"}
-   "bm-log"          {:code "BM" :label "bm log"}
-   "symptom-log"     {:code "SYMP" :label "symptom log"}
-   "mood-log"        {:code "MOOD" :label "mood log"}
-   "boulder-session" {:code "CLIMB" :label "boulder session"}
-   "calendar-event"  {:code "CAL" :label "calendar event"}
-   "exercise-session" {:code "EX" :label "exercise session"}
-   :default          {:code "ITEM" :label "item"}})
-
-(def status-styles
-  "Timeline node and badge colours by status (Spacedash v1: information is
-   coloured as text or a thin mark, never a block; warn means running or due
-   today, and only running blinks)."
-  {:running    {:ring "var(--sd-warn)" :icon "var(--sd-warnt)" :shadow "none"
-                :badge "LIVE" :badge-style {:color "var(--sd-warnt)"}}
-   :actionable {:ring "var(--sd-warn)" :icon "var(--sd-warnt)" :shadow "none"
-                :badge "DUE TODAY" :badge-style {:color "var(--sd-warnt)"}}
-   :scheduled  {:ring "var(--sd-a2)" :icon "var(--sd-a2t)" :shadow "none"
-                :badge "SCHEDULED" :badge-style {:color "var(--sd-a2t)"}}
-   :normal     {:ring "var(--sd-row)" :icon "var(--sd-sub)" :shadow "none"
-                :badge nil :badge-style nil}})
+  {"reading-log"      {:code "READ" :label "reading log" :accent "text-sd-a3t"}
+   "meditation-log"   {:code "MED" :label "meditation log" :accent "text-sd-a2t"}
+   "project-log"      {:code "PROJ" :label "project log" :accent "text-sd-a4t"}
+   "task"             {:code "TASK" :label "task" :accent "text-sd-a3t"}
+   "medication-log"   {:code "MEDS" :label "medication log" :accent "text-sd-a4t"}
+   "habit-log"        {:code "HABIT" :label "habit log" :accent "text-sd-a3t"}
+   "bm-log"           {:code "BM" :label "bm log" :accent "text-sd-a4t"}
+   "symptom-log"      {:code "SYMP" :label "symptom log" :accent "text-sd-a2t"}
+   "symptom-episode"  {:code "EPISODE" :label "symptom episode" :accent "text-sd-a2t"}
+   "mood-log"         {:code "MOOD" :label "mood log" :accent "text-sd-a2t"}
+   "boulder-session"  {:code "CLIMB" :label "boulder session" :accent "text-sd-a1t"}
+   "calendar-event"   {:code "CAL" :label "calendar event" :accent "text-sd-a3t"}
+   "exercise-session" {:code "EX" :label "exercise session" :accent "text-sd-a1t"}
+   :default           {:code "ITEM" :label "item" :accent "text-sd-sub"}})
 
 (defn- type-meta
   [etype]
@@ -240,18 +215,12 @@
 
 (defn- entity-title
   [entity]
-  (let [etype   (name (::sm/type entity))
-        label-k (keyword etype "label")
-        id-str  (some-> (:xt/id entity)
-                        str)]
-    (or (some-> (get entity label-k)
-                str
-                not-empty)
-        (some-> (::sm/created-at entity)
-                str)
-        (when id-str
-          (subs id-str 0 (min 8 (count id-str))))
-        "Item")))
+  (let [etype (name (::sm/type entity))]
+    (or (not-empty (get entity (keyword etype "label")))
+        (case etype
+          "exercise-session" "Workout"
+          "boulder-session" "Bouldering"
+          (str/capitalize (:label (type-meta etype)))))))
 
 (defn- present-value?
   [v]
@@ -261,21 +230,11 @@
     (coll? v)   (boolean (seq v))
     :else       true))
 
-(defn- activity-time-meta
-  [entity ctx]
-  (when-let [etype (some-> entity ::sm/type name)]
-    (when-let [entity-schema (get schema-registry/schema (keyword etype))]
-      (let [display-fields (crud-views/get-display-fields entity-schema)
-            {:keys [mode label time-str time-zone duration since-instant]}
-            (crud-views/build-time-display entity etype display-fields ctx)
-            relative (relative-time ctx since-instant)]
-        (when mode
-          {:mode     mode
-           :label    label
-           :time-str time-str
-           :time-zone time-zone
-           :duration duration
-           :relative relative})))))
+(defn- activity-duration
+  [ctx entity etype]
+  (when-let [entity-schema (get schema-registry/schema (keyword etype))]
+    (:duration (crud-views/build-time-display
+                entity etype (crud-views/get-display-fields entity-schema) ctx))))
 
 (declare timeline-time)
 
@@ -514,7 +473,7 @@
 
 (defn recent-activity
   "Select recent (non-future) entries from already-fetched overview items."
-  [ctx items {:keys [limit], :or {limit 10}}]
+  [_ctx items {:keys [limit], :or {limit 10}}]
   (let [now (t/now)]
     (->> items
          (remove #(t/> (get-in % [::activity-time :sort-instant]) now))
@@ -609,29 +568,7 @@
                        (when (present-value? value)
                          {:field-key field-key
                           :label     input-label
-                          :priority  (crud-views/get-field-priority field)
                           :node      (formatted-field-value entity field ctx)})))))))))
-
-(defn- render-title-field
-  [field fallback]
-  [:span.text-sm.font-semibold.text-white.leading-snug
-   (or (:node field) fallback)])
-
-(defn- priority-detail-class
-  [priority]
-  (cond
-    (= priority 1) "text-xs text-gray-300"
-    (= priority 2) "text-xs text-gray-400"
-    (= priority 3) "text-xs text-gray-500"
-    :else "text-xs text-gray-500"))
-
-(defn- render-priority-detail
-  [{:keys [field-key label node priority]}]
-  [:span.inline-flex.items-baseline.gap-1.min-w-0
-   {:key (str field-key)
-    :class (priority-detail-class priority)}
-   [:span.text-gray-600.whitespace-nowrap label]
-   [:span.truncate node]])
 
 (def ^:private terminal-task-states
   "Task states past which nothing is left to do."
@@ -655,8 +592,7 @@
 
       (and (= etype "task")
            ;; A done or canceled task is never actionable, whatever its due
-           ;; or focus date says — without this, finished work keeps the amber
-           ;; "do this" ring on the timeline.
+           ;; or focus date says.
            (not (terminal-task-states (:task/state entity)))
            (or (= :now (:task/state entity))
                (some->> (:task/due-on entity) (t/>= today))
@@ -664,97 +600,6 @@
       :actionable
 
       :else :normal)))
-
-(defn- status-style
-  [status]
-  (get status-styles status (:normal status-styles)))
-
-(defn- timeline-node
-  [{:keys [type status]}]
-  (let [{:keys [ring shadow], icon-color :icon} (status-style status)]
-    [:div.relative.z-10.flex.h-full.justify-center
-     [:span.relative.mt-2.flex.h-8.w-8.items-center.justify-center.rounded-full.bg-dark
-      {:style {:border     (str "1px solid " ring)
-               :color      icon-color
-               :box-shadow shadow}}
-      (icons/entity-icon type {:class "w-4 h-4"})]]))
-
-(defn- render-status-badge
-  [status]
-  (let [{:keys [badge badge-style]} (status-style status)]
-    (when badge
-      [:span.sd-tag.inline-flex.items-center.gap-1
-       {:style badge-style}
-       (when (= status :running) [:span.sd-run-dot])
-       badge])))
-
-(defn- type-counts
-  [items]
-  (frequencies (map #(some-> % ::sm/type name) items)))
-
-(def ^:private timeline-filter-script
-  "Client-side type filter: toggles row/group visibility and chip styling
-   without re-requesting the fragment (each backend request re-runs the
-   whole dashboard cascade)."
-  "window.gleanmoFilterTimeline = function (btn) {
-     var type = btn.getAttribute('data-filter-type') || '';
-     var visible = 0;
-     document.querySelectorAll('[data-etype]').forEach(function (el) {
-       var show = !type || el.getAttribute('data-etype') === type;
-       el.style.display = show ? '' : 'none';
-       if (show) { visible++; }
-     });
-     document.querySelectorAll('[data-timeline-group]').forEach(function (g) {
-       var any = false;
-       g.querySelectorAll('[data-etype]').forEach(function (el) {
-         if (el.style.display !== 'none') { any = true; }
-       });
-       g.style.display = any ? '' : 'none';
-     });
-     document.querySelectorAll('[data-filter-type]').forEach(function (chip) {
-       var active = chip === btn;
-       chip.classList.toggle('is-on', active);
-       chip.setAttribute('aria-pressed', active ? 'true' : 'false');
-     });
-     var count = document.querySelector('[data-filter-count]');
-     if (count) { count.textContent = visible + ' shown'; }
-   };")
-
-(defn- render-type-filters
-  [items]
-  (let [counts (type-counts items)
-        total  (count items)
-        ordered-types (->> timeline-type-order
-                           (filter counts))
-        extra-types   (->> (keys counts)
-                           (remove (set ordered-types))
-                           sort)]
-    [:div.space-y-3
-     [:div.flex.items-baseline.justify-between.gap-4
-      [:div.flex.items-baseline.gap-3
-       [:h2.sd-section-label "Activity timeline"]
-       [:span.text-xs.text-gray-500 {:data-filter-count true}
-        (str total " shown")]]
-      [:span.hidden.sm:inline.text-xs.text-gray-500 "filter by type"]]
-     [:div.sd-bar.sd-bar-sm
-      (for [etype (cons nil (concat ordered-types extra-types))
-            :let [active? (nil? etype)
-                  {:keys [code]} (if etype
-                                   (type-meta etype)
-                                   {:code "ALL"})
-                  count (if etype (get counts etype 0) total)]]
-        [:button
-         {:key              (or etype "all")
-          :type             "button"
-          :data-filter-type (or etype "")
-          :onclick          "gleanmoFilterTimeline(this)"
-          :aria-pressed     (if active? "true" "false")
-          :class            (when active? "is-on")}
-         (when etype
-           (icons/entity-icon etype {:class "w-4 h-4"}))
-         [:span code]
-         [:span.sd-num.opacity-70 count]])]
-     [:script (biff/unsafe timeline-filter-script)]]))
 
 (defn- group-label
   [ctx date]
@@ -771,7 +616,7 @@
 
 (defn- group-date
   [date]
-  (t/format (t/formatter "EEE MMM d") date))
+  (t/format (t/formatter "MMM d") date))
 
 (defn- timeline-groups
   "Group timeline items: all future items collapse into one leading
@@ -798,108 +643,67 @@
 
 (defn- render-group-header
   [ctx {:keys [date items upcoming?]}]
-  (let [dates      (when upcoming?
-                     (->> items
-                          (keep #(timeline-date ctx (get-in % [::activity-time :instant])))
-                          sort))
-        date-text  (cond
-                     (and upcoming? (seq dates))
-                     (let [from (first dates)
-                           to   (last dates)]
-                       (if (= from to)
-                         (group-date from)
-                         (str (group-date from) " – " (group-date to))))
-
-                     upcoming? nil
-                     :else     (group-date date))
-        scheduled? (or upcoming?
-                       (t/> date (t/date (t/in (t/now) (user-zone ctx)))))]
-    ;; Deliberately not sticky. It was marked `sticky top-0 z-20` for years and
-    ;; never once pinned — `overflow-x: hidden` on html/body (an iOS Safari fix
-    ;; in tailwind.css) made body a scroll container, which disabled
-    ;; position:sticky app-wide (Spacedash v1 switched it to `clip` for the
-    ;; sticky phone nav). A pinned day heading still isn't wanted here.
-    ;; See roadmap/008-backlog.md.
-    [:summary.flex.cursor-pointer.select-none.items-center.gap-3.py-3
-     {:style {:list-style "none"}}
-     [:span.flex.h-6.w-6.items-center.justify-center.rounded.bg-dark-surface.text-gray-500.transition-colors.hover:bg-dark-light.hover:text-white
-      [:span.flex.transition-transform.group-open:rotate-90
-       (icons/chevron-right {:class "w-4 h-4"})]]
-     [:div.text-sm.font-semibold.text-gray-200
-      (if upcoming? "Upcoming" (group-label ctx date))]
+  (let [date-text (if upcoming?
+                    (let [dates (sort (keep #(timeline-date ctx (get-in % [::activity-time :instant]))
+                                            items))
+                          from  (first dates)
+                          to    (last dates)]
+                      (when from
+                        (if (= from to)
+                          (group-date from)
+                          (str (group-date from) " – " (group-date to)))))
+                    (group-date date))]
+    [:h3.flex.items-baseline.gap-2.px-1.text-sd-sub
+     [:span.sd-tag (if upcoming? "Upcoming" (group-label ctx date))]
      (when date-text
-       [:div.text-xs.text-gray-500 date-text])
-     (when scheduled?
-       [:span.rounded.px-2.py-0.5.text-xs.font-semibold.uppercase.tracking-wide
-        {:style {:color "var(--sd-a2t)"}}
-        "Scheduled"])
-     [:div.h-px.flex-1.bg-dark-border]
-     [:div.text-xs.text-gray-500
-      (str (count items) " " (if (= 1 (count items)) "entry" "entries"))]]))
+       [:span.text-xs.text-sd-a3t date-text])]))
 
 (defn- render-timeline-row
-  [ctx entity & [{:keys [show-date?]}]]
-  (let [etype           (name (::sm/type entity))
-        {:keys [code]} (type-meta etype)
-        href            (edit-form-url etype (:xt/id entity))
-        priority-fields (priority-field-values entity ctx)
-        title-field     (first priority-fields)
-        detail-fields   (rest priority-fields)
-        time-meta       (activity-time-meta entity ctx)
-        id-short        (subs (str (:xt/id entity)) 0 8)
-        start           (get-in entity [::activity-time :instant])
-        status          (entity-status ctx entity)]
-    [:a.group.flex.items-stretch.rounded-lg.no-underline.transition-colors.hover:bg-dark-surface
-     {:href href
+  [ctx entity show-date?]
+  (let [etype (name (::sm/type entity))
+        {:keys [label accent]} (type-meta etype)
+        [title-field & detail-fields] (priority-field-values entity ctx)
+        title (if (present-value? (:node title-field)) (:node title-field) (entity-title entity))
+        start (get-in entity [::activity-time :instant])
+        status (entity-status ctx entity)
+        duration (activity-duration ctx entity etype)]
+    [:a.sd-timeline-row.no-underline.hover:bg-sd-row.focus-visible:outline.focus-visible:outline-2.focus-visible:outline-sd-a1
+     {:href (edit-form-url etype (:xt/id entity))
       :data-etype etype}
-     [:div.w-20.shrink-0.py-3.pr-3.text-right
+     [:time.block.text-xs.leading-4.tabular-nums.text-sd-a3t {:datetime (str start)}
+      (timeline-time ctx start)
       (when show-date?
-        [:div.text-xs.font-semibold.text-gray-200
-         (or (some->> (timeline-date ctx start) (t/format (t/formatter "MMM d"))) "")])
-      [:div.text-xs.text-gray-400.tabular-nums (or (timeline-time ctx start) "")]]
-     [:div.w-14.shrink-0.relative
-      [:div.absolute.top-0.bottom-0.left-0.right-0.mx-auto.w-px.bg-dark-border]
-      (timeline-node {:type etype
-                      :status status})]
-     [:div.flex-1.min-w-0.py-3.pr-4
-      [:div.flex.flex-wrap.items-center.gap-2
-       [:span.rounded.border.border-dark-border.px-2.py-0.5.text-xs.font-semibold.uppercase.tracking-wide.text-gray-500 code]
-       (render-title-field title-field (entity-title entity))
-       (render-status-badge status)]
-      (when (seq detail-fields)
-        [:div.mt-2.flex.flex-wrap.gap-x-4.gap-y-1
-         (for [field detail-fields]
-           (render-priority-detail field))])
-      (when-let [duration (:duration time-meta)]
-        [:div.mt-2.text-xs.font-semibold.text-gray-400.md:hidden duration])]
-     [:div.hidden.w-32.shrink-0.flex-col.items-end.gap-1.py-3.pr-4.text-right.md:flex
-      (when-let [duration (:duration time-meta)]
-        [:span.text-xs.font-semibold.text-gray-300 duration])
-      (when-let [relative (:relative time-meta)]
-        [:span.text-xs.text-gray-500 relative])
-      [:span.text-xs.font-mono.text-gray-700 (str id-short "...")]]]))
+        [:span.block (some-> (timeline-date ctx start) group-date)])]
+     (icons/entity-icon etype {:class accent})
+     [:div.min-w-0
+      [:div.truncate.text-sm.font-semibold.leading-5.text-sd-ink
+       {:title (when (string? title) title)} title]
+      [:div.truncate.text-xs.leading-4.text-sd-sub
+       (str/capitalize label)
+       (for [{:keys [field-key label node]} detail-fields]
+         [:span {:key (str field-key)} " · " label " " node])]]
+     [:span.text-right.text-xs.leading-4.tabular-nums.text-sd-sub
+      (case status
+        :running [:span.inline-flex.items-center.gap-1.text-sd-warnt [:span.sd-run-dot] "Live"]
+        :actionable [:span.text-sd-warnt "Due today"]
+        :scheduled [:span.text-sd-a2t "Scheduled"]
+        nil)
+      (when duration [:span.block.whitespace-nowrap duration])]]))
 
 (defn render-activity-feed
-  "Render activity in a single chronological timeline across entity types.
-   Type filtering happens client-side (see timeline-filter-script)."
+  "Render the Home timeline in chronological groups across entity types."
   [ctx items]
-  (let [groups (timeline-groups ctx items)]
-    (if (seq items)
-      [:div.space-y-5
-       (render-type-filters items)
-       [:div.space-y-2
-        (for [group groups]
-          [:details.group {:key (if (:upcoming? group) "upcoming" (str (:date group)))
-                           :open true
-                           :data-timeline-group true}
-           (render-group-header ctx group)
-           [:div
-            (for [entity (:items group)]
-              (render-timeline-row ctx entity
-                                   {:show-date? (:upcoming? group)}))]])]]
-      [:div.space-y-5
-       (render-type-filters items)
-       [:p.text-sm.text-gray-400 "No matching activity."]])))
+  [:section.space-y-4
+   (layout/section-header "Activity timeline")
+   (if (seq items)
+     [:div.space-y-5
+      (for [{:keys [date items upcoming?] :as group} (timeline-groups ctx items)]
+        [:section.space-y-1 {:key (if upcoming? "upcoming" (str date))}
+         (render-group-header ctx group)
+         [:div
+          (for [entity items]
+            (render-timeline-row ctx entity upcoming?))]])]
+     [:p.text-sm.text-sd-sub "No recent activity."])])
 
 (defn stats-section
   [ctx]
@@ -912,7 +716,7 @@
    (render-upcoming-events ctx)])
 
 (defn- recent-activity-section
-  "Fetch overview data once and render timers, timeline, and stats from it.
+  "Fetch overview data once and render timers and the timeline from it.
    `goals-region` sits between the timers and the timeline."
   [{:keys [params] :as ctx} goals-region]
   (let [limit (try
@@ -923,50 +727,31 @@
         items-future (future (doall (fetch-overview-items ctx)))
         timers (active-timer-summaries ctx)
         items  @items-future
-        timeline-items (timeline-activity ctx items {:limit (or limit 18)})
-        _      (rel/prewarm-relation-cache! ctx timeline-items)
-        stats  (dashboard-stats ctx items timers)]
+        timeline-items (timeline-activity ctx items {:limit (or limit 18)})]
+    (rel/prewarm-relation-cache! ctx timeline-items)
     [:div#overview-recent
      [:div.space-y-5
       (render-active-timers ctx timers)
       goals-region
-      (render-activity-feed ctx timeline-items)
-      [:div.opacity-70
-       (stats-strip stats)]]]))
+      (render-activity-feed ctx timeline-items)]]))
 
 (def ^:private skeleton-type-cycle
   ["reading-log" "habit-log" "medication-log"
    "exercise-session" "meditation-log" "calendar-event"])
 
 (defn- timeline-skeleton
-  "Loading placeholder shaped like the real timeline. Static: in Spacedash
-   only running items blink."
+  "Static placeholder shaped like the timeline."
   []
   [:div
-   [:div.flex.items-baseline.gap-3.pb-1
-    [:h2.sd-section-label "Activity timeline"]
-    [:span.text-xs.text-gray-500 "loading…"]]
-   [:div.flex.items-center.gap-3.py-3
-    [:div.h-5.w-24.rounded.bg-dark-surface]
-    [:div.h-px.flex-1.bg-dark-border]]
-   (for [[i etype] (map-indexed vector skeleton-type-cycle)
-         :let [delay {}]]
-     [:div.flex.items-stretch {:key i}
-      [:div.w-20.shrink-0.py-3.pr-3.flex.justify-end
-       [:div.h-3.w-10.rounded.bg-dark-border {:style delay}]]
-      [:div.w-14.shrink-0.relative
-       [:div.absolute.top-0.bottom-0.left-0.right-0.mx-auto.w-px.bg-dark-border]
-       [:div.relative.z-10.flex.justify-center
-        [:span.relative.mt-2.flex.h-8.w-8.items-center.justify-center.rounded-full.bg-dark
-         {:style (merge delay {:border "1px solid var(--sd-row)"
-                               :color (get-in status-styles [:normal :icon])
-                               :opacity 0.75})}
-         (icons/entity-icon etype {:class "w-4 h-4"})]]]
-      [:div.flex-1.min-w-0.py-3.pr-4.space-y-2
-       [:div.h-3.rounded.bg-dark-border
-        {:style delay :class "w-1/2"}]
-       [:div.h-3.rounded.bg-dark-border.opacity-60
-        {:style delay :class "w-1/3"}]]])])
+   (layout/section-header "Activity timeline" "Loading…")
+   [:div.h-3.w-20.rounded.bg-sd-row.my-2 {:aria-hidden "true"}]
+   (for [etype skeleton-type-cycle]
+     [:div.sd-timeline-row {:key etype :aria-hidden "true"}
+      [:div.h-3.w-10.rounded.bg-sd-row]
+      (icons/entity-icon etype {:class "w-4 h-4 text-sd-sub"})
+      [:div.space-y-2
+       [:div.h-3.rounded.bg-sd-row {:class "w-1/2"}]
+       [:div.h-3.rounded.bg-sd-row {:class "w-1/3"}]]])])
 
 (defn- pinned-goals-region
   "Pinned goal cards when this render computes the goals tier, their

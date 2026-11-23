@@ -77,7 +77,7 @@ Base: 4px. Scale: 4, 8, 12, 16, 20, 24, 32, 48.
 
 - Content padding: 24px top, 32px sides on desktop; 16px top, 12px sides on phone.
 - Section header: 24px above, 8px below.
-- List and timeline rows: 8px vertical padding, 1px `--sd-row` divider.
+- List rows: 8px vertical padding, 1px `--sd-row` divider.
 - Gap between joined segments (frame, button bar): 4px.
 
 In Tailwind, use named sizes, never `px` values in class names (AGENTS.md).
@@ -127,8 +127,9 @@ The frame is a bold bar along the **top** and **left** of the page, joined by on
 
 - **Segments.** Both bars are split into segments with 4px gaps. Top bar, left to right: brand tab "GLEANMO" (a1, rounded top-left) → long a1 segment → short a2 (64px) → a4 holding the clock → short a3 end cap (44px, rounded right). Left bar, top to bottom: a1 (grows) → a4 (56px) → a2 (grows, rounded bottom).
 - **Solid option.** A user setting can render the whole frame in a1 with no gaps. Segmented is the default.
-- **Clock.** The a4 segment shows the date and time ("SAT 21 NOV · 13:14"). On phone, only the time.
+- **Clock.** The a4 segment shows the current date and time ("SAT 21 NOV · 13:14") in the browser's local time on desktop and phone.
 - **Phone nav.** The left bar drops into an elbow at the bottom of the viewport: a 26px a2 block with a 25px bottom-left radius, a stub that continues the left bar upward, a concave fillet, and a 6px `--sd-bg` break above the stub so the scrolling frame passes behind it. The bottom nav (a button bar) grows out of the elbow. It is sticky at the bottom of the viewport on every screen, including short ones.
+- **More page.** The phone nav links to `/app/more`. It uses the same destinations and account controls as the desktop sidebar.
 - **Page header.** Inside the content area: page title, then the subtitle in `--sd-sub`, then the desktop nav aligned right.
 
 ## Components
@@ -189,6 +190,9 @@ All text inputs, textareas, date and time inputs, and Choices.js widgets share o
 
 - **Section header:** a solid icon (16px) and the label in the section's accent text color, with optional right-aligned meta in `--sd-sub`. No caps, bars, or rules.
 - **Timeline row:** time (sans, `--sd-sub`) · type icon (18px, solid, in the type's accent) · title (sans, ink) with a detail line (13px, `--sd-sub`) · duration right-aligned.
+- **Home timeline groups:** static weekday and date headings with extra space between days. Weekdays use `--sd-sub`. Dates and timestamps use the secondary accent `--sd-a3t`.
+- **Home, Timers, Log, Today, and Goals lists:** use spacing and alignment to distinguish rows. Keep the existing controls and their focus styles.
+- **Goals list:** place the icon-only pin on the right. On narrow screens, progress and figures span the row below the title and details.
 - **List row:** text only, 1px divider, `--sd-row` background on hover.
 - **Status tag:** Saira 13px uppercase in an accent text color (`reading` a1t, `finished` a3t, `queued` a2t, `abandoned` `--sd-sub`).
 - **KPI:** a label with an icon (13px Saira, accent text) over a big number.
@@ -201,6 +205,26 @@ All text inputs, textareas, date and time inputs, and Choices.js widgets share o
 - Toggle: follows `prefers-color-scheme`, with a manual override.
 - Palette: Classic, Ice, Rose, or Custom (one hex). Palette changes colors only. There are no layout themes.
 - Implementation: set `data-theme` and `data-palette` on `<html>`. A custom palette writes the derived values as inline custom properties on `<html>`.
+
+### Candidate dark palette
+
+These swatches were sampled from the supplied terminal screenshot on 2026-11-22.
+The token assignments are proposed for an optional preset.
+
+| Screenshot color | Hex | Proposed Spacedash token |
+|---|---|---|
+| Near-black background | `#0A0A0A` | `--sd-bg` |
+| Charcoal panel | `#1E1E1E` | `--sd-row` |
+| Off-white text | `#EEEEEE` | `--sd-ink` |
+| Gray secondary text | `#808080` | `--sd-sub` |
+| Amber | `#F6A742` | `--sd-a1` |
+| Violet | `#9D7CD8` | `--sd-a2` |
+| Blue | `#5C9CF5` | `--sd-a3` |
+| Peach | `#FAB283` | `--sd-a4` |
+
+The screenshot provides a dark ground only. Start with the existing Spacedash
+light ground and warning color, then check contrast in both modes before
+adding the preset to Appearance.
 
 ## Icons
 
@@ -270,3 +294,7 @@ Restyle these shared components; do not replace them:
 | Saira WOFF2 files are full fonts, not Latin subsets | Converted with woff2_compress (no subsetting); about 35 KB each | 2026-11-21 |
 | Loading skeletons are static; `animate-pulse` is disabled app-wide | Rule 2: only running items blink | 2026-11-21 |
 | `bg-neon-*` fills use the bright accent | They are pressable blocks with black text; the text-safe variant was too dark in light mode | 2026-11-21 |
+| Show the date beside the time on phone | The frame clock also gives the date at a glance | 2026-11-22 |
+| Home timeline is unfiltered with static day headings and no rules between entries | The user scans the full feed and leaves days open | 2026-11-22 |
+| Open the phone menu as a More page | The menu has a URL and works with browser Back and reload | 2026-11-22 |
+| Place goal pins on the right and stack progress below the title on narrow screens | Gives titles and figures room to wrap beside a full-size touch control | 2026-11-22 |

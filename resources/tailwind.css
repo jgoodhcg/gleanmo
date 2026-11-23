@@ -686,236 +686,6 @@ a {
     @apply p-6 mb-6;
   }
 
-  /* ---- Choices.js, restyled through its own class names ----------------- */
-
-  .choices {
-    position: relative;
-    min-width: 0;
-    margin-bottom: 0;
-    color: var(--sd-ink);
-    font-size: 15px;
-    overflow: visible;
-  }
-
-  .choices__inner {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 4px;
-    min-width: 0;
-    min-height: 36px;
-    padding: 3px 8px 3px 12px;
-    border: 2px solid var(--sd-cap);
-    border-left-width: 18px;
-    border-radius: 18px;
-    background: transparent;
-    color: var(--sd-ink);
-    font-size: 15px;
-    overflow: hidden;
-    cursor: pointer;
-  }
-
-  .choices.is-focused .choices__inner,
-  .choices.is-open .choices__inner,
-  .choices__inner.is-changed {
-    --sd-cap: var(--sd-a1);
-    border-radius: 18px;
-  }
-
-  .choices[data-type*="select-one"] .choices__inner {
-    flex-wrap: nowrap;
-    padding-bottom: 3px;
-    border-right-width: 24px;
-  }
-
-  .choices[data-type*="select-one"]::after {
-    content: "";
-    position: absolute;
-    right: 9px;
-    top: 50%;
-    width: 7px;
-    height: 7px;
-    margin-top: -6px;
-    border: solid var(--sd-on);
-    border-width: 0 2px 2px 0;
-    transform: rotate(45deg);
-    pointer-events: none;
-  }
-
-  .choices[data-type*="select-one"].is-open::after {
-    margin-top: -2px;
-    border-color: var(--sd-on);
-    border-width: 0 2px 2px 0;
-    transform: rotate(225deg);
-  }
-
-  .choices__list--single {
-    display: block;
-    min-width: 0;
-    padding: 0;
-    font-size: 15px;
-    line-height: 1.4;
-    overflow: hidden;
-  }
-
-  .choices__list--single .choices__item {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
-  .choices__placeholder {
-    color: var(--sd-sub);
-    opacity: 1;
-    font-family: var(--sd-cond);
-    font-weight: 600;
-    text-transform: uppercase;
-    letter-spacing: 0.08em;
-  }
-
-  .choices__list--multiple {
-    display: contents;
-  }
-
-  .choices__list--multiple .choices__item,
-  .choices__list--multiple .choices__item[data-value],
-  .choices__list--multiple .choices__item[data-deletable] {
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
-    margin: 0;
-    padding: 1px 4px 1px 10px;
-    border: 0 !important;
-    border-radius: 12px;
-    background: var(--sd-a2) !important;
-    color: var(--sd-on) !important;
-    font-family: var(--sd-cond);
-    font-weight: 600;
-    font-size: 14px;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
-    word-break: normal;
-  }
-
-  .choices__list--multiple .choices__item.is-highlighted,
-  .choices__list--multiple .choices__item[data-value].is-highlighted,
-  .choices__list--multiple .choices__item[data-deletable].is-highlighted {
-    background: var(--sd-a1) !important;
-  }
-
-  .choices[data-type*="select-multiple"] .choices__button,
-  .choices[data-type*="text"] .choices__button,
-  .choices__list--multiple .choices__item .choices__button {
-    position: relative;
-    width: 16px;
-    margin: 0;
-    padding: 0;
-    border: 0 !important;
-    background: none !important;
-    filter: none;
-    opacity: 1;
-    font-size: 0;
-    line-height: 0;
-    color: var(--sd-on);
-    cursor: pointer;
-  }
-
-  .choices__list--multiple .choices__item .choices__button::before {
-    content: "×";
-    font-size: 15px;
-    line-height: 14px;
-    color: var(--sd-on);
-  }
-
-  .choices[data-type*="select-one"] .choices__button {
-    display: none;
-  }
-
-  .choices__input,
-  .choices__input--cloned {
-    background-color: transparent;
-    color: var(--sd-ink);
-  }
-
-  .choices__list--dropdown,
-  .choices__list[aria-expanded] {
-    z-index: 30;
-    margin-top: 4px;
-    padding: 4px;
-    border: 2px solid var(--sd-a1) !important;
-    border-radius: 18px;
-    background-color: var(--sd-bg);
-    box-shadow: none;
-    color: var(--sd-ink);
-    word-break: normal;
-  }
-
-  .choices.is-open .choices__list--dropdown,
-  .choices.is-open .choices__list[aria-expanded] {
-    border-color: var(--sd-a1);
-  }
-
-  .choices__list--dropdown .choices__list,
-  .choices__list[aria-expanded] .choices__list {
-    max-height: 260px;
-  }
-
-  .choices__list--dropdown .choices__item,
-  .choices__list[aria-expanded] .choices__item {
-    padding: 5px 12px;
-    border-radius: 14px;
-    color: var(--sd-ink);
-    font-size: 15px;
-    line-height: 1.35;
-  }
-
-  .choices__list--dropdown .choices__item--selectable.is-highlighted,
-  .choices__list[aria-expanded] .choices__item--selectable.is-highlighted {
-    background-color: var(--sd-a1);
-    color: var(--sd-on);
-  }
-
-  .choices__list--dropdown .choices__item--selectable.is-highlighted::after,
-  .choices__list[aria-expanded] .choices__item--selectable.is-highlighted::after {
-    opacity: 0;
-  }
-
-  .choices__list--dropdown .choices__item--choice.is-selected::after {
-    content: " ●";
-    color: var(--sd-a2t);
-  }
-
-  .choices__list--dropdown .choices__item--choice.is-selected.is-highlighted::after {
-    color: var(--sd-on);
-    opacity: 1;
-  }
-
-  .choices__list--dropdown > .choices__input,
-  .choices__list[aria-expanded] > .choices__input {
-    display: block;
-    width: 100%;
-    margin-bottom: 4px;
-    padding: 4px 12px !important;
-    border: 2px solid var(--sd-a3) !important;
-    border-radius: 14px !important;
-  }
-
-  .choices__item--disabled,
-  .has-no-choices,
-  .has-no-results {
-    color: var(--sd-sub);
-  }
-
-  .choices__heading {
-    color: var(--sd-a2t);
-    border-bottom: 1px solid var(--sd-row);
-    font-family: var(--sd-cond);
-    font-weight: 600;
-    font-size: 13px;
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
-  }
-
   /* ---- Tables, lists, cards --------------------------------------------- */
 
   /* overflow-x-auto: wide tables (CRUD lists, medication history) have more
@@ -1109,6 +879,19 @@ a {
   }
 }
 
+.sd-time-meta { color: color-mix(in oklab, var(--sd-a3t) 38%, var(--sd-sub)); }
+
+/* Home activity timeline. */
+.sd-timeline-row {
+  display: grid;
+  grid-template-columns: 4rem 18px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 4px;
+}
+
+.sd-timeline-row > svg { width: 18px; height: 18px; }
+
 /* ==========================================================================
    The frame: a bold bar along the top and left, joined by one elbow.
    Phone (≤767px) drops the left bar into an elbow that carries the nav.
@@ -1263,17 +1046,14 @@ a {
   }
 
   .sd-brand { padding-left: 18px; font-size: 14px; }
-  .sd-clock { padding-right: 8px; font-size: 12px; }
-  .sd-clock .sd-date { display: none; }
+  .sd-clock { padding-inline: 8px; font-size: 12px; letter-spacing: 0.06em; }
   .sd-ftop .sd-fseg:nth-child(3) { flex-basis: 28px !important; }
   .sd-fleft { padding-bottom: 0; }
 
-  .sd-menu {
-    width: 100%;
-    padding: 16px 6px 24px 12px;
-  }
-
   .sd-content { padding: 16px 6px 24px 12px; }
+
+  .sd-more-menu .sd-menu-link,
+  .sd-more-menu .sd-bar-v > a { min-height: 44px; }
 
   /* Bottom nav: sticky at the viewport bottom on every screen. */
   .sd-bnav {
@@ -1320,8 +1100,7 @@ a {
     background: radial-gradient(circle at 100% 0, transparent 13.5px, var(--elb) 14px);
   }
 
-  .sd-bnav > a,
-  .sd-bnav > button {
+  .sd-bnav > a {
     position: relative;
     flex: 1;
     display: flex;
@@ -1347,10 +1126,6 @@ a {
   .sd-bnav > :last-child { border-radius: 4px 25px 25px 4px; padding-right: 14px; }
   .sd-bnav > a[aria-current="page"] { background: var(--sd-a3); color: var(--sd-on); }
   .sd-bnav svg { position: absolute; top: 7px; left: 9px; width: 18px; height: 18px; }
-}
-
-@media (min-width: 768px) {
-  .sd-menu-close { display: none; }
 }
 
 /* ==========================================================================
@@ -1577,6 +1352,263 @@ a {
 /* Only running items blink (system.md rule 2). Loading skeletons that used
    Tailwind's pulse stay static; running marks use .sd-run-dot / .sd-run-bar. */
 .animate-pulse { animation: none; }
+
+/* Choices.js generates its class names at runtime. Keep these rules outside
+   Tailwind's layers so its source scan cannot drop the widget's states. */
+
+.choices {
+  --choices-bg-color-disabled: var(--sd-row);
+  --choices-highlighted-color: var(--sd-row);
+  position: relative;
+  min-width: 0;
+  margin-bottom: 0;
+  color: var(--sd-ink);
+  font-size: 15px;
+  overflow: visible;
+}
+
+.choices__inner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  min-height: 36px;
+  padding: 3px 8px 3px 12px;
+  border: 2px solid var(--sd-cap);
+  border-left-width: 18px;
+  border-radius: 18px;
+  background: transparent;
+  color: var(--sd-ink);
+  font-size: 15px;
+  overflow: hidden;
+  cursor: pointer;
+}
+
+.choices.is-focused .choices__inner,
+.choices.is-open .choices__inner,
+.choices__inner.is-changed {
+  --sd-cap: var(--sd-a1);
+  border-color: var(--sd-cap);
+  border-radius: 18px;
+}
+
+.choices[data-type*="select-one"] .choices__inner {
+  flex-wrap: nowrap;
+  padding-bottom: 3px;
+  border-right-width: 24px;
+}
+
+.sd-input-with-icon {
+  position: relative;
+  --sd-icon-cap-width: 36px;
+}
+
+.sd-input-with-icon > .form-select { border-left-width: var(--sd-icon-cap-width) !important; }
+.sd-input-with-icon .choices__inner { border-left-width: var(--sd-icon-cap-width); }
+
+.sd-input-cap-icon {
+  position: absolute;
+  top: 50%;
+  left: calc(var(--sd-icon-cap-width) / 2);
+  z-index: 1;
+  width: 18px;
+  height: 18px;
+  transform: translate(-50%, -50%);
+  color: var(--sd-on);
+  pointer-events: none;
+}
+
+.choices[data-type*="select-one"]::after {
+  content: "";
+  position: absolute;
+  right: 9px;
+  top: 50%;
+  width: 7px;
+  height: 7px;
+  margin-top: -6px;
+  border: solid var(--sd-on);
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+  pointer-events: none;
+}
+
+.choices[data-type*="select-one"].is-open::after {
+  margin-top: -2px;
+  border-color: var(--sd-on);
+  border-width: 0 2px 2px 0;
+  transform: rotate(225deg);
+}
+
+.choices__list--single {
+  display: block;
+  min-width: 0;
+  padding: 0;
+  font-size: 15px;
+  line-height: 1.4;
+  overflow: hidden;
+}
+
+.choices__list--single .choices__item {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.choices__placeholder {
+  color: var(--sd-sub);
+  opacity: 1;
+  font-family: var(--sd-cond);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+.choices__list--multiple {
+  display: contents;
+}
+
+.choices__list--multiple .choices__item,
+.choices__list--multiple .choices__item[data-value],
+.choices__list--multiple .choices__item[data-deletable] {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin: 0;
+  padding: 1px 4px 1px 10px;
+  border: 0 !important;
+  border-radius: 12px;
+  background: var(--sd-a2) !important;
+  color: var(--sd-on) !important;
+  font-family: var(--sd-cond);
+  font-weight: 600;
+  font-size: 14px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  word-break: normal;
+}
+
+.choices__list--multiple .choices__item.is-highlighted,
+.choices__list--multiple .choices__item[data-value].is-highlighted,
+.choices__list--multiple .choices__item[data-deletable].is-highlighted {
+  background: var(--sd-a1) !important;
+}
+
+.choices[data-type*="select-multiple"] .choices__button,
+.choices[data-type*="text"] .choices__button,
+.choices__list--multiple .choices__item .choices__button {
+  position: relative;
+  width: 16px;
+  margin: 0;
+  padding: 0;
+  border: 0 !important;
+  background: none !important;
+  filter: none;
+  opacity: 1;
+  font-size: 0;
+  line-height: 0;
+  color: var(--sd-on);
+  cursor: pointer;
+}
+
+.choices__list--multiple .choices__item .choices__button::before {
+  content: "×";
+  font-size: 15px;
+  line-height: 14px;
+  color: var(--sd-on);
+}
+
+.choices[data-type*="select-one"] .choices__button {
+  display: none;
+}
+
+.choices__input,
+.choices__input--cloned {
+  background-color: transparent;
+  color: var(--sd-ink);
+}
+
+.choices__list--dropdown,
+.choices__list[aria-expanded] {
+  z-index: 30;
+  margin-top: 4px;
+  padding: 4px;
+  border: 2px solid var(--sd-a1);
+  border-radius: 18px;
+  background-color: var(--sd-bg);
+  box-shadow: none;
+  color: var(--sd-ink);
+  word-break: normal;
+}
+
+.choices.is-open .choices__list--dropdown,
+.choices.is-open .choices__list[aria-expanded] {
+  border-color: var(--sd-a1);
+}
+
+.choices.is-flipped .choices__list--dropdown,
+.choices.is-flipped .choices__list[aria-expanded] {
+  margin-top: 0;
+  margin-bottom: 4px;
+  border-radius: 18px;
+}
+
+.choices__list--dropdown .choices__list,
+.choices__list[aria-expanded] .choices__list {
+  max-height: 260px;
+}
+
+.choices__list--dropdown .choices__item,
+.choices__list[aria-expanded] .choices__item {
+  padding: 5px 12px;
+  border-radius: 14px;
+  color: var(--sd-ink);
+  font-size: 15px;
+  line-height: 1.35;
+}
+
+.choices__list--dropdown .choices__item--selectable.is-highlighted,
+.choices__list[aria-expanded] .choices__item--selectable.is-highlighted {
+  background-color: var(--sd-a1);
+  color: var(--sd-on);
+}
+
+.choices__list--dropdown .choices__item--selectable.is-highlighted::after,
+.choices__list[aria-expanded] .choices__item--selectable.is-highlighted::after {
+  opacity: 0;
+}
+
+.choices__list--dropdown .choices__item--choice.is-selected::after {
+  content: " ●";
+  color: var(--sd-a2t);
+}
+
+.choices__list--dropdown .choices__item--choice.is-selected.is-highlighted::after {
+  color: var(--sd-on);
+  opacity: 1;
+}
+
+.choices__list--dropdown > .choices__input,
+.choices__list[aria-expanded] > .choices__input {
+  display: block;
+  width: 100%;
+  margin-bottom: 4px !important;
+}
+
+.choices__item--disabled,
+.choices__list--dropdown .choices__item:is(.has-no-choices, .has-no-results) {
+  color: var(--sd-sub);
+}
+
+.choices__heading {
+  color: var(--sd-a2t);
+  border-bottom: 1px solid var(--sd-row);
+  font-family: var(--sd-cond);
+  font-weight: 600;
+  font-size: 13px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
 
 /* Choices.js's own search input sits inside the widget's outline: no caps,
    no border of its own. Outside @layer and !important because the global

@@ -49,7 +49,7 @@
                      (pos? week-diff) (str "+" week-diff " vs last week")
                      (neg? week-diff) (str week-diff " vs last week")
                      :else "same as last week")]
-    [:div.rounded-xl.border-2.border-sd-row.p-4.mb-6
+    [:div.mb-6
      [:div.mb-4
       [:div.sd-label.text-sd-a1t.mb-1 "Today's Progress"]
       (progress-bar done-today total-today)]
@@ -104,7 +104,7 @@
       [:span (str "Due: " formatted)])))
 
 (defn- task-row-content
-  "Render a two-line collapsed card with tap-to-expand details."
+  "Render a two-line task row with tap-to-expand details."
   [task _order project-by-id today]
   (let [id         (:xt/id task)
         row-id     (str "task-row-" id)
@@ -117,9 +117,9 @@
         domain     (:task/domain task)
         mode       (:task/mode task)
         notes      (:task/notes task)]
-    [:div.bg-dark-surface.rounded-xl.border.border-dark {:id row-id}
+    [:div {:id row-id}
      ;; ── Collapsed row (always visible) ──
-     [:div.flex.items-center.gap-3.p-3
+     [:div.flex.min-h-11.items-center.gap-3.px-1.py-2
       ;; Drag handle — outside clickable area
       [:span.drag-handle.cursor-move.text-gray-500.select-none.flex-shrink-0
        {:title "Drag to reorder"} (icons/grip-vertical {:class "w-5 h-5"})]
@@ -135,8 +135,8 @@
        (when proj-label
          [:div.text-xs.text-gray-500.truncate proj-label])]]
      ;; ── Expanded details (hidden by default) ──
-     [:div.task-row-details.hidden.px-3.pb-3
-      [:div.border-t.border-dark.pt-3.flex.flex-col.gap-2
+     [:div.task-row-details.hidden.px-1.pb-3
+      [:div.pt-2.flex.flex-col.gap-2
        ;; Metadata line
        (let [meta-items (cond-> []
                           due-on  (conj (format-due-date due-on today))
@@ -220,14 +220,14 @@
    ;; Header
    [:div.flex.items-center.justify-between.mb-6
     [:h1.sd-title "Today"]
-    [:span.text-sd-sub
+    [:span.sd-time-meta
      (.format (user-local-date ctx)
               (java.time.format.DateTimeFormatter/ofPattern "EEE, MMM d"))]]
    stats
    (quick-add-form)
    tasks
    ;; Add from backlog
-   [:div.mt-6.pt-4.border-t.border-dark
+   [:div.mt-6
     (backlog-picker-button)]])
 
 (defn today-content
@@ -261,7 +261,7 @@
 (defn- stats-skeleton
   []
   [:div (deferred/skeleton-attrs "today-stats")
-   [:div.bg-dark-surface.border.border-dark.rounded-lg.p-4.mb-6
+   [:div.mb-6
     [:div.mb-4
      [:div.text-sm.text-gray-400.mb-1 "Today's Progress"]
      [:div.flex.items-center.gap-3
@@ -283,8 +283,8 @@
    [:div.space-y-2
     (for [i (range 4)
           :let [delay (deferred/pulse-delay i)]]
-      [:div.bg-dark-surface.rounded-lg.border.border-dark {:key i}
-       [:div.flex.items-center.gap-3.p-3
+      [:div {:key i}
+       [:div.flex.min-h-11.items-center.gap-3.px-1.py-2
         [:div.h-6.w-6.shrink-0.rounded-full.bg-dark-border.animate-pulse {:style delay}]
         [:div.flex-1.min-w-0.space-y-2
          [:div.h-4.rounded.bg-dark-border.animate-pulse

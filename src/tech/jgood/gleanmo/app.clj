@@ -263,15 +263,23 @@
      ctx
      (layout/page-shell
       ctx {:width :normal}
-      (layout/page-header
-       {:title "Log something"
-        :subtitle "Ordered by how often you actually use them"})
-      [:div.grid.grid-cols-1.sm:grid-cols-2.gap-3
+      (layout/page-header {:title "Log something"})
+      [:div.grid.grid-cols-1.sm:grid-cols-2.gap-x-4.gap-y-1
        (for [{:keys [label href] :as item} (shared/visible-quick-actions show-bm-logs)]
-         [:a.flex.items-center.gap-3.no-underline.rounded-xl.border-2.border-sd-row.px-4.py-4.text-base.transition-colors.hover:border-sd-a3
+         [:a.flex.min-h-11.items-center.gap-3.rounded-lg.px-2.py-2.text-base.no-underline.hover:bg-sd-row.focus-visible:outline.focus-visible:outline-2.focus-visible:outline-sd-a1
           {:key href, :href href}
           (shared/quick-action-icon item {:class "w-5 h-5 text-sd-a2t"})
           [:span label]])]))))
+
+(defn- more-page
+  "Show the shared app menu as a page reachable from the phone navigation."
+  [ctx]
+  (ui/page
+   ctx
+   (layout/page-shell
+    ctx {:width :narrow}
+    (layout/page-header {:title "More"})
+    (shared/navigation-menu ctx {:class "sd-more-menu flex flex-col gap-1"}))))
 
 (defn- super-user?
   [db user-id]
@@ -642,6 +650,7 @@
             ["/overview/events" {:get overview/upcoming-events-fragment}]
             ["" {:get root}]
             ["/log" {:get log-hub}]
+            ["/more" {:get more-page}]
 
             ["/db" {:get db-viz}]
             ["/db/:type" {:get db-viz}]

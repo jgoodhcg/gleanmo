@@ -147,35 +147,17 @@
     (= uri "/app")
     (and uri (str/starts-with? uri href))))
 
-(def ^:private toggle-menu-js
-  "Swaps the menu in for the page content on a phone. The menu carries its own
-   close, so opening it is never a trap."
-  "document.getElementById('sidebar').classList.toggle('hidden');
-   document.getElementById('sidebar').classList.toggle('flex');
-   document.getElementById('side-bar-page-content').classList.toggle('hidden');")
-
 (defn mobile-tab-bar
-  "Phone navigation: the Spacedash elbow nav, sticky at the viewport bottom
-   (.interface-design/system.md, Layout: the frame). The left frame bar drops
-   into the elbow and the primary surfaces grow out of it as a button bar.
-   The last control swaps in the menu, which holds the full layered
-   navigation and its own close."
-  [ctx]
-  (let [uri (:uri ctx)]
-    [:nav.sd-bnav {:aria-label "Primary"}
-     [:div.sd-elbow {:aria-hidden "true"}]
-     (for [{:keys [label icon href]} primary-surfaces
-           :let [active? (surface-active? uri href)]]
-       [:a (cond-> {:key href :href href}
-             active? (assoc :aria-current "page"))
-        (icon)
-        [:span label]])
-     [:button {:type          "button"
-               :aria-label    "Open navigation menu"
-               :aria-controls "sidebar"
-               :onclick       toggle-menu-js}
-      (icons/menu)
-      [:span "more"]]]))
+  "Render the five destinations in the sticky phone navigation."
+  [{:keys [uri]}]
+  [:nav.sd-bnav {:aria-label "Primary"}
+   [:div.sd-elbow {:aria-hidden "true"}]
+   (for [{:keys [label icon href]}
+         (conj primary-surfaces {:label "more" :icon icons/menu :href "/app/more"})]
+     [:a (cond-> {:key href :href href}
+           (surface-active? uri href) (assoc :aria-current "page"))
+      (icon)
+      [:span label]])])
 
 (defn- sidebar-link
   "A menu link: icon beside its label; the current page is marked."
@@ -248,98 +230,90 @@
     [:div.sd-fillet {:aria-hidden "true"}]
     (into [:div.sd-content] content)]])
 
-(defn side-bar
-  "The authenticated app shell: the Spacedash frame around the menu column
-   and the page content. The name is historical — it used to be a sidebar.
-   On a phone the menu replaces the content when opened from the elbow nav."
-  [{:keys [session uri] :as ctx} & content]
+(defn navigation-menu
+  "Render the shared destination links and account controls as a navigation landmark."
+  [{:keys [session uri] :as ctx} attrs]
   (let [user-id     (:uid session)
         {:keys [show-sensitive show-archived show-bm-logs] :as settings}
         (query/resolve-user-settings ctx)
         account-url (str "/app/users/" user-id)
         {:keys [super-user]} (query/get-user-authz (:biff/db ctx) user-id)
         super-user? (true? super-user)]
-    [:div.sd-frame
-     ;; Skip link for keyboard users (visually hidden until focused)
-     [:a.link
-      {:href "#side-bar-page-content"
-       :class
-       "sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-50 focus:bg-sd-bg focus:px-4 focus:py-2 focus:rounded"}
-      "Skip to content"]
-     (frame-top "/app")
-     (frame-left)
-     [:div.sd-fmain
-      [:div.sd-fillet {:aria-hidden "true"}]
-      ;; Menu column: always beside the content on desktop; on a phone it
-      ;; replaces the content when opened from "more".
-      [:nav#sidebar.sd-menu.hidden.md:flex.flex-col.z-30
-       {:aria-label "Menu"}
-       [:div.sd-menu-close.flex.items-center.justify-between.gap-3.mb-2
-        [:span.sd-label.text-sd-sub "Menu"]
-        [:button.sd-btn.sd-btn-icon
-         {:type          "button"
-          :aria-label    "Close navigation menu"
-          :title         "Close menu"
-          :aria-controls "sidebar"
-          :onclick       toggle-menu-js}
-         (icons/x)]]
-       ;; Visibility settings that are on, each with a way to turn it off.
-       [:div.flex.flex-col.gap-1
-        (turn-off-sensitive-button show-sensitive user-id)
-        (turn-off-archived-button show-archived user-id)
-        (turn-off-bm-logs-button show-bm-logs user-id)]
+    [:nav (assoc attrs :aria-label "Menu")
+      ;; Visibility settings that are on, each with a way to turn it off.
+     [:div.flex.flex-col.gap-1
+      (turn-off-sensitive-button show-sensitive user-id)
+      (turn-off-archived-button show-archived user-id)
+      (turn-off-bm-logs-button show-bm-logs user-id)]
 
-       ;; Layer 1 — primary surfaces, same set as the phone nav: a button bar.
-       [:div.sd-bar.sd-bar-v.mt-2
-        (for [{:keys [label icon href]} primary-surfaces]
-          [:a (cond-> {:key href :href href}
-                (surface-active? uri href) (assoc :aria-current "page"))
-           (icon)
-           [:span label]])]
+      ;; Layer 1 — shared primary surfaces in a vertical button bar.
+     [:div.sd-bar.sd-bar-v.mt-2
+      (for [{:keys [label icon href]} primary-surfaces]
+        [:a (cond-> {:key href :href href}
+              (surface-active? uri href) (assoc :aria-current "page"))
+         (icon)
+         [:span label]])]
 
-       ;; Layer 2 — log something. Ordered by measured use (28-day Plausible
-       ;; sample, see roadmap/063-qol-quick-actions.md item 1); the order lives in
-       ;; `quick-action-items`, shared with the home strip and the /app/log hub.
-       [:div.sd-menu-label "Log something"]
-       (for [{:keys [label href] :as item} (remove :lead? (visible-quick-actions
-                                                           show-bm-logs))]
-         [:a (cond-> {:key href :href href :class "sd-menu-link"}
-               (= uri href) (assoc :aria-current "page"))
-          (quick-action-icon item nil)
-          [:span label]])
+      ;; Layer 2 — log something. Ordered by measured use (28-day Plausible
+      ;; sample, see roadmap/063-qol-quick-actions.md item 1); the order lives in
+      ;; `quick-action-items`, shared with the home strip and the /app/log hub.
+     [:div.sd-menu-label "Log something"]
+     (for [{:keys [label href] :as item} (remove :lead? (visible-quick-actions
+                                                         show-bm-logs))]
+       [:a (cond-> {:key href :href href :class "sd-menu-link"}
+             (= uri href) (assoc :aria-current "page"))
+        (quick-action-icon item nil)
+        [:span label]])
 
-       ;; Layer 3 — look back at what was logged.
-       [:div.sd-menu-label "Review"]
-       (sidebar-link uri "/app/goals" (icons/entity-icon :goal) "goals")
-       (pinned-goal-links ctx user-id settings)
-       (sidebar-link uri "/app/calendar/year" (icons/calendar-days) "calendar (year)")
-       (sidebar-link uri "/app/dashboards/stats" (icons/chart-column) "stats & charts")
-       (sidebar-link uri "/app/stats/medication-history"
-                     (icons/entity-icon :medication-log)
-                     "medication history")
-       (sidebar-link uri "/app/dashboards/activity-logs" (icons/list-checks) "activity logs")
+      ;; Layer 3 — look back at what was logged.
+     [:div.sd-menu-label "Review"]
+     (sidebar-link uri "/app/goals" (icons/entity-icon :goal) "goals")
+     (pinned-goal-links ctx user-id settings)
+     (sidebar-link uri "/app/calendar/year" (icons/calendar-days) "calendar (year)")
+     (sidebar-link uri "/app/dashboards/stats" (icons/chart-column) "stats & charts")
+     (sidebar-link uri "/app/stats/medication-history"
+                   (icons/entity-icon :medication-log)
+                   "medication history")
+     (sidebar-link uri "/app/dashboards/activity-logs" (icons/list-checks) "activity logs")
 
-       ;; Layer 4 — manage the data and the account behind it all.
-       [:div.sd-menu-label "Manage"]
-       (sidebar-link uri "/app/dashboards/entities" (icons/boxes) "manage entities")
-       (sidebar-link uri "/app/task/focus" (icons/target) "task focus")
-       (sidebar-link uri account-url (icons/settings) "account")
-       (when super-user?
-         (sidebar-link uri "/app/monitoring/performance" (icons/shield) "monitoring"))
+      ;; Layer 4 — manage the data and the account behind it all.
+     [:div.sd-menu-label "Manage"]
+     (sidebar-link uri "/app/dashboards/entities" (icons/boxes) "manage entities")
+     (sidebar-link uri "/app/task/focus" (icons/target) "task focus")
+     (sidebar-link uri account-url (icons/settings) "account")
+     (when super-user?
+       (sidebar-link uri "/app/monitoring/performance" (icons/shield) "monitoring"))
 
-       (biff/form
-        {:action "/auth/signout",
-         :class  "mt-6"}
-        [:button.sd-btn.sd-btn-sm {:type "submit"}
-         "sign out"])]
+     (biff/form
+      {:action "/auth/signout",
+       :class  "mt-6"}
+      [:button.sd-btn.sd-btn-sm {:type "submit"}
+       "sign out"])]))
 
-      ;; Page content. The phone nav is sticky and in flow, so nothing needs
-      ;; bottom clearance for it.
-      [:main.sd-content
-       {:id       "side-bar-page-content"
-        :tabindex "-1"}
-       content]]
-     (mobile-tab-bar ctx)]))
+(defn side-bar
+  "Render the authenticated Spacedash frame, with a desktop sidebar and phone navigation."
+  [ctx & content]
+  [:div.sd-frame
+   ;; Skip link for keyboard users (visually hidden until focused)
+   [:a.link
+    {:href "#side-bar-page-content"
+     :class
+     "sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-50 focus:bg-sd-bg focus:px-4 focus:py-2 focus:rounded"}
+    "Skip to content"]
+   (frame-top "/app")
+   (frame-left)
+   [:div.sd-fmain
+    [:div.sd-fillet {:aria-hidden "true"}]
+    (when-not (= "/app/more" (:uri ctx))
+      (navigation-menu ctx {:id "sidebar" :class "sd-menu hidden md:flex flex-col z-30"}))
+
+    ;; Page content. The phone nav is sticky and in flow, so nothing needs
+    ;; bottom clearance for it.
+    [:main.sd-content
+     {:id       "side-bar-page-content"
+      :tabindex "-1"}
+     content]]
+   (mobile-tab-bar ctx)])
 
 (def local-date-time-fmt "yyyy-MM-dd'T'HH:mm")
 

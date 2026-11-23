@@ -118,11 +118,11 @@
    the filter is the primary way in, so rows are single-line and quiet rather
    than card-like."
   [{:keys [parent config label]}]
-  [:div.flex.items-center.justify-between.gap-2.bg-dark-surface.rounded.px-3.py-2.border.border-dark.transition-colors.duration-300.hover:border-sd-a3
+  [:div.flex.min-h-11.items-center.justify-between.gap-2.px-1.py-2
    {:data-filter-text label}
    [:div.flex.items-center.gap-2.min-w-0
-    (icons/entity-icon (:entity-key config) {:class "w-4 h-4 shrink-0 text-gray-400"})
-    [:span.text-sm.text-white.truncate label]]
+    (icons/entity-icon (:entity-key config) {:class "w-4 h-4 shrink-0 text-sd-a2t"})
+    [:span.text-sm.text-sd-ink.truncate label]]
    [:button.sd-btn.sd-btn-sm.shrink-0
     {:type "submit"
      :formaction (str "/app/timers/start/" (:entity-str config))
@@ -172,20 +172,19 @@
                                  [1 0 label*])))
                            locations)]
       [:div.space-y-2
-       [:div.flex.items-center.gap-2
-        (icons/map-pin {:class "w-5 h-5 shrink-0 text-gray-400"})
-        [:div.flex-1.min-w-0
-         [:select#start-location-select.form-select.w-full
-          {:name "location-id"
-           :form "start-timer-form"
-           :aria-label "Current location"
-           :data-enhance "choices"
-           :hx-post "/app/timers/current-location"
-           :hx-trigger "change"
-           :hx-target "#relocate-prompt"
-           :hx-swap "innerHTML"}
-          (timer-routes/location-options ordered current-location
-                                         :include-empty true)]]]
+       [:div.sd-input-with-icon
+        (icons/map-pin {:class "sd-input-cap-icon"})
+        [:select#start-location-select.form-select.w-full
+         {:name "location-id"
+          :form "start-timer-form"
+          :aria-label "Current location"
+          :data-enhance "choices"
+          :hx-post "/app/timers/current-location"
+          :hx-trigger "change"
+          :hx-target "#relocate-prompt"
+          :hx-swap "innerHTML"}
+         (timer-routes/location-options ordered current-location
+                                        :include-empty true)]]
        [:div#relocate-prompt]])))
 
 (defn- relocate-prompt
@@ -310,7 +309,7 @@
                        (sort-by #(t/long (get-in % [:log (:beginning-key (:config %))])) >)
                        (take 5))]
     (if (seq rows)
-      [:div.space-y-2
+      [:div.space-y-1
        (for [{:keys [log config parent-name]} rows]
          (let [{:keys [entity-str beginning-key end-key]} config
                duration    (timer-routes/log-duration-seconds log beginning-key end-key)
@@ -318,23 +317,23 @@
                edit-url    (str "/app/crud/form/" entity-str "/edit/" (:xt/id log)
                                 "?redirect=" redirect)]
            ^{:key (:xt/id log)}
-           [:a.block.no-underline {:href edit-url}
-            [:div.bg-dark-surface.rounded.p-3.border.border-dark.flex.items-center.justify-between.transition-all.duration-300.hover:border-sd-a3
-             [:div.flex.items-center.gap-2.min-w-0
-              (icons/entity-icon (:entity-key config) {:class "w-4 h-4 shrink-0 text-gray-400"})
-              [:div.min-w-0
-               [:span.text-sm.text-white parent-name]
-               [:span.text-xs.text-gray-500.ml-2
-                (str (t/format formatter start-local))]]]
-             [:span.text-sm.text-sd-a3t.sd-num
-              (when duration (timer-routes/format-duration duration))]]]))]
+           [:a.flex.min-h-11.items-center.justify-between.gap-2.rounded.px-1.py-2.no-underline.hover:bg-sd-row.focus-visible:outline.focus-visible:outline-2.focus-visible:outline-sd-a1
+            {:href edit-url}
+            [:div.flex.items-center.gap-2.min-w-0
+             (icons/entity-icon (:entity-key config) {:class "w-4 h-4 shrink-0 text-sd-a2t"})
+             [:div.min-w-0
+              [:span.text-sm.text-sd-ink parent-name]
+              [:span.text-xs.sd-time-meta.ml-2
+               (str (t/format formatter start-local))]]]
+            [:span.text-sm.text-sd-a3t.sd-num.shrink-0
+             (when duration (timer-routes/format-duration duration))]]))]
       [:p.text-sm.text-gray-400 "No completed logs yet."])))
 
 (defn- per-type-links
   "Footer links to the per-entity pages, which keep today-stats and the
    longer recent-log lists."
   [sections]
-  [:div.flex.flex-wrap.gap-4.pt-2.border-t.border-dark
+  [:div.flex.flex-wrap.gap-4.pt-2
    (for [{:keys [entity-key route display-name]} sections]
      ^{:key entity-key}
      [:a.link.inline-flex.items-center.gap-2 {:href route}
@@ -346,11 +345,11 @@
   []
   [:div (deferred/skeleton-attrs "start-timer-section")
    [:div.space-y-3
-    [:div.h-10.w-full.rounded.bg-dark-surface.border.border-dark]
+    [:div.h-10.w-full.rounded-full.bg-sd-row]
     [:div.space-y-1
      (for [i (range start-row-preview-count)
            :let [delay (deferred/pulse-delay i)]]
-       [:div.flex.items-center.justify-between.gap-2.bg-dark-surface.rounded.px-3.py-2.border.border-dark
+       [:div.flex.min-h-11.items-center.justify-between.gap-2.px-1.py-2
         {:key i}
         [:div.flex.items-center.gap-2
          [:div.h-4.w-4.rounded.bg-dark-border.animate-pulse {:style delay}]
@@ -361,10 +360,10 @@
 (defn- recent-logs-skeleton
   []
   [:div (deferred/skeleton-attrs "recent-logs-section")
-   [:div.space-y-2
+   [:div.space-y-1
     (for [i (range 3)
           :let [delay (deferred/pulse-delay i)]]
-      [:div.bg-dark-surface.rounded.p-3.border.border-dark.flex.items-center.justify-between
+      [:div.flex.min-h-11.items-center.justify-between.gap-2.px-1.py-2
        {:key i}
        [:div.flex.items-center.gap-2
         [:div.h-4.w-4.rounded.bg-dark-border.animate-pulse {:style delay}]

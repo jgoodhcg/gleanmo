@@ -142,7 +142,7 @@ Add newly discovered states during each screen's brief.
 
 | Surface | Important states | Review |
 |---|---|---|
-| Navigation shell | Sidebar, mobile tabs, menus, quick add, current destination | pending |
+| Navigation shell | Desktop sidebar, mobile tabs, More page (`/app/more`), quick add, current destination | pending |
 | CRUD list controls | Search, filters, pagination, view selection, empty results | pending |
 | Shared form controls | Choices.js, changed-field highlighting, date/time, scales, validation | pending |
 | Inline relation creation | Open, invalid, saved, cancelled; entity-specific exceptions | pending |

@@ -319,7 +319,7 @@ async function main() {
     // A click anywhere on the row opens the goal.
     await Promise.all([
       page.waitForURL(new RegExp(`/app/goal/${goalId}$`)),
-      readingRow.locator('.bg-dark').first().click(),
+      readingRow.locator('[data-goal-progress]').click(),
     ]);
     await expect(cumulative).toBeVisible();
     await page.goto(`${BASE_URL}/app/goals?goal=${goalId}`);
@@ -482,6 +482,18 @@ async function main() {
       if (overflow > 1) throw new Error(`${path} scrolls horizontally on mobile by ${overflow}px`);
     }
     await captureScreenshot(page, '13-goals-page-mobile', true);
+    await page.setViewportSize({ width: 320, height: 844 });
+    const narrowRow = rows.filter({ hasText: 'Reading time' });
+    const title = (await narrowRow.locator('[data-goal-link]').boundingBox())!;
+    const pin = (await narrowRow.locator('[data-goal-pin]').boundingBox())!;
+    const progress = (await narrowRow.locator('[data-goal-progress]').boundingBox())!;
+    expect(pin.width).toBeGreaterThanOrEqual(44);
+    expect(pin.height).toBeGreaterThanOrEqual(44);
+    expect(pin.x - (title.x + title.width)).toBeGreaterThanOrEqual(12);
+    expect(progress.y).toBeGreaterThanOrEqual(pin.y + pin.height);
+    expect(progress.x).toBeCloseTo(title.x);
+    expect(progress.x + progress.width).toBeCloseTo(pin.x + pin.width);
+    await page.setViewportSize({ width: 390, height: 844 });
     await page.goto(`${BASE_URL}/app/goal/${goalId}`);
     await page.waitForLoadState('networkidle');
     await page.waitForTimeout(500);

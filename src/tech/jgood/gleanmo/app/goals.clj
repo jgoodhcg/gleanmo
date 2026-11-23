@@ -427,7 +427,8 @@
                              :aria-pressed (str (pinned? goal))
                              :aria-label   (str (if (pinned? goal) "Unpin " "Pin ")
                                                 (:goal/label goal))
-                             :class        "sd-btn sd-btn-sm"}]
+                             :class        (str "sd-btn sd-btn-sm"
+                                                (when (= from "list") " sd-btn-icon size-11 md:size-9"))}]
                    body)))
 
 (defn- actions
@@ -904,19 +905,32 @@
               :else                            [(str "Today: " (amount m (or today-amount 0)))
                                                 "text-white"])))))
 
+(def ^:private pinned-goal-link-class
+  "block rounded-lg px-2 py-2 no-underline hover:bg-sd-row focus-visible:outline focus-visible:outline-2 focus-visible:outline-sd-a1")
+
+(defn- pinned-goals-section
+  [attrs cards]
+  [:section.space-y-1 (assoc attrs :aria-label "Pinned goals")
+   (layout/section-header
+    "Goals"
+    [:a.text-sd-sub.no-underline.hover:underline {:href "/app/goals"} "All goals"])
+   [:div.grid.grid-cols-1.gap-1.lg:grid-cols-2.xl:grid-cols-3 cards]])
+
 (defn- pinned-goal-card
   [{:keys [goal] :as entry}]
   (let [[fraction headline status status-class] (card-figures entry)]
     [:a {:key          (str (:xt/id goal))
          :href         (goal-href goal)
          :data-home-goal (str (:xt/id goal))
-         :class        "block rounded-xl border-2 border-sd-row px-4 py-3 no-underline transition-colors hover:border-sd-a3"}
+         :class        pinned-goal-link-class}
      [:div.flex.items-baseline.justify-between.gap-3
-      [:div.min-w-0.truncate.text-sm.font-semibold.text-white (:goal/label goal)]
-      [:div.shrink-0.text-xs.tabular-nums.text-gray-400 headline]]
+      [:div.min-w-0.truncate.text-sm.font-semibold.text-sd-ink
+       {:title (:goal/label goal)}
+       (:goal/label goal)]
+      [:div.shrink-0.text-xs.tabular-nums.text-sd-sub headline]]
      [:div {:class "mt-2 h-1.5 w-full rounded-full" :style {:background "var(--sd-track)"}}
       (when (some? fraction)
-        [:span {:class "block h-full rounded-full bg-neon-cyan"
+        [:span {:class "block h-full rounded-full bg-sd-a3"
                 :style {:width (str (min 100.0 (* 100.0 (max 0.0 fraction))) "%")}}])]
      [:div {:class (str "mt-2 text-xs tabular-nums " status-class)} status]]))
 
@@ -925,14 +939,7 @@
    nothing when no goal is pinned."
   [entries]
   (when (seq entries)
-    [:section.space-y-3 {:data-home-goals true :aria-label "Pinned goals"}
-     [:div.flex.items-center.gap-3
-      [:div.text-xs.font-semibold.uppercase.tracking-wide.text-gray-300 "Goals"]
-      [:div.h-px.flex-1.bg-dark-border]
-      [:a.text-xs.text-gray-500.no-underline.hover:text-neon-cyan {:href "/app/goals"}
-       "All goals"]]
-     [:div.grid.grid-cols-1.md:grid-cols-3.gap-3
-      (map pinned-goal-card entries)]]))
+    (pinned-goals-section {:data-home-goals true} (map pinned-goal-card entries))))
 
 (defn- skeleton-bar
   [width i]
@@ -962,48 +969,41 @@
 
 (defn pinned-goals-skeleton
   "The home Goals section before its goals are computed: each pinned goal's
-   card with its real label and a pulsing bar for the figures. Nothing when
+   card with its real label and placeholder bars for the figures. Nothing when
    no goal is pinned."
   [ctx]
   (when-let [pinned (seq (sort-by (comp str/lower-case :goal/label)
                                   (visible-pinned-goals ctx)))]
-    [:section.space-y-3 {:aria-label "Pinned goals"}
-     [:div.flex.items-center.gap-3
-      [:div.text-xs.font-semibold.uppercase.tracking-wide.text-gray-300 "Goals"]
-      [:div.h-px.flex-1.bg-dark-border]
-      [:a.text-xs.text-gray-500.no-underline.hover:text-neon-cyan {:href "/app/goals"}
-       "All goals"]]
-     [:div.grid.grid-cols-1.md:grid-cols-3.gap-3
-      (map-indexed
-       (fn [i goal]
-         [:a {:key   (str (:xt/id goal))
-              :href  (goal-href goal)
-              :class "block rounded-xl border-2 border-sd-row px-4 py-3 no-underline transition-colors hover:border-sd-a3"}
-          [:div.flex.items-baseline.justify-between.gap-3
-           [:div.min-w-0.truncate.text-sm.font-semibold.text-white (:goal/label goal)]
-           (skeleton-bar "w-20 shrink-0" i)]
-          [:div {:class "mt-2 h-1.5 w-full rounded-full" :style {:background "var(--sd-track)"}}]
-          [:div.mt-2 (skeleton-bar "w-32" i)]])
-       pinned)]]))
+    (pinned-goals-section
+     {}
+     (map-indexed
+      (fn [i goal]
+        [:a {:key   (str (:xt/id goal))
+             :href  (goal-href goal)
+             :class pinned-goal-link-class}
+         [:div.flex.items-baseline.justify-between.gap-3
+          [:div.min-w-0.truncate.text-sm.font-semibold.text-sd-ink (:goal/label goal)]
+          (skeleton-bar "w-20 shrink-0" i)]
+         [:div {:class "mt-2 h-1.5 w-full rounded-full" :style {:background "var(--sd-track)"}}]
+         [:div.mt-2 (skeleton-bar "w-32" i)]])
+      pinned))))
 
 ;; ---------------------------------------------------------------------------
 ;; Goals list (roadmap/091-pinned-goals.md, 2026-10-06)
 ;; ---------------------------------------------------------------------------
 
 (def ^:private row-grid
-  "One template for every row in every group, so columns line up across
-   groups. On a phone everything but the pin stacks in the second column."
-  (str "grid grid-cols-[1.5rem_minmax(0,1fr)] items-center gap-x-3 gap-y-1 "
-       "border-t border-dark py-3 cursor-pointer "
-       "md:grid-cols-[1.5rem_minmax(0,22rem)_minmax(0,1fr)_minmax(0,19rem)] md:gap-x-6"))
-
-(def ^:private in-column "col-start-2 min-w-0 md:col-start-auto")
+  "Stack progress and figures on narrow screens. Align columns on wide screens."
+  (str "grid cursor-pointer grid-cols-[minmax(0,1fr)_auto] items-start "
+       "gap-x-4 gap-y-2 py-3 "
+       "xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1.5fr)_auto] xl:gap-x-6"))
 
 (defn- list-bar
-  [fraction color]
-  [:div {:class "mt-1.5 h-1.5 w-full rounded-full bg-dark"}
+  [fraction]
+  [:div {:class "mt-1.5 h-1.5 w-full rounded-full"
+         :style {:background "var(--sd-track)"}}
    (when (some? fraction)
-     [:span {:class (str "block h-full rounded-full " color)
+     [:span {:class "block h-full rounded-full bg-sd-a3"
              :style {:width (str (min 100.0 (* 100.0 (max 0.0 fraction))) "%")}}])])
 
 (defn- figure
@@ -1017,16 +1017,20 @@
          :data-goal-row true
          :data-goal-id  (str (:xt/id goal))
          :data-group    group}
-   [:div {:class "col-start-1 row-start-1 md:col-start-auto md:row-start-auto"}
-    (pin-form goal "list" (if (pinned? goal) "★" "☆"))]
-   [:div {:class in-column}
+   [:div.col-start-1.row-start-1.min-w-0
     [:a {:href           (goal-href goal)
          :data-goal-link true
-         :class          "block truncate text-sm font-semibold text-white no-underline hover:text-neon-cyan"}
+         :class          "block break-words text-sm font-semibold text-sd-ink no-underline hover:text-sd-a3t focus-visible:underline"}
      (:goal/label goal)]
-    [:div.truncate.text-xs.text-gray-400 meta]]
-   [:div {:class in-column} progress]
-   (into [:div {:class (str in-column " flex flex-wrap gap-x-4 text-xs tabular-nums md:justify-end")}]
+    [:div.mt-1.break-words.text-xs.text-sd-sub meta]]
+   [:div {:class "col-start-2 row-start-1 xl:col-start-4"}
+    (pin-form goal "list" [:span.text-lg.leading-none {:aria-hidden "true"}
+                           (if (pinned? goal) "★" "☆")])]
+   [:div {:class "col-span-full min-w-0 xl:col-span-1 xl:col-start-2 xl:row-start-1"
+          :data-goal-progress true}
+    progress]
+   (into [:div {:class (str "col-span-full flex min-w-0 flex-wrap gap-x-4 gap-y-1 text-xs tabular-nums "
+                            "xl:col-span-1 xl:col-start-3 xl:row-start-1")}]
          figures)])
 
 (defn- logged-of
@@ -1061,7 +1065,7 @@
               (str (source-line entry) " · ends " (fmt-date (:goal/ends-on goal) "MMM d, yyyy"))
               [:<>
                [:div.text-xs.text-gray-400.tabular-nums (logged-of m logged target)]
-               (list-bar (:progress progress) "bg-neon-cyan")]
+               (list-bar (:progress progress))]
               (if (and required r)
                 [(need-figure "hold steady" (needed-today m r :keep) :keep)
                  (need-figure "even pace" (needed-today m r :even) :even)
@@ -1077,7 +1081,7 @@
               [:<>
                [:div.text-xs.text-gray-400.tabular-nums
                 (str (logged-of m logged target) " this week")]
-               (list-bar (:progress progress) "bg-neon-violet")]
+               (list-bar (:progress progress))]
               [(figure "today" (amount m today-amount))
                (figure "last 4 weeks"
                        (str/join " · " (map #(if % (amount m %) "—") weeks)))])))
@@ -1089,13 +1093,13 @@
               (str (source-line entry) " · " (timing-text goal))
               [:<>
                [:div.text-xs.text-gray-400.tabular-nums headline]
-               (list-bar fraction "bg-neon-cyan")]
+               (when (some? fraction) (list-bar fraction))]
               [[:span {:class status-class} status]])))
 
 (def ^:private groups
-  [[:cumulative "Cumulative · with an end date" cumulative-row]
-   [:periodic "Periodic · each period stands alone" periodic-row]
-   [:other "No deadline, best, and books" other-row]])
+  [[:cumulative "Dated goals" cumulative-row]
+   [:periodic "Weekly goals" periodic-row]
+   [:other "Other goals" other-row]])
 
 (defn- goals-list
   "Entries grouped by family. `render` draws one row from its group key, the
@@ -1114,8 +1118,9 @@
             :when (seq rows)]
         [:section {:key (name k) :data-goal-group (name k) :aria-label title
                    :class "mt-8 first:mt-0"}
-         [:h2 {:class "mb-1 text-xs uppercase tracking-wider text-gray-400"} title]
-         (map-indexed #(render k row %2 %1) rows)])])))
+         (layout/section-header title)
+         [:div.mt-2.space-y-2
+          (map-indexed #(render k row %2 %1) rows)]])])))
 
 ;; ---------------------------------------------------------------------------
 ;; Goals list shell (roadmap/098-perceived-performance.md)
@@ -1145,12 +1150,12 @@
                         (comp str/lower-case :goal/label :goal))))))
 
 (defn- skeleton-row
-  "A list row with its real pin and label, and pulsing bars for the rest."
+  "A list row with its real pin and label, and placeholder bars for progress."
   [group-key _ entry i]
   (list-row entry (name group-key)
-            [:span.mt-1.block (skeleton-bar "w-48" i)]
-            [:<> (skeleton-bar "w-24" i) (list-bar nil "")]
-            [(skeleton-bar "w-40" i)]))
+            (skeleton-bar "w-48 max-w-full" i)
+            [:<> (skeleton-bar "w-24 max-w-full" i) (list-bar nil)]
+            [(skeleton-bar "w-40 max-w-full" i)]))
 
 ;; ---------------------------------------------------------------------------
 ;; Goal page · cumulative dated goals (roadmap/090, design direction 2026-10-06)
@@ -1327,9 +1332,8 @@
    (apply layout/page-shell
           ctx {:width :wide}
           (layout/page-header
-           {:title    "Goals"
-            :subtitle "A little closer, every time."
-            :actions  [:a.form-button-primary {:href "/app/goals/new"} "+ New goal"]})
+           {:title   "Goals"
+            :actions [:a.form-button-primary {:href "/app/goals/new"} "+ New goal"]})
           content)))
 
 (defn- goals-shell

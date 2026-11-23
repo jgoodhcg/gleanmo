@@ -1,9 +1,7 @@
 // E2E: navigation chrome and the shared page shell.
 //
-// Covers the things the nav redesign introduced and that nothing else guards:
-// the mobile tab bar, the sidebar open/close cycle now that the hamburger is
-// gone, the /app/log hub, and the two invariants every page must hold — one
-// page heading, and no control hidden under the fixed tab bar.
+// Covers the mobile tab bar, the More page, and the Log hub. Each page must
+// have one heading and keep interactive controls clear of the fixed tab bar.
 //
 // Written against roles, aria labels and hrefs rather than classes or pixel
 // positions, so restyling a page does not break it. It asserts that chrome
@@ -21,6 +19,7 @@ const BASE_URL = process.env.BASE_URL || 'http://localhost:8080';
 const ROUTES = [
   '/app',
   '/app/log',
+  '/app/more',
   '/app/timers',
   '/app/task/today',
   '/app/crud/form/habit-log/new',
@@ -56,8 +55,8 @@ async function testTabBar(page: Page) {
   console.log('  [✓] home does not match by prefix');
 }
 
-async function testMenuCycle(page: Page) {
-  console.log('\n3. Sidebar open/close (no hamburger any more)');
+async function testMorePage(page: Page) {
+  console.log('\n3. More page and browser Back');
   await page.goto(`${BASE_URL}/app`, { waitUntil: 'networkidle' });
 
   if (await page.locator('#menu-btn').count()) {
@@ -65,20 +64,21 @@ async function testMenuCycle(page: Page) {
   }
   console.log('  [✓] no legacy top bar');
 
-  await page.getByRole('button', { name: 'Open navigation menu' }).click();
-  await page.waitForTimeout(300);
-  await expect(page.locator('#sidebar')).toBeVisible();
-  console.log('  [✓] "more" opens the sidebar');
+  const primary = page.getByRole('navigation', { name: 'Primary' });
+  const more = primary.getByRole('link', { name: 'more' });
+  await more.click();
+  await expect(page).toHaveURL(`${BASE_URL}/app/more`);
+  await expect(more).toHaveAttribute('aria-current', 'page');
+  const menu = page.getByRole('main').getByRole('navigation', { name: 'Menu' });
+  await expect(menu).toBeVisible();
+  console.log('  [✓] "more" opens the dedicated menu page');
 
-  // The sidebar replaces page content on mobile, so it must carry its own way
-  // out — otherwise opening it is a trap.
-  const close = page.getByRole('button', { name: 'Close navigation menu' });
-  await expect(close).toBeVisible();
-  await close.click();
-  await page.waitForTimeout(300);
+  await page.goBack();
+  await expect(page).toHaveURL(`${BASE_URL}/app`);
+  await expect(primary.getByRole('link', { name: 'home' })).toHaveAttribute('aria-current', 'page');
   await expect(page.locator('#sidebar')).toBeHidden();
-  await expect(page.locator('#side-bar-page-content')).toBeVisible();
-  console.log('  [✓] close restores the page');
+  await expect(menu).toHaveCount(0);
+  console.log('  [✓] Back returns to Home');
 }
 
 async function testLogHub(page: Page) {
@@ -147,7 +147,7 @@ async function main() {
     await authenticateForDev(page, `e2e-navigation-${Date.now()}@localhost`);
 
     await testTabBar(page);
-    await testMenuCycle(page);
+    await testMorePage(page);
     await testLogHub(page);
     await page.close();
     await testShellInvariants(browser);

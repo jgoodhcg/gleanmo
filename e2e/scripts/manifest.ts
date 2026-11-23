@@ -61,6 +61,7 @@ export const MANIFEST_ROUTES: ManifestRoute[] = [
   // ── Primary surfaces (nav destinations) ──────────────────────────────
   { slug: 'home',      path: '/app',            group: 'surfaces', waitForSelector: '#overview-recent', settleMs: 1200 },
   { slug: 'log-hub',   path: '/app/log',        group: 'surfaces' },
+  { slug: 'more',      path: '/app/more',       group: 'surfaces', viewports: ['mobile'] },
   { slug: 'today',     path: '/app/task/today', group: 'surfaces', waitForSelector: '#today-quick-add' },
   { slug: 'focus',     path: '/app/task/focus', group: 'surfaces' },
   { slug: 'calendar',  path: '/app/calendar/year', group: 'surfaces', settleMs: 800 },

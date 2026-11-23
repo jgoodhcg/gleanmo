@@ -3,7 +3,7 @@ title: "Spacedash screen iterations"
 status: active
 description: "Every screen in priority order: the Spacedash v1 first pass (shared layer applied, no hierarchy changes) and the user's in-depth re-evaluation of each screen afterwards"
 created: 2026-11-21
-updated: 2026-11-21
+updated: 2026-11-22
 tags: [ui, ux, design, redesign, spacedash]
 priority: medium
 ---
@@ -41,15 +41,15 @@ In-depth states: **pending**, **briefed**, **iterating**, **reviewed**, **retire
 
 | # | Screen | Route | First pass | In-depth | Notes for the in-depth pass |
 |---|---|---|---|---|---|
-| 1 | Home and activity timeline | `/app` | done | pending | Event colours are still user hex values; type icons are sub-grey, not per-type accents |
-| 2 | Today | `/app/task/today` | done | pending |  |
-| 3 | Timers workspace | `/app/timers` | done | pending | Running state not checked visually (series account has none) |
+| 1 | Home and activity timeline | `/app` | done | iterating | The timeline uses two-line entries, accent icons, and the secondary accent for dates and times. Pinned goals use borderless rows and the footer stats strip is removed. The frame clock shows the date on phone. |
+| 2 | Today | `/app/task/today` | done | iterating | Progress and task rows use spacing in place of card outlines. |
+| 3 | Timers workspace | `/app/timers` | done | iterating | The location pin is in the input cap. Start and recent-log rows have no card backgrounds. |
 | 4 | Generic CRUD form (new and edit, log entities first) | `/app/crud/form/<entity>/…` | done | pending | New mood logs use the rendered valence default for change tracking. Field icons remain an in-depth detail. |
-| 5 | Logging hub | `/app/log` | done | pending |  |
+| 5 | Logging hub | `/app/log` | done | iterating | Logging options are borderless links. |
 | 6 | Workout workspace | `/app/exercise/session` | done | pending | The workout browser test covers running and stopped sets and summary editing. |
 | 7 | Bouldering workspace | `/app/boulder/session` | done | pending | Covered by the after-series capture. |
 | 8 | Generic CRUD list (list, table, cards) | `/app/crud/<entity>` | done | pending | Covered by the after-series capture. |
-| 9 | Goals dashboard | `/app/goals` | done | pending | The shared chart renderer applies the selected palette. Covered by the after-series capture. |
+| 9 | Goals dashboard | `/app/goals` | done | iterating | The list uses right-aligned pin buttons, wrapping details, and full-width progress on narrow screens. Spacing separates rows. |
 | 10 | Goal detail | `/app/goal/:id` | done | pending | Covered by the after-series capture. |
 | 11 | Focus | `/app/task/focus` | done | pending | Covered by the after-series capture. |
 | 12 | Workout summary | `/app/exercise/session/:id/summary` | done | pending | Summary uses shared KPI typography, section headers and action pills. |
@@ -110,6 +110,7 @@ generic row does not count as review of an entity-specific screen.
 Shared surfaces (navigation shell, list controls, form controls, charts,
 global feedback) are reviewed inside their parent screens; see the
 "Shared and embedded surfaces" table in `screen-inventory.md`.
+The mobile navigation opens the shared menu on its own page at `/app/more`.
 
 ## Validation
 
