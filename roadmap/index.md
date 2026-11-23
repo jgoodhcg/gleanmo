@@ -115,6 +115,7 @@ PWA notification scaffolding does not establish working reminder delivery.
 
 ### Draft
 
+- [110-appearance-on-user.md](./110-appearance-on-user.md) - Store appearance (mode, palette, frame) on the user record so it follows the account across devices and the iOS PWA/Safari storage split; optional per-device override is an open question
 - [107-api-exercise-line-list-500.md](./107-api-exercise-line-list-500.md) - `GET /api/v1/entities/exercise-line` returns 500 at every offset (including 0) after one successful first page on 2026-11-13; other types paginate fine
 - [106-standard-script-names.md](./106-standard-script-names.md) - Migrate callers to standard commands after the initial compatibility aliases; preserve existing workflows.
 
