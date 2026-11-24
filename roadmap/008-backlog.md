@@ -360,6 +360,15 @@ There's no at-a-glance answer to "when did I last take this, and how long ago?"
 - `format-relative-time` in `crud/views.clj` already renders this shape
   elsewhere.
 
+### Archive Medications (2026-11-24)
+A medication has only `label` and `notes`, so there is no way to retire one.
+- Finished or replaced products (for example, Vegan Essentials and two
+  Thorne entries) stay in the medication list and in Quick Add.
+- Add an archived flag, as other entities have.
+  Hide archived medications from Quick Add and the default list.
+  Keep their logs in history and charts.
+- Expose the flag through the agent API so archive is a normal update.
+
 ### Medication History Injection Site Hidden on Mobile
 The medication history page hides the injection site column (and notes) on mobile via `hidden.md:table-cell` — `medication_history.clj:159-160,167-170`.
 - **Issue**: Injection site is one of the most relevant fields on a medication log entry, but it's invisible on mobile viewports (<768px). The dosage timeline chart gets mobile-specific rendering while the table data is truncated with no mobile-aware fallback.
