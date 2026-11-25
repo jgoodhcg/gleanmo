@@ -365,7 +365,7 @@
      [:button {:type "button" :data-adjust (str input-name ":-1") :class btn-class} "−"]
      [:input {:type "number" :step "any" :name input-name :value value
               :data-original-value (str value)
-              :class "w-16 text-center text-xl font-bold text-white bg-transparent border-none p-0 tabular-nums"}]
+              :class "w-20 shrink-0 text-center text-xl font-bold text-white bg-transparent border-none p-0 tabular-nums"}]
      [:button {:type "button" :data-adjust (str input-name ":1") :class btn-class} "+"]]))
 
 (defn- unit-toggle

@@ -195,7 +195,7 @@
    [:button {:type "button" :data-adjust (str input-name ":-1")
              :class "sd-btn sd-btn-icon w-11 h-11 shrink-0 text-lg"} "−"]
    [:input {:type "number" :step "1" :name input-name :value value
-            :class "w-12 text-center text-xl font-bold text-white bg-transparent border-none p-0 tabular-nums"}]
+            :class "w-20 shrink-0 text-center text-xl font-bold text-white bg-transparent border-none p-0 tabular-nums"}]
    [:button {:type "button" :data-adjust (str input-name ":1")
              :class "sd-btn sd-btn-icon w-11 h-11 shrink-0 text-lg"} "+"]])
 
