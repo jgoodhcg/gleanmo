@@ -145,6 +145,8 @@
                      "/app/viz/medication-log" :medication-log "text-sd-a2t")
      (dashboard-card "Project Calendar" "Time tracking calendar"
                      "/app/viz/project-log" :project-log "text-sd-a4t")
+     (dashboard-card "Reading Calendar" "Reading session frequency"
+                     "/app/viz/reading-log" :reading-log "text-sd-a3t")
      (dashboard-card "Symptom Calendar" "Symptom log frequency"
                      "/app/viz/symptom-log" :symptom-log "text-sd-a2t")
      (dashboard-card "Mood Calendar" "Mood check-in patterns"
