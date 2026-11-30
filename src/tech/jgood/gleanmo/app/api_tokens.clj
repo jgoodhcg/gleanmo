@@ -74,7 +74,7 @@
    [:p.text-sm.text-gray-300.mb-2
     "Copy this token now. Only a hash and its first few characters are kept, so the full token can't be shown again."]
    [:div.flex.flex-wrap.items-center.gap-2
-    [:input.form-input.w-full.sm:w-auto.sm:flex-1.min-w-0.font-mono.text-sm
+    [:input.form-input.w-full.sm:w-auto.sm:flex-1.min-w-0.font-mono
      {:type         "password"
       :id           "new-api-token-value"
       :value        token
@@ -95,7 +95,7 @@
    [:div.mt-4
     [:label.text-sm.text-gray-300 {:for "new-api-token-prompt"}
      "Then paste this into your agent. It doesn't contain the token; the agent will tell you where to put that."]
-    [:textarea.form-input.w-full.mt-2.text-sm
+    [:textarea.form-input.w-full.mt-2
      {:id       "new-api-token-prompt"
       :rows     5
       :readonly true}

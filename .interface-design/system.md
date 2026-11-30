@@ -92,6 +92,7 @@ In Tailwind, use named sizes, never `px` values in class names (AGENTS.md).
 | Field label, column header, status tag | Saira Condensed | 13px | 600 | Uppercase, 0.10em |
 | Big number (timer, score, KPI) | Saira Condensed | 40–44px (KPI 30px) | 500 | Tabular numerals |
 | Body (user text) | System sans | 15px, line-height 1.45 | 400 | As written |
+| Input value (typed, selected, searched) | System sans | 16px, line-height 1.3125 (21px line box) | 400 | As written |
 | Meta, detail line | System sans | 13px | 400 | As written |
 
 - Saira Condensed is SIL OFL. Bundle weights 500 and 600 as Latin-subset WOFF2 served by the app. No webfont CDN.
@@ -164,6 +165,7 @@ Use the button bar for navigation, view modes (List / Table / Cards), and any se
 All text inputs, textareas, date and time inputs, and Choices.js widgets share one shape.
 
 - 2px a3 outline, transparent fill, pill radius (18px at 36px height; textarea keeps 18px corners).
+- Value text: system sans, 16px. iOS WebKit zooms the page when a focused control is under 16px. Line-height 1.3125 keeps a 21px line box, the height the controls had at 15px.
 - **Left cap:** the left border is thick and solid. With a field icon: 36px, the icon (18px, solid, black) sits in the cap. Without an icon: 18px, a plain half-disc.
 - **Selects** (Choices.js single): also a 24px right cap holding a black chevron. The chevron flips when open.
 - Multi-select chips: a2 fill, black Saira text, 12px radius, × button.
@@ -298,3 +300,4 @@ Restyle these shared components; do not replace them:
 | Home timeline is unfiltered with static day headings and no rules between entries | The user scans the full feed and leaves days open | 2026-11-22 |
 | Open the phone menu as a More page | The menu has a URL and works with browser Back and reload | 2026-11-22 |
 | Place goal pins on the right and stack progress below the title on narrow screens | Gives titles and figures room to wrap beside a full-size touch control | 2026-11-22 |
+| Form control text is 16px on every viewport | iOS WebKit zooms any focused control under 16px, and the zoom snaps back on the next full page load | 2026-11-30 |
