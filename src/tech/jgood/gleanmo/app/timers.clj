@@ -189,26 +189,45 @@
 
 (defn- relocate-prompt
   "Confirmation offered when the current location changes while timers run:
-   end them all at this instant and start continuations at the new location.
+    end them all at this instant and start continuations at the new location.
 
-   The copy spells out that no elapsed time is lost — the old label
-   (\"Restart here\") read as \"start over from zero\", which is the one thing
-   this action does not do."
-  [location active-count]
-  (let [label  (or (:location/label location) "Unnamed")
-        plural (< 1 active-count)]
+    `origin` is the one location every running timer sits at, or nil when
+    they span several locations or have none. When present the copy names
+    both places (\"from Desk to Quiet Room\"); otherwise it falls back to
+    \"where it is\". It is dropped when it is the destination, since \"from
+    Desk to Desk\" says nothing.
+
+    The copy never says \"here\". The setting is saved before this renders,
+    so the picker above already shows the new location, and \"Keep it
+    running here\" read as the destination — the opposite of what that
+    button does. An earlier label (\"Restart here\") read as \"start over
+    from zero\", which is the one thing this action does not do. The last
+    sentence covers what dismiss leaves in place: the new current location,
+    and with it the location of every later start."
+  [location active-count origin]
+  (let [to     (or (:location/label location) "Unnamed")
+        from   (when (and origin
+                          (not= (:xt/id origin) (:xt/id location)))
+                 (or (:location/label origin) "Unnamed"))
+        plural (< 1 active-count)
+        obj    (if plural "them" "it")
+        noun   (if plural "segments" "segment")]
     [:div.border-2.border-sd-a1.rounded-xl.p-3.space-y-3
      [:div.space-y-1
       [:p.text-sm.text-gray-200
-       (str "Move " active-count " running timer" (when plural "s")
-            " to " label "?")]
+       (str "Move " active-count " running timer" (when plural "s") " "
+            (when from (str "from " from " "))
+            "to " to "?")]
       [:p.text-xs.text-gray-400
-       (str (if plural "Each one is split" "The timer is split")
-            " at this moment: the current segment ends here and a new one"
-            " continues at " label ". No elapsed time is lost.")]]
+       (str "The " (if from (str noun " at " from) (str "current " noun))
+            (if plural
+              " end now and new ones start at "
+              " ends now and a new one starts at ")
+            to
+            ". No elapsed time is lost. New timers start at " to " either way.")]]
      [:div.flex.flex-wrap.items-center.gap-3
       ;; A plain form post, like Start and End Session: the handler writes and
-      ;; 303s back here, so the whole page re-renders from a fresh db
+      ;; 303s back to this page, so the whole page re-renders from a fresh db
       ;; snapshot. Safe to nest — #relocate-prompt is a sibling of the start
       ;; form, not inside it.
       (biff/form
@@ -216,11 +235,14 @@
        [:input {:type "hidden" :name "location-id" :value (str (:xt/id location))}]
        [:button.sd-btn.sd-btn-primary
         {:type "submit"}
-        (str "Split and continue at " label)])
+        (str "Move " obj " to " to)])
       [:button.sd-btn
        {:type "button"
         :onclick "document.getElementById('relocate-prompt').innerHTML = '';"}
-       (str "Keep " (if plural "them" "it") " running here")]]]))
+       (str "Leave " obj " "
+            (if from
+              (str "at " from)
+              (if plural "where they are" "where it is")))]]]))
 
 (defn- create-parent-links
   "Buttons to create parents via the CRUD new-form, returning here after."
@@ -448,11 +470,25 @@
   [ctx]
   (with-timer-config ctx timer-routes/start-timer))
 
-(defn- count-active-timers
+(defn- active-timer-location-ids
+  "The location id of every running timer across types, one entry per timer,
+    so the count is the number of running timers. An entry is nil when the
+    entity has no location field or the log has none set."
   [ctx]
-  (transduce (map #(count (timer-routes/fetch-active-timers ctx (:config %))))
-             +
-             @timer-entity-configs))
+  (vec (for [{:keys [config]} @timer-entity-configs
+             :let [loc-key (schema-utils/entity-field-key (:entity-str config) "location-id")
+                   tracked? (some? (schema-utils/schema-field (:entity-schema config) loc-key))]
+             timer (timer-routes/fetch-active-timers ctx config)]
+         (when tracked? (get timer loc-key)))))
+
+(defn- shared-origin
+  "The one location every running timer sits at, or nil when none are
+    running, they span several locations, or any has none — the cases the
+    prompt cannot name."
+  [ctx user-id location-ids]
+  (let [ids (distinct location-ids)]
+    (when (and (= 1 (count ids)) (first ids))
+      (queries/get-entity-for-user (:biff/db ctx) (first ids) user-id :location))))
 
 (defn set-current-location!
   "Persist the user's current location. When a real location was chosen and
@@ -470,11 +506,13 @@
      ctx
      user-id
      {:user/current-location-id (or (:xt/id location) :db/dissoc)})
-    (let [active-count (when location (count-active-timers ctx))]
+    (let [location-ids (active-timer-location-ids ctx)]
       {:status 200
        :headers {"Content-Type" "text/html"}
-       :body (if (and location (pos? active-count))
-               (ui/fragment (relocate-prompt location active-count))
+       :body (if (and location (seq location-ids))
+               (ui/fragment (relocate-prompt location
+                                             (count location-ids)
+                                             (shared-origin ctx user-id location-ids)))
                "")})))
 
 (defn relocate!

@@ -3,7 +3,7 @@ title: "Unified Timer Workspace"
 status: active
 description: "One timer page: all running timers across types, search-to-start any parent, one-tap start/stop without CRUD form bounces"
 created: 2026-07-27
-updated: 2026-09-06
+updated: 2026-12-01
 tags: [ux, timers, search, htmx]
 priority: high
 ---
@@ -303,3 +303,19 @@ it immediately or preselect its Start row; the resting-height cap
 has no Choices.js equivalent; and the input's placement outside the start
 form (to keep Enter from implicitly submitting a start) needs an equivalent
 guard if it becomes a widget inside the form.
+
+Fourth iteration (2026-12-01, user-requested): the relocate prompt stopped
+saying "here".
+Two senses of the word sat two lines apart — "the current segment ends here"
+(time) and "Keep them running here" (place) — and the picker above already
+showed the new location when the prompt rendered, because the setting is
+saved first, so "here" read as the destination.
+The prompt now names both ends when every running timer sits at one
+location ("Move 1 running timer from Desk to Quiet Room?", buttons "Move it
+to Quiet Room" / "Leave it at Desk") and falls back to "where it is" when
+they span several locations or have none.
+One added sentence covers what dismiss leaves in place: "New timers start at
+Quiet Room either way."
+`set-current-location!` collects the running timers' location ids to supply
+the origin.
+No behavior change: the prompt still appears on the same events.

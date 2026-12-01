@@ -274,18 +274,28 @@ async function main() {
     console.log('\n7b. Relocate prompt (dismiss, then confirm)...');
     await setCurrentLocation(page, secondLocationLabel);
     const prompt = page.locator('#relocate-prompt');
-    await expect(prompt).toContainText('Move 1 running timer to', { timeout: 10000 });
+    // The timer has no location, so the prompt can only name the destination.
+    await expect(prompt).toContainText(`Move 1 running timer to ${secondLocationLabel}?`, {
+      timeout: 10000,
+    });
+    await expect(prompt).toContainText(
+      `The current segment ends now and a new one starts at ${secondLocationLabel}.`
+    );
     await expect(prompt).toContainText('No elapsed time is lost.');
-    await expect(prompt).toContainText(secondLocationLabel);
+    await expect(prompt).toContainText(
+      `New timers start at ${secondLocationLabel} either way.`
+    );
     await captureScreenshot(page, '05b-relocate-prompt');
 
-    await prompt.locator('button:has-text("Keep it running here")').click();
+    await prompt.locator('button:has-text("Leave it where it is")').click();
     await expect(prompt).toBeEmpty();
     await expect(cardLocation(page)).toHaveCount(0);
     console.log('  [+] Dismiss keeps the running timer untouched');
 
     const quietRoomId = await setCurrentLocation(page, locationLabel);
-    await expect(prompt).toContainText('Move 1 running timer to', { timeout: 10000 });
+    await expect(prompt).toContainText(`Move 1 running timer to ${locationLabel}?`, {
+      timeout: 10000,
+    });
 
     // The relocate is what creates the first completed reading segment.
     // Regression guard: this list once went stale after a relocate, first
@@ -298,7 +308,7 @@ async function main() {
 
     // Confirm is a plain form post: it writes and 303s back here, so the
     // whole page re-renders from a fresh snapshot.
-    await prompt.locator('button:has-text("Split and continue at")').click();
+    await prompt.locator(`button:has-text("Move it to ${locationLabel}")`).click();
     await page.waitForLoadState('networkidle');
     await expectOnWorkspace(page, 'Relocate confirm');
     await expect(prompt).toBeEmpty();
@@ -312,6 +322,27 @@ async function main() {
     });
     console.log('  [+] Confirm split the segment and continued at the new location');
     await captureScreenshot(page, '05c-relocated');
+
+    // 7c. The timer now sits at one known location, so the prompt names both
+    //     ends: where the segment ends and where the continuation starts.
+    //     Dismiss leaves the timer at that origin.
+    console.log('\n7c. Relocate prompt names the origin...');
+    await setCurrentLocation(page, secondLocationLabel);
+    await expect(prompt).toContainText(
+      `Move 1 running timer from ${locationLabel} to ${secondLocationLabel}?`,
+      { timeout: 10000 }
+    );
+    await expect(prompt).toContainText(
+      `The segment at ${locationLabel} ends now and a new one starts at ${secondLocationLabel}.`
+    );
+    await expect(
+      prompt.locator(`button:has-text("Move it to ${secondLocationLabel}")`)
+    ).toBeVisible();
+    await prompt.locator(`button:has-text("Leave it at ${locationLabel}")`).click();
+    await expect(prompt).toBeEmpty();
+    await expect(cardLocation(page)).toHaveAttribute('data-timer-location', quietRoomId);
+    console.log('  [+] Prompt named both locations; dismiss left the timer at its origin');
+
     await stopFromWorkspace(page, bookTitle);
 
     // 8. Meditation: first start falls back to the CRUD form (no prior log
