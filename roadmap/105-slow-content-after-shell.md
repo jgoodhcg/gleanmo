@@ -3,7 +3,7 @@ title: "Slow Content After the Shell"
 status: active
 description: "The shells from 098 paint fast, but the regions you act on still take 1–5s in prod; attribute each deferred region's cost, rank the regions, and fix the queries behind them"
 created: 2026-10-25
-updated: 2026-11-18
+updated: 2026-12-02
 tags: [performance, xtdb, queries]
 priority: high
 ---
@@ -271,8 +271,8 @@ check is.
    window is so much more expensive than every other type. Candidates: task
    volume in the window, or the scan's sort key. See 013's "a bound clause
    defeats range push-down" finding.
-   - Diagnosed 2026-11-15: it's the sort key. The fix and the overall home
-     query shape are in
+   - Diagnosed 2026-11-15: the sort key is shared across types. The proposed
+     selection change and the measured task scan improvement are in
      [Home timeline: union of range scans](#home-timeline-union-of-range-scans-2026-11-15).
 4. **Running timers: `active-timers-for-user` spikes.** The max is 625ms
    against a 1.5ms min. Confirm that every timer entity declares `running` and
@@ -455,6 +455,62 @@ attribute:
   concurrency of 3. Revisit once the task wall is gone.
 - Carrying the time zone in ctx (141 `get-entity-by-id` calls per home load)
   and the `active-timers-for-user` ordering are separate items.
+
+### Task scan on `/app/timeline` (2026-12-02)
+
+`fetch-overview-items` still selects tasks by `::sm/created-at` over 90 days.
+`task-anchor` still places selected tasks by completion, due date, or focus date.
+The change binds task type and owner in the index scan and keeps the same
+creation cutoff and projected tuples. The merged read keeps its existing
+ordering, pull limits, visibility filters, and sparse-window fallback.
+The union design above remains a separate selection decision.
+
+The deterministic in-memory fixture has 57,861 application documents.
+The primary owner has 40,000 recent unrelated writes, 6,000 older tasks,
+120 recent tasks, 100 habit logs, and 11 edge-case documents.
+The second owner has 10,000 recent unrelated writes, 1,500 older tasks,
+30 recent tasks, and 100 habit logs.
+The unrelated writes model exercise lines, sets, and nutrition days.
+The clock is fixed at `2026-12-02T12:00:00Z`.
+XTDB reported 57,861 creation dates and 7,660 task labels.
+The benchmark waits for attribute statistics before planning its queries.
+See [the benchmark commands](../dev/benchmarks/README.md#timeline-task-scan).
+
+XTDB debug logs confirmed both plans.
+
+| Plan | `:triple-clause-var-order` | Index reads |
+| --- | --- | --- |
+| Before | `[since ?sort ?e ?scan-user]` | `:ave ?sort ?e` seeks the shared creation index. `:aev ?e ?scan-user` looks up each owner. Clojure filters owner and type after the query. |
+| After | `[since scan-user scan-type ?e ?sort]` | `:ave scan-type ?e` and `:ave scan-user ?e` intersect entity IDs. `:aev ?e ?sort` checks the creation cutoff for those tasks. |
+
+The old plan walks 50,358 recent creation rows in this fixture.
+The new plan checks creation dates on 6,130 tasks owned by the primary user.
+Its cost depends on task history, so the gain depends on the mix of tasks and
+recent unrelated writes.
+
+Wall time in milliseconds on macOS arm64 with Java 25, measured in two
+alternating before/after pairs. Each process takes the first sample, runs two
+warmups, then takes nine timed samples. The table reports the warm median and
+maximum. Seeding and debug logging are outside the samples.
+
+| Case | Before median / max (pair 1) | After median / max (pair 1) | Before median / max (pair 2) | After median / max (pair 2) |
+| --- | ---: | ---: | ---: | ---: |
+| Task window scan | 547 / 626 | 40 / 70 | 565 / 645 | 47 / 59 |
+| Merged activity read | 558 / 580 | 45 / 58 | 581 / 602 | 40 / 59 |
+
+Task scan median CPU time fell from 525 and 546 ms to 40 and 45 ms.
+The merged read uses worker threads, so its calling-thread CPU time is
+excluded from the comparison. These are in-memory query measurements.
+
+The ordered hashes matched for the 128 task tuples (`-579484306`) and the
+57 documents in the merged result (`2105719133`).
+The full window matched with sensitive data hidden (224 documents) and shown
+(226), and for the second owner (130).
+The fixture checks the inclusive cutoff, future and old task exclusion,
+soft deletion, direct and related sensitivity, owner isolation, and a page
+cut through three tasks with the same creation time.
+Both runs returned the same two tied tasks on that page and an empty result
+for an empty window.
 
 ## Workout screen (2026-11-02)
 

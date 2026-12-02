@@ -101,3 +101,27 @@ clj ... -Sdeps '{:paths ["/tmp/before" "src" "resources" "dev"]}' -M -m benchmar
 
 Alternate before and after runs; a single pair is not enough on a loaded machine.
 Results are in `roadmap/105-slow-content-after-shell.md`.
+
+# Timeline task scan
+
+`timeline.clj` builds a disposable in-memory node with synthetic task history,
+recent unrelated writes, and two owners.
+It measures the task scan and the merged activity read used by `/app/timeline`.
+The optional argument sets the sample count, which defaults to nine.
+
+```sh
+clj -J-Xmx3g \
+  -J--enable-native-access=ALL-UNNAMED \
+  -J--sun-misc-unsafe-memory-access=allow \
+  -Sdeps '{:paths ["src" "resources" "dev"]}' \
+  -M -m benchmarks.timeline 9
+```
+
+For the baseline, put `queries.clj` from `240877e` first on the classpath
+using the method above.
+To capture plans, run separately with `TIMELINE_BENCH_PLANS=1` and
+`-J-Dorg.slf4j.simpleLogger.log.xtdb.query=debug`.
+Compare the ordered hashes and the page at the tied timestamp across runs.
+Use calling-thread CPU time only for the task scan, because the merged read
+scans on worker threads.
+The fixture and results are in `roadmap/105-slow-content-after-shell.md`.

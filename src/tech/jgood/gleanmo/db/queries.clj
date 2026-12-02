@@ -373,11 +373,24 @@
            '[?e ::sm/type ?scan-type]]
    :in    '[since]})
 
+(def ^:private task-created-window-query
+  ;; Drive the shared creation-time lookup from the task type and owner.
+  ;; Keep the tuple shape because its hash determines the iteration order
+  ;; of the result set, which the stable sort preserves for equal times.
+  '{:find  [?e ?sort scan-user scan-type]
+    :where [[?e ::sm/type scan-type]
+            [?e :user/id scan-user]
+            [?e ::sm/created-at ?sort]
+            [(>= ?sort since)]]
+    :in    [since scan-user scan-type]})
+
 (defnp windowed-scan
-  "Sorted `[id sort-value]` tuples of one type inside `[since, now]`, newest
-   first. Index-only — no documents are materialized."
+  "Index-only `[id sort-value]` tuples of one type at or after `since`,
+   newest first. Callers apply any upper bound."
   [db user-id entity-type order-key since]
-  (->> (q db (build-windowed-scan-query order-key) since)
+  (->> (if (and (= :task entity-type) (= ::sm/created-at order-key))
+         (q db task-created-window-query since user-id entity-type)
+         (q db (build-windowed-scan-query order-key) since))
        (into []
              (keep (fn [[eid sort-value scan-user scan-type]]
                      (when (and (= scan-user user-id)
@@ -993,11 +1006,10 @@
    expensive of the two. A week busy enough to hit the cap would undercount the
    caller's stats, so raise it rather than let that happen quietly.
 
-   `since` bounds the scan itself and is the reason it is cheap — see
-   `build-windowed-scan-query` for why the shape looks the way it does. Types
-   with nothing in the window contribute nothing, so callers that must not come
-   back empty-handed should check the result and fall back to an unbounded
-   read.
+   `since` bounds the scan for per-type order keys. Tasks ordered by the
+   shared creation key use a task- and user-scoped scan. Types with nothing
+   in the window contribute nothing, so callers that must not come back
+   empty-handed should check the result and fall back to an unbounded read.
 
    Future-dated rows are dropped: they are not 'recent', and left in they would
    crowd the merged head with scheduled calendar events."
