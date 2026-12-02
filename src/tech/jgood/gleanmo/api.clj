@@ -25,6 +25,7 @@
    [tech.jgood.gleanmo.db.mutations :as mutations]
    [tech.jgood.gleanmo.db.queries :as queries]
    [tech.jgood.gleanmo.schema.meta :as sm]
+   [tech.jgood.gleanmo.schema.rules :as rules]
    [tick.core :as t]))
 
 ;; ---------------------------------------------------------------------------
@@ -477,30 +478,37 @@
   (let [ids      (keep :id resolved)
         dupes    (set (keep (fn [[x n]] (when (< 1 n) x)) (frequencies ids)))
         created  (into {} (keep #(when (and (= :create (:op %)) (empty? (:errors %)))
-                                   [(:id %) (:entity-type %)]))
+                                   [(:id %) (:doc %)]))
                        resolved)
         refs     (apply merge-with into
                         (map #(relation-refs (:entity-type %) (:data %))
                              (remove #(= :delete (:op %)) resolved)))
-        owned    (into #{}
-                       (mapcat (fn [[target ids]]
-                                 (into (queries/visible-entity-ids
-                                        db (:user/id token-doc) target ids
-                                        :show-sensitive (access/sensitive-granted? token-doc)
-                                        :show-archived  (access/archived-granted? token-doc))
-                                       (filter #(= target (created %)) ids))))
+        visible  (into {}
+                       (map (fn [[target ids]]
+                              [target (into (queries/visible-entity-ids
+                                             db (:user/id token-doc) target ids
+                                             :show-sensitive (access/sensitive-granted? token-doc)
+                                             :show-archived  (access/archived-granted? token-doc))
+                                            (filter #(= target (::sm/type (created %))))
+                                            ids)]))
                        refs)]
-    (mapv (fn [{:keys [entity-type data id] :as r}]
+    (mapv (fn [{:keys [entity-type data id doc] :as op}]
             (let [missing (->> (relation-refs entity-type data)
-                               (mapcat val)
-                               (remove owned)
-                               distinct)]
-              (cond-> r
-                (dupes id)
-                (update :errors conj "the same id appears in more than one op")
-                (seq missing)
-                (update :errors conj (str "unknown related ids: "
-                                          (str/join ", " missing))))))
+                               (mapcat (fn [[target ids]]
+                                         (remove (visible target) ids)))
+                               distinct)
+                  checked (cond-> op
+                            (dupes id)
+                            (update :errors conj "the same id appears in more than one op")
+                            (seq missing)
+                            (update :errors conj (str "unknown related ids: "
+                                                      (str/join ", " missing))))]
+              (if (and (empty? (:errors checked)) (rules/needs-check? entity-type data))
+                (update checked :errors into
+                        (mapcat (fn [[field messages]]
+                                  (map #(str (coerce/kw->str field) ": " %) messages)))
+                        (mutations/write-rule-errors db created entity-type doc))
+                checked)))
           resolved)))
 
 (defn resolve-ops

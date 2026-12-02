@@ -3,7 +3,7 @@ title: "AI Assistance Integration"
 status: active
 description: "Restore task use through conversational backlog cleanup and daily planning, starting with scoped agent access and approved batch changes"
 created: 2026-07-11
-updated: 2026-11-09
+updated: 2026-12-01
 tags: [integration, ai, mcp, api, security, llm-context]
 priority: high
 ---
@@ -156,7 +156,7 @@ Deferred: MCP, companion CLI and discovery endpoint, aggregate reads (today bund
 
 ### Agent discovery (2026-10-20)
 
-Answers the 2026-10-13 dogfood note below. Decision record: `.decisions/agent-discovery.json`, chosen by the agent under delegation and approved by the user 2026-10-22. The guide documents the two-batch workaround for the same-batch reference defect below.
+Answers the 2026-10-13 dogfood note below. Decision record: `.decisions/agent-discovery.json`, chosen by the agent under delegation and approved by the user 2026-10-22.
 
 > "I want to type in an easy-to-remember url, have the agent read instructions, then walk me through setup. If there are standards for this, let's use them." (user, 2026-10-15)
 
@@ -349,8 +349,8 @@ Offline capture is now part of [093-inbox-quick-capture.md](./093-inbox-quick-ca
 
 ## Validation
 
-- [ ] A batch creating projects and goals referencing those projects passes both dry-run and commit validation.
-- [ ] Same-batch relation checks preserve ownership, type, and permission restrictions; rejected batches write nothing.
+- [x] A batch creating projects and goals referencing those projects passes both dry-run and commit validation.
+- [x] Same-batch relation checks preserve ownership, type, and permission restrictions; rejected batches write nothing.
 - [ ] Read tools return only allow-listed entity types
 - [ ] Sensitive entities are excluded by default; verified with a fixture containing both sensitive and non-sensitive docs
 - [ ] Write tools reject fields outside the allow-list and validate against malli schemas
@@ -504,17 +504,12 @@ An agent reported that a batch created projects and goals referencing those proj
 The dry run passed, but the server rejected the write; nothing was written.
 Splitting the work into two batches succeeded: create the referenced records first, then create the goals.
 The agent reported adding this workaround to its skill.
-This report has not been independently reproduced.
 
-The API already documents client-supplied create IDs for references within the same batch (`api.clj`, `tx-handler`).
-Treat the reported rejection as a validation defect against that contract.
-Investigate the difference between API preflight checks and commit-time write rules, including goal-to-project validation.
-Dry-run and commit validation must agree on same-batch references when database state and permissions remain unchanged.
-Preserve ownership, type, permission, and all-or-nothing write guarantees.
-
-Add regression coverage for a project and a referencing goal created together, plus invalid and unauthorized relation targets.
-Document the two-batch workaround in agent discovery and future CLI/MCP guidance until the defect is fixed.
-The workaround uses two transactions; it does not preserve atomicity across both batches.
+Reproduced on 2026-12-01 with a synthetic project and goal in one `POST /api/v1/tx` batch.
+The goal ownership rule checked stored projects and missed the pending create.
+Dry run and commit now check write rules against stored records and creates in the batch.
+The API regression test covers valid, invalid, and unauthorized references and verifies that a rejected batch writes nothing.
+The agent guide now documents how a client-supplied create ID supports an atomic batch.
 
 ### Dogfood notes (2026-10-17)
 

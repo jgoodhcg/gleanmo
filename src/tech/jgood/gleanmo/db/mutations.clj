@@ -121,14 +121,25 @@
   [{:keys [biff.xtdb/node biff/db]}]
   (if node (xt/db node) db))
 
+(defnp write-rule-errors
+  "Check a complete document against write rules. `created` maps ids to
+   documents created in the same transaction."
+  [db created entity-key doc]
+  (let [owner (:user/id doc)]
+    (rules/write-errors
+     entity-key doc
+     {:owned-ids (fn [entity-type ids]
+                   (into (queries/owned-entity-ids db owner entity-type ids)
+                         (filter (fn [id]
+                                   (let [target (get created id)]
+                                     (and (= entity-type (::sm/type target))
+                                          (= owner (:user/id target))
+                                          (not (contains? target ::sm/deleted-at))))))
+                         ids))})))
+
 (defn- enforce-write-rules!
-  [ctx entity-key doc]
-  (let [db     (fresh-db ctx)
-        errors (rules/write-errors
-                entity-key doc
-                {:owned-ids (fn [entity-type ids]
-                              (queries/owned-entity-ids db (:user/id doc)
-                                                        entity-type ids))})]
+  [ctx created entity-key doc]
+  (let [errors (write-rule-errors (fresh-db ctx) created entity-key doc)]
     (when (seq errors)
       (throw (ex-info (str "Invalid " (name entity-key))
                       {:type       ::invalid-write
@@ -171,50 +182,26 @@
                         e))
         (throw e)))))
 
+(defn- create-tx-op
+  "Check write rules for, and build, the `:create` op for one entity."
+  [ctx created [entity-key doc]]
+  (when (rules/needs-check? entity-key doc)
+    (enforce-write-rules! ctx created entity-key doc))
+  (merge {:db/doc-type entity-key, :db/op :create} doc))
+
 (defnp create-entity!
   "Create a new entity in the database. Throws `id-in-use?` if its id already
    exists."
   [ctx {:keys [entity-key data]}]
-  (let [doc (entity-doc entity-key data)]
-    (when (rules/needs-check? entity-key doc)
-      (enforce-write-rules! ctx entity-key doc))
-    (submit-creates! ctx
-                     [(merge {:db/doc-type entity-key,
-                              :db/op       :create,
-                              :xt/id       (:xt/id doc)}
-                             doc)])
-    (:xt/id doc)))
-
-(defn- create-tx-ops
-  "Check write rules for, and build, the create docs for `entity-specs`. A spec's
-   `data` may carry its own `:xt/id`; otherwise one is generated."
-  [ctx entity-specs]
-  (let [docs (mapv (fn [{:keys [entity-key data]}]
-                     [entity-key (entity-doc entity-key data)])
-                   entity-specs)]
-    (doseq [[entity-key doc] docs]
-      (when (rules/needs-check? entity-key doc)
-        (enforce-write-rules! ctx entity-key doc)))
-    (mapv (fn [[entity-key doc]]
-            (merge {:db/doc-type entity-key
-                    :db/op       :create
-                    :xt/id       (:xt/id doc)}
-                   doc))
-          docs)))
-
-(defnp create-entities!
-  "Create multiple entities in one transaction and return their IDs in input order."
-  [ctx entity-specs]
-  (let [tx-docs (create-tx-ops ctx entity-specs)]
-    (when (seq tx-docs)
-      (submit-creates! ctx tx-docs))
-    (mapv :xt/id tx-docs)))
+  (let [op (create-tx-op ctx {} [entity-key (entity-doc entity-key data)])]
+    (submit-creates! ctx [op])
+    (:xt/id op)))
 
 (defn- update-tx-op
   "Check write rules for, and build, the `:update` op for one entity."
-  [ctx {:keys [entity-key entity-id data]}]
+  [ctx created {:keys [entity-key entity-id data]}]
   (when (rules/needs-check? entity-key data)
-    (enforce-write-rules! ctx entity-key
+    (enforce-write-rules! ctx created entity-key
                           (merged-doc (xt/entity (fresh-db ctx) entity-id)
                                       data)))
   (merge {:db/op       :update,
@@ -230,14 +217,14 @@
    `running` flag rides along whenever `data` touches an interval field, so
    every path — CRUD form included — maintains it without knowing it exists."
   [ctx {:keys [entity-id], :as spec}]
-  (biff/submit-tx ctx [(update-tx-op ctx spec)])
+  (biff/submit-tx ctx [(update-tx-op ctx {} spec)])
   entity-id)
 
 (defnp update-entities!
   "Update multiple existing entities in one transaction. Each spec takes the
    same shape as `update-entity!`. Returns the entity IDs in input order."
   [ctx entity-specs]
-  (let [tx-ops (mapv #(update-tx-op ctx %) entity-specs)]
+  (let [tx-ops (mapv #(update-tx-op ctx {} %) entity-specs)]
     (when (seq tx-ops)
       (biff/submit-tx ctx tx-ops))
     (mapv :entity-id entity-specs)))
@@ -248,12 +235,21 @@
    the `update-entities!` one. Creates may preset `:xt/id` in `data`, which lets
    an update or another create in the same batch refer to them."
   [ctx {:keys [creates updates]}]
-  (let [create-docs (create-tx-ops ctx creates)
-        tx-ops      (into create-docs (map #(update-tx-op ctx %)) updates)]
+  (let [docs       (mapv (fn [{:keys [entity-key data]}]
+                           [entity-key (entity-doc entity-key data)])
+                         creates)
+        created    (into {} (map (fn [[_ doc]] [(:xt/id doc) doc])) docs)
+        create-ops (mapv #(create-tx-op ctx created %) docs)
+        tx-ops     (into create-ops (map #(update-tx-op ctx created %)) updates)]
     (when (seq tx-ops)
       (submit-creates! ctx tx-ops))
-    {:created (mapv :xt/id create-docs)
+    {:created (mapv :xt/id create-ops)
      :updated (mapv :entity-id updates)}))
+
+(defnp create-entities!
+  "Create multiple entities in one transaction and return their IDs in input order."
+  [ctx entity-specs]
+  (:created (write-entities! ctx {:creates entity-specs})))
 
 (defnp soft-delete-entity!
   "Soft-delete an entity by setting its deleted-at timestamp."

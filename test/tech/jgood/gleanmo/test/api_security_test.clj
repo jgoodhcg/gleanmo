@@ -107,6 +107,72 @@
   (let [b (:body resp)]
     (json/parse-string (if (instance? InputStream b) (slurp b) (str b)))))
 
+(deftest same-batch-goal-reference-test
+  (with-open [node (test-xtdb-node [])]
+    (let [user-id    (random-uuid)
+          writer     (token! node user-id :write [:tasks :goals])
+          goals-only (token! node user-id :write [:goals])
+          theirs     (create! node :project {:user/id (random-uuid), :project/label "Theirs"})
+          archived   (create! node :project {:user/id user-id, :project/label "Archived",
+                                             :project/archived true})
+          project-id (random-uuid)
+          goal-id    (random-uuid)
+          project    {:op "create", :type "project", :id (str project-id),
+                      :set {:project/label "Synthetic project"}}
+          goal       (fn [target]
+                       {:op "create", :type "goal", :id (str goal-id),
+                        :set {:goal/label       "Synthetic goal"
+                              :goal/source      "project-log"
+                              :goal/measure     "duration"
+                              :goal/aggregation "total"
+                              :goal/target      600
+                              :goal/timing      "open-ended"
+                              :goal/starts-on   "2026-01-01"
+                              :goal/time-zone   "America/Detroit"
+                              :goal/project-ids [(str target)]}})
+          post       (fn [token dry-run? ops]
+                       (request node {:method  :post, :uri "/api/v1/tx", :token token
+                                      :headers {"content-type" "application/json"}
+                                      :body    (json/generate-string {:dry_run dry-run?, :ops ops})}))]
+      (doseq [[label token ops]
+              [["missing target" writer [project (goal (random-uuid))]]
+               ["another user's target" writer [project (goal theirs)]]
+               ["archived target without a grant" writer [project (goal archived)]]
+               ["same-batch target of the wrong type" writer
+                [{:op "create", :type "task", :id (str project-id),
+                  :set {:task/label "Synthetic task", :task/state "later"}}
+                 (goal project-id)]]
+               ["same-batch target without a write grant" goals-only [project (goal project-id)]]
+               ["goal rejected by a write rule" writer
+                [project (assoc-in (goal project-id) [:set :goal/target] 0)]]]]
+        (testing label
+          (let [dry-run  (post token true ops)
+                commit   (post token false ops)
+                dry-body (json-body dry-run)
+                result   (json-body commit)]
+            (is (= 200 (:status dry-run)))
+            (is (= 422 (:status commit)))
+            (is (false? (get dry-body "valid")))
+            (is (false? (get result "committed")))
+            (is (= (mapv #(get % "errors") (get dry-body "ops"))
+                   (mapv #(get % "errors") (get result "ops"))))
+            (is (nil? (stored node project-id)))
+            (is (nil? (stored node goal-id))))))
+      (testing "a goal can refer to a project created in the same batch"
+        (let [ops     [project (goal project-id)]
+              dry-run (post writer true ops)]
+          (is (= 200 (:status dry-run)))
+          (is (true? (get (json-body dry-run) "valid")))
+          (is (nil? (stored node project-id)))
+          (is (nil? (stored node goal-id)))
+          (let [commit (post writer false ops)
+                body   (json-body commit)]
+            (is (= 200 (:status commit)) (pr-str body))
+            (is (true? (get body "committed")))
+            (is (= user-id (:user/id (stored node project-id))))
+            (is (= user-id (:user/id (stored node goal-id))))
+            (is (= #{project-id} (:goal/project-ids (stored node goal-id))))))))))
+
 (deftest body-size-limit-test
   (with-open [node (test-xtdb-node [])]
     (let [token (token! node (UUID/randomUUID) :write [:tasks])]
