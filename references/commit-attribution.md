@@ -28,12 +28,13 @@ Derive `Co-authored-by` from the **model name**, not the tool. Use this resoluti
 
 ## Provider / Product / Model Values
 
-- `AI_PRODUCT_LINE` must be one of `codex|claude|gemini|opencode`, determined from the current session:
+- `AI_PRODUCT_LINE` must be one of `codex|claude|gemini|opencode|agy`, determined from the current session:
   - Codex or ChatGPT coding agent → `codex`
   - Claude Code → `claude`
   - Gemini CLI → `gemini`
   - OpenCode → `opencode` (regardless of underlying provider/model, including z.ai)
-- `AI-Model` must be the exact model ID that the tool sends to the provider (for example, `gpt-5.6-sol`, `claude-opus-5`).
+  - Antigravity CLI (`agy`) → `agy` (regardless of underlying provider/model, including Gemini, Claude, and future providers)
+- `AI-Model` must be the exact model ID that the tool sends to the provider (for example, `gpt-5.6-sol`, `gemini-4-neon-high`, `claude-opus-5-5-high`).
 - Never use a family or marketing label (for example, `GPT-5`, `GPT-6`, `Claude`).
 - Do not use the model's own statement of its identity. Models often know only their family name.
 - Determine `AI-Provider` and `AI-Model` from the most specific authoritative source, in order:
@@ -45,6 +46,11 @@ Derive `Co-authored-by` from the **model name**, not the tool. Use this resoluti
 - Per-tool lookup:
   - Codex: `-m`/`--model` or `-c model=...` flag, then `model` in the active `[profiles.<name>]` section, then top-level `model` in `$CODEX_HOME/config.toml` (default `~/.codex/config.toml`).
   - Claude Code: the model ID stated in the system prompt, then `/model` output.
+  - Antigravity CLI (`agy`): read the `model` field of the latest `PLANNER_RESPONSE` entry in `<appDataDir>/brain/<conversation-id>/.system_generated/logs/transcript.jsonl`.
+    Use that exact runtime model ID (for example, `gemini-4-neon-high` or `claude-opus-5-5-high`), never a family name or display label.
+    If the transcript is unavailable, check `--model` (plus `--effort` if set) or `~/.gemini/antigravity-cli/settings.json`.
+    Map display labels to exact IDs from `agy models`.
+    Derive `AI-Provider` and `Co-authored-by` from the model ID, not from `agy`.
   - Other tools: the launch model flag, then the model setting in the tool config file.
 - Example: if Codex Desktop shows `GPT-5` in the UI but `~/.codex/config.toml` contains `model = "gpt-5.4"`, use `AI-Model: gpt-5.4`.
 - Trailers when committing:

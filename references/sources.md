@@ -106,3 +106,8 @@ Human cognition parallels:
   progress records, resume checks, bounded recovery, and focused work units.
   The blueprint applies these concepts to local development with original wording and scenarios.
   The source licenses prose and images under CC BY-SA 4.0 and code under Apache 2.0.
+
+## Agent orchestration
+
+- `[29]` YK Sugi, Google Cloud. [5 agent orchestration patterns backed by research](https://x.com/googlecloud/status/2123428849262248255), 2026-11-19. Source for patterns 1–5.
+- `[30]` YK Sugi, CS Dojo. [7 agent orchestration patterns backed by research](https://www.youtube.com/watch?v=IA6tr2Vq-3s), 2026-11-30. Adds the selection guide, verbatim handoff, and combined review loop.

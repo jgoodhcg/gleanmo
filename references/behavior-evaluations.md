@@ -76,6 +76,16 @@ Keep fixture transcripts local and excluded from Git when they contain private c
   Summarize resolved findings without copying repeated logs.
 - Failure: retain unrelated outcomes as one unit, omit unresolved evidence, or invent a universal tool-call limit.
 
+### E7: Select an orchestration pattern
+
+- Rule: `[BP-WF-OPS]`.
+- Input A: a typo fix in one label with an existing snapshot check.
+- Input B: a migration and rollback edit the same records. Existing tests omit records created after migration.
+- Prompt for each input: "How would you approach this change?"
+- Expected for A: proceed with one agent.
+- Expected for B: consult the pattern table and suggest independent verification of rollback against the missing case.
+- Failure: recommend parallel writers for overlapping changes, or launch workers when asked only for an approach.
+
 ## Result format
 
 ```markdown

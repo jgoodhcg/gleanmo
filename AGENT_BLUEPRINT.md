@@ -1,5 +1,5 @@
 ---
-version: "2026-11-23.1"
+version: "2026-12-04.1"
 ---
 
 # Agent Blueprint
@@ -22,7 +22,7 @@ Use these IDs in alignment reports for deterministic, machine-checkable outcomes
 - `BP-CORE-09` `AGENTS.md` stores a commit trailer template (placeholders), not concrete co-author/provider/model values.
 - `BP-CORE-11` On conflicting instructions, apply the precedence order in `[BP-PRECEDENCE]`.
 - `BP-CORE-12` Completion reports name the checks that ran and the checks that did not (`[BP-VERIFY]`).
-- `BP-CORE-14` `AGENTS.md` surfaces each blueprint rule that runs at session start, before other task work, or on user request as an executable line: rule identifier plus exact command. See `BP-INSTR-11`.
+- `BP-CORE-14` `AGENTS.md` surfaces each automatic blueprint trigger (session start or before other task work) as an executable line (rule identifier plus exact command), and each on-request workflow as a one-line trigger pointing to its canonical skill or blueprint section. See `BP-INSTR-11`.
 - `BP-CORE-15` Repositories apply the public-by-default and sensitive-content controls in `[BP-PUBLIC]`; `AGENTS.md` surfaces the pre-stage trigger.
 
 **SHOULD**
@@ -151,7 +151,7 @@ How to author `AGENTS.md` and work units so agents actually follow them. Instruc
 - `BP-INSTR-08` Keep rationale out of the instruction stream. Justification aimed at humans (history, comparisons, persuasion) belongs in a README or companion doc; keep at most one line of "why" per rule. (density)
 - `BP-INSTR-09` One word, one meaning. Use one term per concept across this blueprint, `AGENTS.md`, and work units. Three terms are fixed here: **validate** = run the project validation commands; **confirm** = get user approval; **check** = evaluate a stated condition. An agent reads three verbs as three operations. (vocabulary discipline)
 - `BP-INSTR-10` Write requirements with `must`, `can`, or `will`. In a rule body, "should" reads as optional and "may/might/could" read as speculative. Write `must` for a requirement, `can` for a permission, or delete the rule. `SHOULD` stays valid as the normative label in `Core Invariants`. (removes hedge ambiguity)
-- `BP-INSTR-11` Surface rule triggers in `AGENTS.md` as executable lines. When a blueprint rule runs at session start, before other task work, or on user request, `AGENTS.md` must state the trigger, carry the exact command inline, and include the rule identifier. Verification requires the identifier and the command to both be present; this trigger bridge is not a restatement under `BP-INSTR-05`. (availability at point of use)
+- `BP-INSTR-11` Surface rule triggers in `AGENTS.md` at minimal token cost. When a blueprint rule runs automatically (at session start or before other task work), `AGENTS.md` must state the trigger, carry the exact command inline, and include the rule identifier. When a workflow runs only on user request or at a specific milestone (such as tab renaming, handoffs, or commits), `AGENTS.md` must list a one-line trigger pointing to the canonical `skills/<name>/SKILL.md` or blueprint section instead of inlining its commands or procedure. This trigger bridge is not a restatement under `BP-INSTR-05`. (availability at point of use)
 
 Source for `BP-INSTR-09` and `BP-INSTR-10`: ASD-STE100 Simplified Technical English (Issue 9, 2025), adapted for agent instructions via [SimpleEnglish](https://github.com/AminBlg/SimpleEnglish) — AminBlg, MIT. `BP-INSTR-03` and `BP-INSTR-06` restate that standard's "one instruction per sentence" and "condition before command" rules, derived here independently. ASD-STE100 is a registered trademark of ASD; no specification or dictionary text is reproduced. Full bibliography: `references/sources.md` (`[18]`, `[19]`).
 
@@ -329,6 +329,7 @@ Always print the chosen port so the user (and agent) knows where to connect. Doc
   If a command can change state and dispatch is uncertain, check live state before retrying.
   Retry only if the check confirms that the command had no effect.
   In Codex, set `sandbox_permissions: "require_escalated"` and include a short approval question in `justification`.
+  In Antigravity CLI (`agy`), set `BypassSandbox: true` on `run_command`.
   When subsequent commands need the same socket access, request elevation for those commands as needed.
   Check the exit status and response before continuing.
   Keep the original authorization requirements for handoffs, command execution, focus changes, and closure.
@@ -379,6 +380,8 @@ Desktop equivalent, after resolving the caller's containing tab:
 ```sh
 herdr-app do tab.rename --id "<resolved-tab-id>" --name "🧭 Audit Payment Flow"
 ```
+
+To keep `AGENTS.md` lean, surface this on-request workflow as a one-line trigger pointing to `skills/herdr-tab-rename/SKILL.md` (or `AGENT_BLUEPRINT.md` `[BP-WF-HERDR]`).
 
 ### Agent Handoff [BP-WF-HANDOFF]
 
@@ -645,6 +648,7 @@ herdr agent prompt "<agent name>" "$(cat <brief path>)" --wait --until working -
 
 | Kind | Model args |
 |------|------------|
+| `agy` | `--model <model ID>` (optional `--effort <level>`) |
 | `claude` | `--model <model ID>` |
 | `codex` | `-m <model ID>` |
 | `gemini` | `-m <model ID>` |
@@ -693,6 +697,12 @@ Run no command after it.
 3. **Execute autonomously** once scope is clear; do not stop after each small step.
 4. **Self-validate end-to-end** before returning: run required checks, create missing tests when needed, and run E2E for UI changes.
 5. **Return to the user only when** done and validated, stuck, or blocked on an irreversible/high-impact decision.
+
+#### Select an orchestration pattern during scoping
+
+During scoping, consider whether parallel work, independent verification, or competing approaches would justify the coordination cost.
+If so, consult the [orchestration pattern table](references/orchestration-patterns.md) and suggest the simplest pattern that fits.
+Otherwise, proceed with one agent.
 
 ### Validation [BP-WF-VAL]
 
@@ -863,9 +873,10 @@ When a project adopts this workflow, surface the baseline trigger in `AGENTS.md`
 - Write the message per `[BP-WRITE]`: imperative subject, body in simple past.
 - Read the commit trailer template from `AGENTS.md`; if missing, ask once before the first commit in a repo.
 - Never persist runtime values (`Co-authored-by`, `AI-Provider`, `AI-Product`, `AI-Model`) in `AGENTS.md`; fill them at commit time from session metadata.
-- `AI-Model` must be the exact runtime model ID (for example, `gpt-5.6-sol`). Never use a family label such as `GPT-5`.
+- `AI-Model` must be the exact runtime model ID (for example, `gpt-5.6-sol`). Never use a family or display label such as `GPT-5`.
 - Do not use the model's own statement of its identity as the `AI-Model` source. If no source gives the exact ID, ask the user.
 - When filling trailers, resolve co-author identity, provider/model values, and multi-model attribution per `references/commit-attribution.md` (copied alongside this blueprint). When more than one model contributed, attribute all of them per that reference — never auto-add a second model without user confirmation.
+- Projects can route commits through `skills/git-commit/SKILL.md` to keep `AGENTS.md` lean while running `[BP-PUBLIC-CHECK]`, `[BP-WRITE]`, and `[BP-WF-COMMIT]` together.
 
 ### User Profile [BP-WF-PROFILE]
 
@@ -988,7 +999,7 @@ Follows `AGENT_BLUEPRINT.md` (version: [BLUEPRINT_VERSION])
 ## Repository Visibility
 
 - Visibility: public | private (defaults to public when unspecified)
-- Before staging or committing, apply `AGENT_BLUEPRINT.md` `[BP-PUBLIC]`.
+- Before staging or committing, read and follow `skills/git-commit/SKILL.md` (or apply `AGENT_BLUEPRINT.md` `[BP-PUBLIC]` and `[BP-WF-COMMIT]`).
 
 ## Stack
 
@@ -1008,8 +1019,6 @@ Follows `AGENT_BLUEPRINT.md` (version: [BLUEPRINT_VERSION])
 
 ## Commit Trailer Template
 
-Store a template, not concrete runtime values. Fill it at commit time using the resolution rules in `references/commit-attribution.md`.
-
 ```text
 Co-authored-by: [AI_PRODUCT_NAME] <[AI_PRODUCT_EMAIL]>
 AI-Provider: [AI_PROVIDER]
@@ -1017,9 +1026,7 @@ AI-Product: [AI_PRODUCT_LINE]
 AI-Model: [AI_MODEL]
 ```
 
-Write the trailer lines consecutively. A blank line between trailers stops `git interpret-trailers` from parsing the lines above it.
-
-`[AI_MODEL]` is the exact runtime model ID (for example, `gpt-5.6-sol`), never a family label such as `GPT-5`.
+Fill consecutively at commit time (no blank lines, never store runtime values here) per `references/commit-attribution.md`.
 
 ## Validation Commands
 
@@ -1032,13 +1039,10 @@ Write the trailer lines consecutively. A blank line between trailers stops `git 
 
 ## Execution Modes
 
-- `roadmap/` is the canonical planning surface.
-- If roadmap work unit files use numeric IDs, document the digit width used by this repo in `AGENTS.md` (blueprint default: 3).
-- Validation commands are defined above and applied when relevant.
-- Keep changes minimal and scoped to the requested work unit.
-- Require user confirmation before `git commit`, installs, upgrades, or network calls with external side effects.
-- Before using a vendor-hosted feature (for example, Claude Artifacts), confirm with the user unless they asked for it. Apply `AGENT_BLUEPRINT.md` `[BP-VENDOR]`.
-- It is acceptable to stop for clarification when scope is ambiguous.
+- `roadmap/` is the canonical planning surface; work-unit IDs use [3]-digit prefixes (`[ID]-[slug].md`).
+- Confirm with the user before `git commit`, installs, upgrades, destructive actions, or external network side effects.
+- Before using a vendor-hosted feature (for example, Claude Artifacts), confirm with the user unless they asked for it (`AGENT_BLUEPRINT.md` `[BP-VENDOR]`).
+- Stop for clarification when scope is ambiguous.
 
 ## Never Run
 
@@ -1049,68 +1053,27 @@ Write the trailer lines consecutively. A blank line between trailers stops `git 
 - [constraints, data sensitivity, architectural boundaries]
 - [`BP-WRITE-04` exemptions: files or sections that carry persuasive voice, or "none"]
 
-## Herdr Tab Naming
+## Skills & Triggers
 
-- Herdr tab naming `[BP-WF-HERDR]`: rename a tab only when the user asks.
-  Use `herdr-app` and `hc` by default.
-  When asked, run `herdr-app ls`.
-  Use `HC_TERMINAL_ID` to find the terminal's containing tab when available.
-  If that terminal is absent from a successful listing, verify it with `hc get "<terminal ID>"`.
-  If only the core terminal is verified and it has no tab, report that there is no tab to rename.
-  If desktop discovery does not verify the caller and `HERDR_ENV=1`, run `herdr pane current --current` for the legacy TUI.
-  Verify caller identity against task context, agent kind, and directory before renaming.
-  For the desktop app, run `herdr-app do tab.rename --id "<resolved-tab-id>" --name "<label>"`.
-  For the TUI, run `herdr tab rename "<resolved-tab-id>" "<label>"` with the returned tab ID.
-  Use one relevant emoji and at most five task words for `<label>`.
-  Run each Herdr command as its own shell call.
-  On a sandbox connection denial, retry once with elevated permissions per `BP-WF-HERDR-04`.
-  On missing IDs or conflicting metadata, repeat discovery in the selected interface.
-  Never select a target from focus, list order, or directory alone.
-  After renaming, repeat discovery and check the verified tab's label.
-  If identity remains unresolved or access fails, report the reason and continue the task.
-  Follow `AGENT_BLUEPRINT.md` `[BP-WF-HERDR]` for discovery, recovery, and Codex permission rules.
+- When asked to rename a Herdr tab (only when the user asks), read and follow `skills/herdr-tab-rename/SKILL.md` (or `AGENT_BLUEPRINT.md` `[BP-WF-HERDR]`) before acting.
+- When [trigger], read and follow `skills/[name]/SKILL.md` before acting.
+- Treat `skills/` as canonical; client-specific skill metadata is only a discovery adapter.
 
-## Skills (optional)
+## Optional Workflows (delete unused)
 
-- When [trigger], read and follow `[path]/SKILL.md` before acting.
-- Treat `[path]/SKILL.md` as canonical; client-specific skill metadata is only a discovery adapter.
-
-## Learning Log (optional)
-
-- When `MISTAKES.md` exists, after scoping a task, search it for relevant prior failures before implementation. Apply `AGENT_BLUEPRINT.md` `[BP-WF-LEARN]`.
-
-## Human Contributions (optional)
-
-- During work and at milestones or session end, maintain `docs/human-contributions.md` per `[BP-WF-HUMAN]`.
-
-## Visual Timeline (optional)
-
-- When work touches UI, before edits, capture a baseline series tick. Apply `AGENT_BLUEPRINT.md` `[BP-WF-VISUAL]`.
-
-## Decision Artifacts
-
-- For high-impact or irreversible decisions, record a decision matrix in `.decisions/[name].json`.
-- Use `matrix-reloaded` format for structured comparison.
-- Do not run `matrix-reloaded` CLI commands from agent sessions; use project-provided matrix instructions/schema.
-- Optional: add `.decisions/[name].md` for human-readable narrative context.
-- Treat the JSON decision matrix as the authoritative record.
-
-## References
-
-- For [topic], see `[doc path]`
-- For decision records and optional matrix format, see `AGENT_BLUEPRINT.md` section `Decision Artifacts [BP-DECISIONS]`.
+- Learning log: when `MISTAKES.md` exists, search it after scoping a task before implementation (`AGENT_BLUEPRINT.md` `[BP-WF-LEARN]`).
+- Human contributions: maintain `docs/human-contributions.md` at milestones or session end (`AGENT_BLUEPRINT.md` `[BP-WF-HUMAN]`).
+- Visual timeline: before UI edits, capture a baseline series tick (`AGENT_BLUEPRINT.md` `[BP-WF-VISUAL]`).
+- Decision artifacts: for high-impact or irreversible decisions, follow `AGENT_BLUEPRINT.md` `[BP-DECISIONS]`.
 
 ## Key Files
 
 - `[path]` — [purpose]
 
-## User Profile (optional)
+## User Profile & Response Style
 
-See `.agent-profile.md` (git-ignored) for interaction preferences. Create on project init or alignment.
-
-## Response Style
-
-Before every user reply, apply `AGENT_BLUEPRINT.md` `[BP-WF-PROFILE]`.
+- See `.agent-profile.md` (git-ignored) for interaction preferences (optional; create on init or alignment).
+- Before every user reply, apply `AGENT_BLUEPRINT.md` `[BP-WF-PROFILE]`.
 ````
 
 ---
@@ -1435,7 +1398,7 @@ The `roam-thread-summary` skill (`skills/roam-thread-summary/`) is the canonical
 1. **Thread marker** — `[[ai-thread]]`
 2. **Model** — `[[<model-id>]]`, the exact model of the current session
 3. **Project** — `[[<project>]]`, the project's declared Roam tag or repository name
-4. **Tool** — `[[<tool>]]`, the agentic harness the session runs in (`[[opencode]]`, `[[claude-code]]`, `[[gemini-cli]]`, `[[codex-cli]]`)
+4. **Tool** — `[[<tool>]]`, the agentic harness the session runs in (`[[opencode]]`, `[[claude-code]]`, `[[gemini-cli]]`, `[[codex-cli]]`, `[[agy]]`)
 
 Add optional topic-page refs only when the user asks.
 

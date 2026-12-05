@@ -69,21 +69,27 @@ else
   flunk "BP-ADOPT-02" "references/ is missing:$missing"
 fi
 
-# BP-CORE-14: AGENTS.md surfaces triggered rules as executable lines
-# (identifier + exact command). Tab renaming is on request only
-# (BP-WF-HERDR-01): the Herdr bridge must carry the on-request trigger, so a
-# bridge that still renames before other task work fails here.
+# BP-CORE-14: AGENTS.md surfaces automatic triggers inline and on-request
+# workflows (such as Herdr tab renaming, BP-WF-HERDR-01) as one-line pointers
+# to their canonical skill or blueprint section. A bridge that still renames
+# automatically before other task work fails here.
 if [ -f "$ROOT/AGENTS.md" ] && grep -q "BP-WF-HERDR" "$ROOT/AGENTS.md" &&
-  grep -qF 'only when the user asks' "$ROOT/AGENTS.md" &&
-  grep -qF 'herdr pane current --current' "$ROOT/AGENTS.md" &&
-  grep -qF 'herdr-app ls' "$ROOT/AGENTS.md" &&
-  grep -qF 'HC_TERMINAL_ID' "$ROOT/AGENTS.md" &&
-  grep -qF 'HERDR_ENV' "$ROOT/AGENTS.md" &&
-  grep -qF 'herdr tab rename "<resolved-tab-id>" "<label>"' "$ROOT/AGENTS.md" &&
-  grep -qF 'herdr-app do tab.rename --id "<resolved-tab-id>" --name "<label>"' "$ROOT/AGENTS.md"; then
-  pass "BP-CORE-14" "AGENTS.md carries the on-request Herdr rename trigger with TUI and desktop commands"
+  grep -qF 'only when the user asks' "$ROOT/AGENTS.md"; then
+  if grep -qF 'skills/herdr-tab-rename/SKILL.md' "$ROOT/AGENTS.md" ||
+    grep -qE 'AGENT_BLUEPRINT\.md.*BP-WF-HERDR|BP-WF-HERDR.*AGENT_BLUEPRINT\.md' "$ROOT/AGENTS.md"; then
+    pass "BP-CORE-14" "AGENTS.md surfaces BP-WF-HERDR as a lean on-request skill or blueprint trigger"
+  elif grep -qF 'herdr pane current --current' "$ROOT/AGENTS.md" &&
+    grep -qF 'herdr-app ls' "$ROOT/AGENTS.md" &&
+    grep -qF 'HC_TERMINAL_ID' "$ROOT/AGENTS.md" &&
+    grep -qF 'HERDR_ENV' "$ROOT/AGENTS.md" &&
+    grep -qF 'herdr tab rename "<resolved-tab-id>" "<label>"' "$ROOT/AGENTS.md" &&
+    grep -qF 'herdr-app do tab.rename --id "<resolved-tab-id>" --name "<label>"' "$ROOT/AGENTS.md"; then
+    pass "BP-CORE-14" "AGENTS.md carries the on-request Herdr rename trigger (consider replacing inline commands with skills/herdr-tab-rename/SKILL.md)"
+  else
+    flunk "BP-CORE-14" "AGENTS.md must surface BP-WF-HERDR on request (\"only when the user asks\") pointing to skills/herdr-tab-rename/SKILL.md or AGENT_BLUEPRINT.md [BP-WF-HERDR]"
+  fi
 else
-  flunk "BP-CORE-14" "AGENTS.md must surface BP-WF-HERDR as on-request only (\"only when the user asks\"), with TUI and desktop discovery and rename commands"
+  flunk "BP-CORE-14" "AGENTS.md must surface BP-WF-HERDR as on-request only (\"only when the user asks\") pointing to skills/herdr-tab-rename/SKILL.md or AGENT_BLUEPRINT.md [BP-WF-HERDR]"
 fi
 
 # BP-WF-HERDR-02: the tab label must be derived from the task, not hardcoded.
