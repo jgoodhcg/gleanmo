@@ -209,3 +209,5 @@ PWA notification scaffolding does not establish working reminder delivery.
 
 - [Task planning ideas](./008-backlog.md#task-planning-ideas-2026-10-18): optional task estimates and additional task views, including Kanban and calendar.
 - See [008-backlog.md](./008-backlog.md) for minor improvements not promoted to standalone work units yet
+- Check that form edit detection works. Source: notebook, `personal-console/`, 2026-11-25.
+- Goal type for an activity done daily but intermittently: more engaging than a cumulative goal that is always behind. Source: notebook, `personal-console/`, 2026-12-07.
