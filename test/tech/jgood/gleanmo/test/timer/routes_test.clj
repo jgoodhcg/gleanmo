@@ -45,7 +45,8 @@
 
 (deftest sanitize-redirect-test
   (let [sanitize #'timer-routes/sanitize-redirect]
-    (testing "timer-prefixed paths pass through"
+    (testing "home and timer-prefixed paths pass through"
+      (is (= "/app" (sanitize "/app" "/fallback")))
       (is (= "/app/timers" (sanitize "/app/timers" "/fallback")))
       (is (= "/app/timer/project-log"
              (sanitize "/app/timer/project-log" "/fallback"))))

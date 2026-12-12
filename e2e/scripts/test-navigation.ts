@@ -40,7 +40,11 @@ async function testTabBar(page: Page) {
 
   const controls = bar.locator('a, button');
   await expect(controls).toHaveCount(5);
-  console.log('  [✓] five primary surfaces');
+  const hrefs = await controls.evaluateAll((els) =>
+    els.map((el) => el.getAttribute('href'))
+  );
+  expect(hrefs).toEqual(['/app', '/app/timers', '/app/task/today', '/app/timeline', '/app/more']);
+  console.log('  [✓] five primary surfaces in expected order');
 
   // The surface you are on is marked — semantic, not a colour assertion.
   const current = bar.locator('[aria-current="page"]');

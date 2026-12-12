@@ -149,3 +149,8 @@
                     nil]]
       (is (= "/fallback" (shared/local-path target "/fallback"))
           (pr-str target)))))
+
+(deftest primary-surfaces-order-test
+  (testing "pinned primary navigation puts timers second and timeline last"
+    (is (= ["home" "timers" "today" "timeline"]
+           (mapv :label shared/primary-surfaces)))))

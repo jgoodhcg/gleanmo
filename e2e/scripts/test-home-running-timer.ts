@@ -141,6 +141,19 @@ async function main() {
     }
     console.log('  [✓] Timers page unchanged');
 
+    console.log('\n7b. Stopping the timer log directly from Home...');
+    await page.goto(`${BASE_URL}/app`, { waitUntil: 'networkidle' });
+    const stopButtons = page.locator('a[aria-label^="End session:"]');
+    await expect(stopButtons).toHaveCount(1);
+    const projectStopBtn = page.getByRole('link', { name: `End session: ${projectLabel}` });
+    await expect(projectStopBtn).toBeVisible();
+    await projectStopBtn.click();
+    await page.waitForLoadState('networkidle');
+    await expect(page).toHaveURL(`${BASE_URL}/app`);
+    await expect(page.locator('text=2 active').first()).toBeVisible({ timeout: 10000 });
+    await expect(page.locator(`text=${projectLabel}`)).toHaveCount(0);
+    console.log('  [✓] One-click stop ended the timer log and returned to Home');
+
     console.log('\n8. Checking the timeline at 320px...');
     await page.setViewportSize({ width: 320, height: 720 });
     await page.emulateMedia({ colorScheme: 'dark' });

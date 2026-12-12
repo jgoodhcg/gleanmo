@@ -162,10 +162,10 @@
    from, grouped by intent rather than by implementation. Everything else is
    reachable *through* these rather than sitting beside them in a flat list.
    Shared by the desktop sidebar and the mobile tab bar so the two agree."
-  [{:label "home",   :icon icons/house, :href "/app"}
-   {:label "timeline", :icon icons/history, :href "/app/timeline"}
-   {:label "timers", :icon icons/timer, :href "/app/timers"}
-   {:label "today",  :icon icons/check, :href "/app/task/today"}])
+  [{:label "home",     :icon icons/house,   :href "/app"}
+   {:label "timers",   :icon icons/timer,   :href "/app/timers"}
+   {:label "today",    :icon icons/check,   :href "/app/task/today"}
+   {:label "timeline", :icon icons/history, :href "/app/timeline"}])
 
 (defn- surface-active?
   "Whether `href` is the surface the current request is on. Home is matched

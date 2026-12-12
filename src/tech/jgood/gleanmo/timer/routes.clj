@@ -450,9 +450,11 @@
                                      :locations locations))])])}))
 
 (defn- sanitize-redirect
-  "Allow only /app/timer-prefixed redirect targets (covers /app/timers too)."
+  "Allow /app (home) or /app/timer-prefixed redirect targets (covers /app/timers too)."
   [target fallback]
-  (if (and (local-path target nil) (str/starts-with? target "/app/timer"))
+  (if (and (local-path target nil)
+           (or (= target "/app")
+               (str/starts-with? target "/app/timer")))
     target
     fallback))
 

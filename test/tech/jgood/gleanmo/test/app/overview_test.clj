@@ -58,6 +58,40 @@
                   "?redirect=%2Fapp")
              (#'overview/edit-form-url "reading-log" entity-id))))))
 
+(deftest render-active-timers-stop-button-test
+  (let [timer-id   (java.util.UUID/fromString "00000000-0000-0000-0000-000000000002")
+        session-id (java.util.UUID/fromString "00000000-0000-0000-0000-000000000003")
+        stop-href  (#'overview/stop-timer-url "project-log" timer-id)
+        start      (t/instant "2026-12-08T12:00:00Z")
+        rendered   (overview/render-active-timers
+                    ctx
+                    [{:id         timer-id
+                      :href       (#'overview/edit-form-url "project-log" timer-id)
+                      :stop-href  stop-href
+                      :entity-str "project-log"
+                      :label      "Deep work"
+                      :start      start}
+                     {:id         session-id
+                      :href       "/app/exercise/session"
+                      :entity-str "exercise-session"
+                      :label      "Gym"
+                      :start      start}])
+        links      (->> (tree-seq coll? seq rendered)
+                        (filter #(and (vector? %)
+                                      (not (map-entry? %))
+                                      (keyword? (first %))
+                                      (let [tag (name (first %))]
+                                        (or (= tag "a")
+                                            (.startsWith tag "a."))))))]
+    (testing "stop-timer-url redirects back to home"
+      (is (= (str "/app/timer/project-log/" timer-id "/stop?redirect=%2Fapp")
+             stop-href)))
+    (testing "timer log card includes a one-click icon stop button, session card does not"
+      (let [stop-links (filter #(= stop-href (:href (second %))) links)]
+        (is (= 1 (count stop-links)))
+        (is (= "End session: Deep work" (:aria-label (second (first stop-links)))))
+        (is (= 3 (count links)))))))
+
 (deftest entity-status-test
   (let [entity-status #'overview/entity-status
         today         (t/date (t/in (t/now) (t/zone "UTC")))

@@ -96,6 +96,11 @@
   (str "/app/crud/form/" etype "/edit/" entity-id
        "?redirect=" (url-encode "/app")))
 
+(defn- stop-timer-url
+  [etype entity-id]
+  (str "/app/timer/" etype "/" entity-id "/stop"
+       "?redirect=" (url-encode "/app")))
+
 (defn- user-zone
   [ctx]
   (try
@@ -287,13 +292,14 @@
               (for [timer (timer-routes/fetch-active-timers ctx config)
                     :let [start     (get timer beginning-key)
                           parent-id (get timer relationship-key)]]
-                {:id        (:xt/id timer)
-                 :href      (edit-form-url entity-str (:xt/id timer))
+                {:id         (:xt/id timer)
+                 :href       (edit-form-url entity-str (:xt/id timer))
+                 :stop-href  (stop-timer-url entity-str (:xt/id timer))
                  :entity-str entity-str
-                 :type      display-name
-                 :label     (or (rel/relationship-label ctx parent-id)
-                                "Active timer")
-                 :start     start})))))
+                 :type       display-name
+                 :label      (or (rel/relationship-label ctx parent-id)
+                                 "Active timer")
+                 :start      start})))))
         (apply concat))
    (running-session-summaries ctx)))
 
@@ -306,16 +312,17 @@
      [:div.sd-section
       [:h2 [:span.sd-run-dot] "Running now"]
       [:div.sd-section-meta (str (count timers) " active")]]
-     [:div.grid.grid-cols-1.md:grid-cols-3.gap-3
-      (for [{:keys [id href entity-str label start]} timers
+     [:div.grid.grid-cols-1.md:grid-cols-2.lg:grid-cols-3.gap-3
+      (for [{:keys [id href stop-href entity-str label start]} timers
             :let [meta (type-meta entity-str)
                   {:keys [code]} meta
                   type-label (:label meta)]]
-        [:a.flex.items-stretch.gap-3.rounded-xl.border-2.border-sd-row.py-3.pl-3.pr-4.no-underline.transition-colors.hover:border-sd-a3
-         {:key (str id)
-          :href href}
+        [:div.flex.items-stretch.gap-3.rounded-xl.border-2.border-sd-row.py-3.pl-3.transition-colors.hover:border-sd-a3
+         {:key   (str id)
+          :class (if stop-href "pr-3" "pr-4")}
          [:span.sd-run-bar {:aria-hidden "true"}]
-         [:div.flex.flex-1.min-w-0.items-center.justify-between.gap-3
+         [:a.flex.flex-1.min-w-0.items-center.justify-between.gap-3.no-underline.rounded.focus-visible:outline.focus-visible:outline-2.focus-visible:outline-sd-a1
+          {:href href}
           [:div.flex.items-center.gap-3.min-w-0
            [:div.flex.h-8.w-8.shrink-0.items-center.justify-center.text-sd-warnt
             (icons/entity-icon entity-str {:class "w-5 h-5"})]
@@ -330,7 +337,14 @@
             {:data-epoch-ms (shared/epoch-ms start)
              :data-fmt      "session"}
             "…"]
-           [:div.text-xs.text-gray-500 (str "started " (or (timeline-time ctx start) ""))]]]])]
+           [:div.text-xs.text-gray-500 (str "started " (or (timeline-time ctx start) ""))]]]
+         (when stop-href
+           [:div.flex.items-center.shrink-0
+            [:a.sd-btn.sd-btn-running.sd-btn-icon.size-11.md:size-9
+             {:href       stop-href
+              :aria-label (str "End session: " label)
+              :title      "End session"}
+             (icons/square {:class "w-4 h-4"})]])])]
      [:script (biff/unsafe shared/tick-script)]]))
 
 (defn- timeline-date
