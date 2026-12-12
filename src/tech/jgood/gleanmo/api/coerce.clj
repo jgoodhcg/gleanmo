@@ -185,8 +185,8 @@
   #{:user/id ::sm/deleted-at :cronometer/raw})
 
 (defn doc->json
-  "An entity document as the API returns it: `id`, `type`, `created-at`, then
-   the entity's own attributes under their full names (`task/label`)."
+  "An entity document as the API returns it: shared metadata and the entity's
+   own attributes under their full names (`task/label`)."
   [doc]
   (into (sorted-map)
         (keep (fn [[k v]]
@@ -194,6 +194,7 @@
                   (= :xt/id k)             ["id" (str v)]
                   (= ::sm/type k)          ["type" (name v)]
                   (= ::sm/created-at k)    ["created-at" (str v)]
+                  (= ::sm/ai-produced k)   ["ai-produced" v]
                   (dropped-keys k)         nil
                   ;; legacy meta (`tech.jgood.gleanmo.schema/*`)
                   (= "tech.jgood.gleanmo.schema" (namespace k)) nil

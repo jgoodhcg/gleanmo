@@ -168,6 +168,38 @@
   [node id]
   (xt/entity (xt/db node) id))
 
+(deftest ai-produced-test
+  (with-open [node (test-xtdb-node [])]
+    (let [user-id (random-uuid)
+          legacy  (create! node :task {:user/id user-id, :task/label "Manual"
+                                       :task/state :now})
+          token   (token! node user-id :write [:tasks])
+          task    (random-uuid)
+          project (random-uuid)
+          ops     [{:op "create", :type "task", :id (str task),
+                    :set {:task/label "Agent task", :task/state "now"}}
+                   {:op "create", :type "project", :id (str project),
+                    :set {:project/label "Agent project"}}]
+          edit    (fn [id fields]
+                    (tx node token {:ops [{:op "update", :type "task",
+                                           :id (str id), :set fields}]}))]
+      (is (= 200 (:status (tx node token {:dry_run true, :ops ops}))))
+      (is (nil? (stored node task)))
+      (is (= 200 (:status (tx node token {:ops ops}))))
+      (doseq [id [task project]]
+        (is (true? (::sm/ai-produced (stored node id)))))
+      (is (= 200 (:status (edit task {:task/label "Renamed agent task"}))))
+      (is (= 200 (:status (edit legacy {:task/label "Renamed manual task"}))))
+      (is (= 422 (:status (edit task {::sm/ai-produced nil}))))
+      (is (= 422 (:status (tx node token
+                              {:ops [(-> (first ops)
+                                         (assoc :id (str (random-uuid)))
+                                         (assoc-in [:set ::sm/ai-produced] false))]}))))
+      (let [items (into {} (map (juxt #(get % "id") identity))
+                        (list-items node token "task" {}))]
+        (is (true? (get-in items [(str task) "ai-produced"])))
+        (is (not (contains? (get items (str legacy)) "ai-produced")))))))
+
 (deftest tx-test
   (with-open [node (test-xtdb-node [])]
     (let [user-id   (UUID/randomUUID)

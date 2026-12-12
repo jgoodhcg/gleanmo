@@ -106,6 +106,8 @@ Any other param is an equality filter on one of the type's own fields, e.g.
 instants ISO-8601 (`2026-10-15T14:00:00Z`), dates `YYYY-MM-DD`, ids as uuids.
 
 Each item has `id`, `type`, `created-at`, and its own fields by full name.
+Records created through this API also return `ai-produced: true`. This field
+is read-only and is absent from older records that lack attribution.
 Sensitive and archived items are left out unless asked for; ask only when the
 user wants them.
 
@@ -428,7 +430,8 @@ The full reference, with permission groups, is {base}/agents.
                    "required"             ["id" "type"]
                    "properties"           {"id"         {"type" "string", "format" "uuid"}
                                            "type"       {"type" "string"}
-                                           "created-at" {"type" "string", "format" "date-time"}}
+                                           "created-at" {"type" "string", "format" "date-time"}
+                                           "ai-produced" {"type" "boolean", "readOnly" true}}
                    "additionalProperties" true
                    "description"          "Own fields appear under their full names (task/label); see /types."}
        "Op"       {"type"       "object"

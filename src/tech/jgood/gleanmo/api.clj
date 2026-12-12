@@ -441,7 +441,9 @@
                 id          (or id (random-uuid))
                 data        (-> (into {} (remove (fn [[_ v]] (= :db/dissoc v))) data)
                                 (#(derived-data entity-type nil % now))
-                                (assoc :xt/id id :user/id (:user/id token)))
+                                (assoc :xt/id id
+                                       :user/id (:user/id token)
+                                       ::sm/ai-produced true))
                 doc         (mutations/entity-doc entity-type data)
                 schema      (when (empty? field-errors)
                               (schema-errors entity-type doc malli-opts))]

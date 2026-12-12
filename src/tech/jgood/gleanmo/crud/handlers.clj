@@ -3,6 +3,7 @@
             [tech.jgood.gleanmo.app.shared :refer [get-user-time-zone local-path]]
             [tech.jgood.gleanmo.crud.forms.converters :refer [convert-field-value]]
             [tech.jgood.gleanmo.crud.forms :as forms]
+            [tech.jgood.gleanmo.schema.meta :as sm]
             [tech.jgood.gleanmo.schema.utils :as schema-utils]
             [tech.jgood.gleanmo.db.mutations :as mutations]
             [tech.jgood.gleanmo.db.queries :as db]))
@@ -17,10 +18,10 @@
         (->> (reduce (fn [acc [k v]]
                        (let [k          (keyword k)
                              field-info (schema-utils/get-field-info schema k)]
-                         ;; Skip fields that don't exist in the schema, and
-                         ;; identity fields: the handler decides which
-                         ;; document is written and who owns it, never the form
-                         (if (or (nil? field-info) (contains? #{:xt/id :user/id} k))
+                         ;; Identity, ownership, and creation provenance are
+                         ;; set by the server.
+                         (if (or (nil? field-info)
+                                 (contains? #{:xt/id :user/id ::sm/ai-produced} k))
                            acc
                            (let [optional?  (get-in field-info [:opts :optional])
                                  #_{:clj-kondo/ignore [:shadowed-var]}
@@ -188,6 +189,7 @@
                                        ;; but are missing from params (unchecked), explicitly set them to false
                                        (if (and (= input-type :boolean)
                                                 optional?
+                                                (not= ::sm/ai-produced field-key)
                                                 (contains? current-entity field-key)
                                                 (get current-entity field-key) ;; Currently true
                                                 (not (contains? params field-name)))

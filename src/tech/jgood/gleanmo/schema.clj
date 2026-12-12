@@ -22,7 +22,8 @@
             [tech.jgood.gleanmo.schema.mood-schema :as moods]
             [tech.jgood.gleanmo.schema.bouldering-schema :as bschema]
             [tech.jgood.gleanmo.schema.performance-schema :as perf]
-            [tech.jgood.gleanmo.schema.task-schema :as ts]))
+            [tech.jgood.gleanmo.schema.task-schema :as ts]
+            [tech.jgood.gleanmo.schema.meta :as sm]))
 
 ;; all glenamo/type attributes are the schema key
 ;;
@@ -36,7 +37,7 @@
 ;; entities carry it today (exercise-session, boulder-session, meditation-log,
 ;; project-log, reading-log); see :exercise-session/running for the rationale
 ;; and roadmap/071-timer-running-flag.md for the measurements.
-(def schema
+(def ^:private base-schema
   {:instant             [:fn t/instant?]
    :local-date          [:fn t/date?]
    :number              [:fn number?]
@@ -118,6 +119,9 @@
    :biometric-log       biometric/biometric-log
    :nutrition-day       nutrition/nutrition-day
    :cronometer-connection crono/cronometer-connection})
+
+(def schema
+  (update-vals base-schema sm/with-shared-meta))
 
 (def module
   {:schema schema})

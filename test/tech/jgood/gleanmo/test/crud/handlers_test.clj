@@ -8,6 +8,7 @@
    [tech.jgood.gleanmo.crud.handlers :as handlers]
    [tech.jgood.gleanmo.crud.forms :as forms]
    [tech.jgood.gleanmo.schema :as schema]
+   [tech.jgood.gleanmo.schema.meta :as sm]
    [tech.jgood.gleanmo.db.mutations :as mutations]
    [tech.jgood.gleanmo.db.queries :as db-queries]))
 
@@ -377,6 +378,22 @@
       (is (= :db/dissoc (:exercise-line/duration-seconds (last @writes))))
       (is (= 303 (:status (update! {"exercise-line/notes" "unchanged duration"}))))
       (is (not (contains? (last @writes) :exercise-line/duration-seconds))))))
+
+(deftest ai-produced-form-update-test
+  (let [id     (random-uuid)
+        config {:schema (:task schema/schema), :entity-key :task, :entity-str "task"}
+        ctx    {:session {:uid (random-uuid)}, :path-params {:id (str id)}}
+        writes (atom [])]
+    (with-redefs [db-queries/get-entity-for-user
+                  (fn [& _] {:xt/id id, ::sm/ai-produced true})
+                  shared/get-user-time-zone (constantly "UTC")
+                  mutations/update-entity!
+                  (fn [_ args] (swap! writes conj (:data args)) id)]
+      (doseq [params [{:task/label "Edited"}
+                      {:task/label "Edited", ::sm/ai-produced "false"}]]
+        (is (= 303 (:status (handlers/update-entity! config
+                                                     (assoc ctx :params params))))))
+      (is (every? #(not (contains? % ::sm/ai-produced)) @writes)))))
 
 (deftest crud-field-errors-test
   (let [id (random-uuid)
