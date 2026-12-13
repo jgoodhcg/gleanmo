@@ -78,7 +78,6 @@ PWA notification scaffolding does not establish working reminder delivery.
   Agent read ergonomics recorded 2026-11-04: relation filters in the scan, parent-time windows, nested exercise reads shared with 075, and an optional change feed.
   Investigate reported same-batch project/goal reference rejection after a successful dry run; align validation and document the two-batch workaround (2026-10-18).
   AI-created attribute on entities recorded 2026-11-09: mark agent-created records so the user can see, filter, and review them; open questions only.
-- [100-agent-api-security.md](./100-agent-api-security.md) - Agent API security review (2026-10-18): every area given a verdict with a test; fixed pre-auth body size, malformed-body 500s, response caching, profiler key growth, and relations to hidden parents on `agent-api-security`, plus token expiry and a site-wide body cap; awaiting review
 - [017-infrastructure.md](./017-infrastructure.md) - Database migration from Neon to DigitalOcean
 - [014-data-migration-status.md](./014-data-migration-status.md) - Airtable retirement and non-Airtable source tracking
 - [015-exercise.md](./015-exercise.md) - Exercise tracking with superset support; notes on sets and lines re-requested 2026-10-04; browse definitions by body part, isometric work, loading, and equipment alongside label search; fix stale `#wk-log-primary` button label after inline exercise creation (2026-10-22); to consider: a menu entry straight to the active workout session, or one that starts one (2026-11-09); quick edit of timer start and end times, sets first, other timers later (2026-11-11, open questions only)
@@ -186,6 +185,7 @@ PWA notification scaffolding does not establish working reminder delivery.
 
 ### Done
 
+- [100-agent-api-security.md](./100-agent-api-security.md) - Agent API security review (2026-10-18): every area given a verdict with a test; fixed pre-auth body size, malformed-body 500s, response caching, profiler key growth, and relations to hidden parents, plus token expiry and a site-wide body cap; reached `main` 2026-10-25, closed 2026-12-13
 - [083-lucide-icon-consolidation.md](./archived/083-lucide-icon-consolidation.md) - Shared Lucide icon system shipped.
 
 - [051-email-auth.md](./archived/051-email-auth.md) - Passwordless email sign-in — magic links and 6-digit codes — through MailerSend under reCAPTCHA; shipped 2026-07-04

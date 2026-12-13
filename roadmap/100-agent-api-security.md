@@ -1,9 +1,9 @@
 ---
 title: "Agent API security review (2026-10)"
-status: active
-description: "End-to-end review of the agent API and its tokens; eight fixes on agent-api-security, every area given a verdict with a test; awaiting review"
+status: done
+description: "End-to-end review of the agent API and its tokens; eight fixes reached main 2026-10-25, every area given a verdict with a test"
 created: 2026-10-18
-updated: 2026-10-22
+updated: 2026-12-13
 tags: [security, api, ai]
 priority: high
 ---
@@ -23,14 +23,14 @@ None open. Answered 2026-10-19:
    It is `middleware.body/max-bytes`.
 4. **HTTPS at the edge**: checked against prod, see finding 15.
 
-Nothing else is needed from the user except review.
+Closed 2026-12-13: the fix commits reached `main` in the 2026-10-25 push.
 
 ## Intent
 
 The user wants confidence that the agent API is hardened:
 token generation, storage, display, authentication, authorization,
 and the `tx` write endpoint.
-The audit in `097-security-audit.md` (unmerged `security-audit` branch)
+The audit in [099-security-audit.md](./099-security-audit.md) (originally `097-security-audit.md` on `security-audit`)
 called token generation and hashing, group, sensitive and archived scoping,
 and the `/tx` checks "sound".
 This unit re-checks each of those claims with tests rather than taking them as given,
@@ -38,7 +38,7 @@ and covers the Cronometer and Activities groups added after that audit.
 
 ## Specification
 
-Branch `agent-api-security`, based on `dev` at `fafe84e`.
+Developed on branch `agent-api-security`, based on `dev` at `fafe84e`, and merged to `dev` and `main`.
 One commit per finding, so each can be reverted alone.
 
 | # | Finding | Severity | Decision | Commit |
@@ -49,7 +49,7 @@ One commit per finding, so each can be reverted alone.
 | 4 | Request profiling keyed each request by its path, and only ids were normalized. The stats are cleared only when a super user persists a snapshot, so made-up paths (signed in or not, `/api` included) grew memory without bound | Low–Medium | Fixed: at most 1000 distinct keys per snapshot window; later new keys count as `:other` | `732cf99` |
 | 5 | `tx` checked only that relation targets were owned by the user, not that the token could see them. A token without the sensitive/archived grant could move a record it sees under a sensitive or archived parent, which hides that record from the token. `flag-errors` refuses exactly this move when it's made with the record's own flag | Low | Fixed: targets must be visible to the token (`queries/visible-entity-ids`) | `522a6ff` |
 | 6 | Tokens never expire | Low | Fixed: optional `api-token/expires-at` picked at creation (30 days, 90 days by default, 1 year, never); expired tokens get the revoked 401; `GET /types` reports `expires_at`. Additive: existing tokens have no expiry and keep working | `9eb3b51` |
-| 7 | Request logs include the values of query parameters such as `q` and the equality filters (health search text) | Low | Already fixed on `security-audit` (`61e212f`, which keeps parameter names only), so not re-implemented here. `dev` logs those values until that branch merges | — |
+| 7 | Request logs include the values of query parameters such as `q` and the equality filters (health search text) | Low | Fixed in [099-security-audit.md](./099-security-audit.md) (`1ef72cb` after rebase, merged to `main`), which keeps parameter names only | — |
 | 8 | Site routes have the same unbounded body parsing as finding 1, before CSRF and sign-in checks | Low–Medium | Fixed: the cap moved into `wrap-base-defaults`, so it covers every route; site refusals are plain text, API refusals stay JSON | `6585a9e` |
 | 9 | A create that names its own id returns "id is already in use" for an id held by any document in the database, whoever owns it | Info | Accepted: ids are random v4 UUIDs, so this check can't be used to find records; the check is what stops a create from overwriting someone's document | — |
 | 10 | No rate limit on token authentication | Info | Accepted: tokens carry 256 random bits, so guessing is hopeless. An unauthenticated request costs one indexed lookup and, after finding 1, at most 1 MiB of body | — |
@@ -106,21 +106,21 @@ and the body tests go through `main/handler`, the handler Jetty calls.
 - [x] `just e2e-test api-tokens`: passes against `biff dev` on this branch (2026-10-19, and again 2026-10-22 after the rebase).
   After screenshots only: no before set, since the only old-code server refused the e2e login
 - [x] User answered the questions above (2026-10-19)
-- [ ] User reviews the branch, then merges it into `dev`
+- [x] The fix commits reached `main` in the 2026-10-25 push (`5236231`).
+      They are ancestors of the production build `b41cee67` recorded in roadmap 105.
 
 ## Scope
 
-No production actions:
-no App Platform settings, secret rotation, migrations, or merges to `main`.
-The branch isn't merged into `dev` either.
+The work needed no production actions:
+no App Platform settings, secret rotation, or migrations.
+The branch reached `main` in the 2026-10-25 push (`5236231`).
 Findings describe each problem and its fix, not how to exploit it.
 
 ## Context
 
 - API design: [061-ai-assistance.md](./061-ai-assistance.md)
-- Prior pass: `097-security-audit.md` on `security-audit`
-  (`git show security-audit:roadmap/097-security-audit.md`),
-  and the relation-ownership follow-up `099-relation-ownership-checks.md`
+- Prior pass: [099-security-audit.md](./099-security-audit.md) (originally `097-security-audit.md` on `security-audit`),
+  and the relation-ownership follow-up [103-relation-ownership-checks.md](./103-relation-ownership-checks.md)
   for the CRUD side of finding 5
 - Surface built in `a82c7e8`, `53ceaf0`, `da73924`, `5b6d2e9`
 - New guards: `src/tech/jgood/gleanmo/middleware/body.clj`
@@ -129,12 +129,13 @@ Findings describe each problem and its fix, not how to exploit it.
 
 ## Progress
 
-- Checkout: `~/projects/gleanmo.worktrees/agent-api-security`, branch `agent-api-security`, not pushed
+- Historical checkout (2026-10-22): `~/projects/gleanmo.worktrees/agent-api-security`, branch `agent-api-security`, not pushed
+- Merged: the fix commits reached `main` in the 2026-10-25 push (`5236231`); the `agent-api-security` branch is deleted
 - Completed: findings 1–6, 8 and 14 fixed; 9–13 and 15 accepted; every area has a verdict
-- Remaining: review and merge
+- Remaining: none
 - Validation: see above
 - Blockers: none
-- Next action: user reviews the branch and merges it into `dev`
+- Next action: none; the unit closed 2026-12-13
 
 ## Notes
 
