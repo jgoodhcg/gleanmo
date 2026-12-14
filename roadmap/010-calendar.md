@@ -5,7 +5,7 @@ description: "Year-at-a-glance calendar with event interactions and external syn
 tags: []
 priority: medium
 created: 2026-02-02
-updated: 2026-12-03
+updated: 2026-12-14
 ---
 
 # Calendar Implementation Requirements
@@ -187,7 +187,7 @@ Enable read-only visualization of external calendars (Google, Hey, Outlook, Appl
 - **Advanced Timezone**: Multi-timezone support
 - **Event Categories**: Enhanced categorization system
 - **Recurring Events**: Repeat functionality
-- **Soft or Variable Times**: Events whose start or end is approximate or can move; see [112-soft-event-times.md](./112-soft-event-times.md) (draft)
+- **Soft or Variable Times**: Events whose beginning and end each carry a range until the actual times are set after the event; see [112-soft-event-times.md](./112-soft-event-times.md) (draft)
 - **Event Templates**: Quick creation from templates
 
 ### Natural Events & Indicators

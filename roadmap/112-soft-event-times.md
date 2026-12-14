@@ -1,10 +1,10 @@
 ---
 title: "Soft or Variable Event Times"
 status: draft
-description: "Calendar events whose start or end is soft: movable within a window, approximate, or firm on one edge only. Schema shape undecided; project logs are an open question"
+description: "Calendar events whose beginning and end each carry a range of possible times until the user records the actual times after the event; schema, visualization, and iCal mapping are open"
 created: 2026-12-03
-updated: 2026-12-03
-tags: [calendar, schema, crud, ux]
+updated: 2026-12-14
+tags: [calendar, schema, crud, ux, design]
 priority: medium
 ---
 
@@ -12,212 +12,252 @@ priority: medium
 
 ## Intent
 
-A calendar event's time today is either all-day or exact. `calendar-event/beginning`
-and `/end` are instants, and the day-cell modal creates all-day events only. There
-is no way to say "sometime Tuesday afternoon", "around 3", or "starts at 9, runs
-until it's done" without picking a precise time that overstates what is known.
+A calendar event's time is all-day or exact.
+`calendar-event/beginning` and `/end` are single instants (`schema/calendar_event_schema.clj:16-17`).
+No field can say "they arrive between 6 and 8".
 
-This unit adds a way to record that an event's start or end is **soft**: real, but
-not pinned to the minute. The calendar can then hold plans that are not yet fixed,
-and later comparisons ([108-time-align.md](./108-time-align.md)) can tell an
-intention from a commitment.
+This unit lets each edge of an event carry a **range** of possible times.
+The user records the actual times by hand after the event.
 
-**Nothing below is decided.** The user asked to capture the idea (2026-12-03).
-Every shape under Specification is a candidate, and Open Questions chooses between
-them.
+## Requirements (from the user, 2026-12-14)
 
-## What "soft" could mean
+1. The beginning can carry a range of times, and the end can carry a range too.
+2. Before the event, the actual time of an edge can be unknown.
+3. After the event, the user can set the actual times on the same event.
+4. The calendar must show the event with a range on each edge.
+   It must not show a definite start and end.
+5. The schema, the visualization, and the iCal interaction are open.
+   This unit defines them.
 
-| Meaning | Example | What the record must carry |
+Example: people are coming over on Saturday.
+Arrival and departure are unknown in advance.
+After they leave, the user sets both times.
+
+Status is `draft`.
+Everything under Specification is a proposal with a recommendation.
+Nothing there is a decision.
+
+## Specification (proposal)
+
+### Data model: a range per edge
+
+```clojure
+;; Existing. Each stays the best single estimate.
+[:calendar-event/beginning {:optional true} :instant]
+[:calendar-event/end       {:optional true} :instant]
+
+;; New.
+[:calendar-event/beginning-earliest {:optional true} :instant]
+[:calendar-event/beginning-latest   {:optional true} :instant]
+[:calendar-event/end-earliest       {:optional true} :instant]
+[:calendar-event/end-latest         {:optional true} :instant]
+```
+
+- An edge is soft when its range is present.
+  An event with no range is a firm event.
+  The unit needs no `soft` boolean, because the range is the positive fact.
+- `beginning` and `end` keep their role as the best single estimate.
+  Every existing reader uses them and stays unchanged.
+- One range alone gives one soft edge: "arrives between 6 and 8, leaves at 10".
+- The two ranges are independent.
+  When they overlap, the length of the event is unknown, and that is allowed.
+
+Write-time rules, in `schema/rules.clj`:
+
+- A range has both bounds or neither.
+- Each range must contain its edge: `beginning-earliest <= beginning <= beginning-latest`, and the same for `end`.
+- A range is not allowed on an all-day event.
+  `all-day` has no time of day to be unsure about.
+
+Lifecycle:
+
+| State | Stored | Drawn as |
 |---|---|---|
-| **Movable** | "Dentist sometime Tuesday afternoon" | The earliest and latest the event can sit, plus its length |
-| **Approximate** | "Left the party around 11" | A nominal time, and how far off it may be, or just "this edge is not exact" |
-| **One firm edge** | "Starts at 9, runs until it's done" | Firmness per edge, not per event |
+| Unsettled | Best estimate plus one or two ranges | Soft edge or edges |
+| Settled | Actual `beginning` and `end`, no ranges | Firm event |
 
-For a calendar event the likely reading is "movable". For a project log it would
-be "approximate" (the exact start was not captured). That difference is why
-project logs are an open question rather than a yes.
+- To settle an event, the user sets `beginning` and `end` to the actual times and removes the ranges.
+  The generic edit form is the v0 path.
+- XTDB keeps document history, so the earlier range stays recoverable.
+  108 uses the same argument for in-place replanning (`108-time-align.md:99`).
+- A past event that still has a range is unsettled.
+  "Unsettled and past" is a scan for a present `beginning-latest` before now, so it needs no absence query.
 
-## Specification (candidates, not decided)
+Patterns and conventions:
 
-Every candidate adds optional attributes only. `beginning`, `end`, and `all-day`
-keep their meaning, existing documents stay valid, and no migration is needed
-("add, don't rewrite" in `AGENTS.md`).
+- Followed: the `beginning`/`end` vocabulary (`AGENTS.md`, "Temporal fields and imported values").
+- Followed: a sparse positive fact for a real state, like `<entity>/running` (`AGENTS.md`).
+- Followed: instants render in the record's `time-zone` ([104-recorded-time-zone.md](./104-recorded-time-zone.md)).
+- Followed: additive optional attributes, so no migration ("add, don't rewrite", `AGENTS.md`).
+- New: a bound attribute on an edge (`-earliest`, `-latest`).
+  No schema has one today.
 
-### Patterns this proposal follows
+### Visualization
 
-- `calendar-event/beginning` and `/end` are already optional
-  (`schema/calendar_event_schema.clj`), and `all-day` is an existing coarse-time
-  flag. Soft time extends the same idea: less precision than an instant.
-- `plan-item` ([108-time-align.md](./108-time-align.md), decision 6) already
-  stores degrees of pinnedness on one entity: anchored `[beginning, end)`, budget,
-  or day only. It is the closest in-repo precedent.
-- `exercise-set/auto-started` and `auto-ended` (`schema/exercise_schema.clj`)
-  mark edges the user did not observe. They are the precedent for a per-edge flag.
-- `plan-item/budget` with `budget-unit [:enum :minutes]` is the model if a slack
-  duration is stored (measured-value rule in `AGENTS.md`).
-- Duration is never stored. A movable event's length is derived from its nominal
-  `[beginning, end)`.
+Verified facts (2026-12-14):
 
-### New conventions (none of these exist today)
+- The calendar has one surface: the year grid at `/app/calendar/year` (`app.clj:700`).
+- The year grid is desktop only (`app/calendar.clj:161-168`).
+- An event is a label chip on the local date of its `beginning`.
+  Each cell shows at most three chips (`app/calendar.clj:70-79`, `:146-155`).
+- A chip has a 2px left border in the event's accent color (`app/calendar.clj:15-23`).
+- No calendar surface draws a time of day.
+- 108's `/app/plan` day page is the one planned time-of-day timeline.
+  108 names calendar events as a possible read-time overlay (`108-time-align.md:138`).
+- No other work unit plans a time-of-day calendar view.
+  The check was a search of `roadmap/*.md` for day, week, and month views on 2026-12-14.
 
-- A `*-soft` boolean. The naming follows the state-word rule (`all-day`,
-  `sensitive`), but no schema has a softness attribute yet.
-- `window-beginning` / `window-end`. These reuse the interval vocabulary
-  (`beginning`/`end`), but a second interval on one entity is new.
-- A `time-precision` enum, if Candidate C is chosen.
+Proposal, in three parts:
 
-### Candidate A: soft edges (flags)
+1. **Year grid (exists).**
+   Mark a soft event on its chip, for example with a dashed left border.
+   The year grid cannot show a time-of-day range.
+2. **Time-of-day surface (does not exist).**
+   Draw the possible extent, `[beginning-earliest, end-latest]`, as three segments:
+   - Uncertain start: `[beginning-earliest, beginning-latest]`
+   - Certain core: `[beginning-latest, end-earliest]`
+   - Uncertain end: `[end-earliest, end-latest]`
 
-```clojure
-[:calendar-event/beginning-soft {:optional true} :boolean]
-[:calendar-event/end-soft       {:optional true} :boolean]
-```
+   When the ranges overlap there is no certain core.
+   Draw the full extent as uncertain in that case.
+   Candidate surfaces: 108's plan timeline, a new day or week calendar view, or both.
+3. **Text (home upcoming list, CRUD list, tooltips).**
+   Two soft edges: "6–8 PM → 9–11 PM".
+   One soft edge: "6–8 PM → 10 PM".
 
-- `beginning` and `end` stay the nominal instants. A flag says that edge can move
-  or is not exact. It does not say by how much.
-- Covers "approximate" and "one firm edge" directly, and "movable" only loosely.
-- Smallest change: two optional booleans, one rule ("a soft edge needs that
-  edge").
-- Variant, if "by how much" turns out to matter: a slack per edge
-  (`beginning-slack` with `beginning-slack-unit`).
+Design rules:
 
-### Candidate B: movable window
+- Mockups come before implementation, as in 108 and 094.
+- 108 draws "intention, not fact" as a dashed 2px outline with no fill (`108-time-align.md:206`).
+  An unsettled range carries the same meaning, so the uncertain segments should reuse that family.
+- A new visual primitive must be added to `.interface-design/system.md` and its Decisions table.
+- If the user chooses a new calendar view, split that view into its own work unit.
 
-```clojure
-[:calendar-event/window-beginning {:optional true} :instant]
-[:calendar-event/window-end       {:optional true} :instant]
-```
+### iCal (RFC 5545)
 
-- The event may sit anywhere in `[window-beginning, window-end)`.
-  `beginning`/`end` hold the nominal time.
-- Covers "movable" exactly. It is the shape scheduler-style apps use.
-- Needs a write-time rule in `schema/rules.clj`:
-  `window-beginning <= beginning < end <= window-end`.
-- A window may cross days. A day's events are then "nominal events that day" plus
-  "any window overlapping that day", which is the overlap logic 010's multi-day
-  events also need.
-- No automatic scheduling (see Scope).
+Verification status: no statement in this section was checked against the RFC text.
+The statements come from the agent's knowledge of RFC 5545 on 2026-12-14.
+Confirm each statement at design time.
 
-### Candidate C: time precision
+- RFC 5545 has no property for a range on a start or end time.
+- `STATUS:TENTATIVE` says the event itself is uncertain.
+  `TRANSP` says whether the event blocks time.
+  A soft event is certain to happen, so neither property fits.
+- `DTSTART` and `DTEND` take one value each.
+  A DATE value means all-day.
 
-```clojure
-[:calendar-event/time-precision {:optional true}
- [:enum :minute :hour :part-of-day :day]]
-```
+Gleanmo has no iCal import or export today.
+The check was a search of `src` and `dev` for `BEGIN:VEVENT`, `VCALENDAR`, and `.ics` on 2026-12-14.
 
-- One field for both edges. `:day` is what `all-day` already means.
-- `:part-of-day` needs a morning / afternoon / evening value, so it likely needs
-  a second field. As with all-day, `beginning` would hold the start of the bucket
-  in the record's zone.
-- Easiest to enter on a phone ("morning" instead of a time), but it cannot
-  express "one firm edge" or a window.
-- `all-day` stays as is; a rule keeps the two from contradicting each other.
+Candidate export mappings:
 
-### Rendering (any candidate)
+| Option | Writes | Cost |
+|---|---|---|
+| a | Nominal `beginning` and `end` as `DTSTART` and `DTEND` | The range is lost |
+| b | DATE values when the possible extent stays in one day | Reads as all-day in other clients |
+| c | The range in non-standard `X-` properties beside option a | Only Gleanmo reads them back |
 
-- Reuse the "intention" language 108 mapped for Spacedash v1: a dashed outline in
-  a text-safe accent, no bold fill. A soft edge is not a commitment, so it should
-  read the way a planned block reads. Do not invent a per-screen variant; if a new
-  treatment is needed, add it to `.interface-design/system.md` and its Decisions
-  table.
-- Text: a soft time carries a marker in list views (`~3:00 PM`, `Tue afternoon`)
-  through `crud/views/formatting.clj`.
-- The year grid renders one tile per day (`app/calendar.clj`), so a soft time of
-  day changes at most the tile's label. Only a window that crosses days
-  (Candidate B) changes which days get a tile.
+- Recommendation: option a with option c for files that Gleanmo produces.
+- Import: 010 phase 4 maps `DTSTART` to `beginning` and `DTEND` to `end`.
+  External feeds carry no range, so every imported event is firm.
+- 010 renders imported events read-only (`010-calendar.md:166`).
+  A subscribed event therefore cannot be soft in Gleanmo under the current 010 plan.
 
 ### Reads and writes affected
 
-- `dashboard-upcoming-events` (`db/queries.clj`) orders by `beginning`, falling
-  back to `::sm/created-at`, and drops events that are not after now. Decide where
-  a soft event sorts and when it counts as past (Open Questions).
-- `get-events-for-user-year` (`db/queries.clj`) filters on `beginning` in
-  application code. Same decision for a crossing window.
-- Generic CRUD: `crud/forms/inputs.clj`, `crud/forms/converters.clj` (the
-  `:instant` converter parses in the record's zone per
-  [104-recorded-time-zone.md](./104-recorded-time-zone.md)), and
-  `crud/views/formatting.clj`. Any custom input carries `data-original-value`.
-- `schema/rules.clj` `checked-entities`: the cross-field rules of the chosen
-  candidate.
-- Agent API: `:calendar-event` is in an `api/access.clj` group. Confirm
-  `/api/v1/openapi.json` and `/types` describe the new fields.
+Line numbers were checked on 2026-12-14.
+
+- `dashboard-upcoming-events` (`db/queries.clj:1062`) orders by `beginning` and falls back to `::sm/created-at`.
+  It keeps only events after now.
+  A required best estimate keeps this query unchanged.
+- `get-events-for-user-year` (`db/queries.clj:1719`) filters on `beginning`.
+  `year-calendar` groups by the local date of `beginning` in the user's zone (`app/calendar.clj:146-155`).
+  Both stay unchanged under the same condition.
+- `checked-entities` (`schema/rules.clj:13`) does not list `calendar-event` today.
+  Add it with the range rules.
+- Forms: `crud/forms/inputs.clj`, `crud/forms/converters.clj`, `crud/views/formatting.clj`.
+  A custom range input must carry `data-original-value`.
+- Agent API: `:calendar-event` is in a permission group (`api/access.clj:32`).
+  Confirm that `/api/v1/openapi.json` and `/types` describe the new fields.
+  Confirm that range rule errors surface on `dry_run`.
 
 ## Validation
 
-- [ ] Unit: `schema/rules.clj` rejects the invalid combinations of the chosen
-      shape (B: a nominal edge outside its window; A: a soft flag with no such
-      edge).
-- [ ] Existing `calendar-event` documents validate unchanged; no migration.
-- [ ] Unit: `dashboard-upcoming-events` and `get-events-for-user-year` place a
-      soft event per the ordering decision.
-- [ ] E2E: create a soft event through the form, then see it with the soft
-      treatment on the calendar and the home upcoming list. Add the case to the
-      matching `e2e/scripts/test-*.ts`.
-- [ ] `just e2e-shot-series` before and after (UI change).
+- [ ] Unit: `schema/rules.clj` rejects a range with one bound, an edge outside its range, and a range on an all-day event.
+- [ ] Existing `calendar-event` documents validate unchanged, with no migration.
+- [ ] Unit: a settled event reads as firm in `dashboard-upcoming-events` and `get-events-for-user-year`.
+- [ ] Unit: the chosen iCal export mapping produces the expected `.ics` fixture.
+- [ ] E2E: create a soft event, see it marked on the year grid, settle it, and see it firm.
+- [ ] E2E on the chosen time-of-day surface: both uncertain segments and the core render, and overlapping ranges render with no core.
+- [ ] `just e2e-shot-series` before and after.
 - [ ] `just validate` and `just e2e-test-all` before committing.
 
 ## Scope
 
-- **Calendar events only** unless Open Questions says otherwise. Names stay
-  `<entity>/…`, so adding the same fields to `project-log` later is additive.
-- **No automatic scheduling.** Nothing picks the real time for a movable event.
-  The user sets the nominal time and can firm it up (remove the window or flags)
-  in the edit form.
-- **No recurrence** and **no multi-day events** (both in
-  [010-calendar.md](./010-calendar.md)). A crossing window depends on that work;
-  it does not do it.
-- **No change to `beginning`, `end`, or `all-day`**, and no rewrite of existing
-  values.
-- **No new visual language** outside `.interface-design/system.md`.
+- Calendar events only, unless Open Questions says otherwise.
+  Names stay `<entity>/…`, so the same fields can be added to `project-log` later.
+- No automatic scheduling.
+  No code picks the actual times.
+  The user sets them.
+- No prompt to settle past events in v0.
+- No recurrence and no multi-day rendering (both in [010-calendar.md](./010-calendar.md)).
+- No change to `beginning`, `end`, or `all-day`, and no rewrite of stored values.
+- No new visual primitive outside `.interface-design/system.md`.
 
 ## Context
 
-- Schema: `src/tech/jgood/gleanmo/schema/calendar_event_schema.clj`
-  (`beginning`, `end`, `all-day`, `time-zone` are all optional).
-- Year grid and day-cell modal: `src/tech/jgood/gleanmo/app/calendar.clj`. The
-  modal posts a hidden `all-day=true` and builds `beginning` at local midnight in
-  the user's zone. A time of day is set through `calendar-event/crud-routes`
-  (`src/tech/jgood/gleanmo/app.clj`).
-- Reads: `dashboard-upcoming-events` and `get-events-for-user-year` in
-  `src/tech/jgood/gleanmo/db/queries.clj`.
-- Write-time rules: `src/tech/jgood/gleanmo/schema/rules.clj`
-  (`checked-entities`, `write-errors`).
-- Per-edge provenance precedent: `exercise-set/auto-started` and `auto-ended` in
-  `src/tech/jgood/gleanmo/schema/exercise_schema.clj`.
-- Related units: [010-calendar.md](./010-calendar.md) (parent: multi-day events,
-  iCal import), [108-time-align.md](./108-time-align.md) (plan modes; calendar
-  events as a possible future overlay or plan source),
-  [104-recorded-time-zone.md](./104-recorded-time-zone.md) (a new instant is
-  interpreted in the record's zone).
+- Schema: `src/tech/jgood/gleanmo/schema/calendar_event_schema.clj`.
+- Year grid and day-cell modal: `src/tech/jgood/gleanmo/app/calendar.clj`.
+  The modal creates all-day events only (`app/calendar.clj:239`).
+- Generic CRUD routes: `src/tech/jgood/gleanmo/app.clj:583`.
+- Queries: `src/tech/jgood/gleanmo/db/queries.clj`.
+- Rules: `src/tech/jgood/gleanmo/schema/rules.clj`.
+- Forms and list text: `src/tech/jgood/gleanmo/crud/forms/inputs.clj`, `crud/forms/converters.clj`, `crud/views/formatting.clj`.
+- Design system: `.interface-design/system.md`.
+- Parent unit and neighbors: [010-calendar.md](./010-calendar.md), [108-time-align.md](./108-time-align.md), [104-recorded-time-zone.md](./104-recorded-time-zone.md).
 
 ## Open Questions (draft only)
 
-1. **Which meaning, and which candidate?** Movable (B), approximate (A), one
-   firm edge (A), or coarse buckets (C). They can combine (B on top of A), but v0
-   should ship one.
-2. **Project logs too?** If yes, the meaning there is "approximate" (Candidate
-   A). `auto-started` already covers a fabricated edge; a soft edge is the weaker
-   claim "this edge exists but is not exact".
-3. **Coarse buckets:** are morning / afternoon / evening useful on their own, or
-   does soft time need a clock time plus slack?
-4. **Ordering and expiry:** does a soft event sort and expire by its nominal time
-   or by its window? "Upcoming" on the home page drops events before now.
-5. **External calendars.** RFC 5545 has no soft-time property. `TRANSP`
-   (free or busy) and `STATUS:TENTATIVE` are the nearest analogues and mean
-   something else. Proposal: 010's iCal import treats every external event as
-   firm, and any future export writes the nominal `beginning`/`end`. Confirm, or
-   map `TENTATIVE` to soft.
-6. **108 interaction:** when calendar events are overlaid or imported as plans, a
-   soft event should render as intention (dashed) and never be scored as a start
-   slip. Confirm when 108 resumes.
-7. **Entry point:** is softness set from the day-cell modal (all-day only today),
-   from the generic edit form, or both?
+1. **Where is the range drawn?**
+   108's plan timeline, a new day or week calendar view, or both.
+   This is the largest open item, because no time-of-day calendar surface exists.
+2. **Is the best estimate required when a range exists?**
+   Recommendation: yes, and the form defaults it.
+   Existing readers key on `beginning`.
+   Alternative: `db/mutations.clj` fills `beginning` with the range midpoint, as it derives `running`.
+3. **How is "no idea when" recorded?**
+   Recommendation: a range as wide as the day.
+   `all-day` has no time to settle later.
+4. **May a range cross midnight?**
+   Recommendation: allowed in data.
+   v0 shows the event on the day of `beginning` only.
+5. **Form design.**
+   Four more instant inputs are heavy on a phone.
+   Candidates: a "soft" switch that reveals the range inputs, or a custom range input.
+   Decide from mockups.
+6. **iCal export.**
+   Confirm the RFC 5545 statements above.
+   Choose option a with option c, and decide whether to offer option b.
+7. **Project logs too?**
+   A logged interval with an uncaptured edge has the same shape.
+   `auto-started` and `auto-ended` already mark a fabricated edge (`schema/exercise_schema.clj:57-78`).
+   The user has not decided.
+8. **108 interaction.**
+   An unsettled event must draw as intention and must not count as a start slip.
+   Confirm when 108 resumes.
 
 ## Notes
 
-- 2026-12-03: Captured from the user's request, verbatim: "I wanna add to the
-  roadmap a an ability to add like soft or or sort of variable beginning and end
-  times. I don't know if I would do it to project logs, but I'm thinking of it
-  for calendar events." No design decisions were made. This unit records the idea
-  and its open questions.
+- 2026-12-03: captured from the user's request, verbatim: "I wanna add to the roadmap a an ability to add like soft or or sort of variable beginning and end times. I don't know if I would do it to project logs, but I'm thinking of it for calendar events."
+- 2026-12-14: the user described the model.
+  Verbatim excerpts:
+  - "…the beginning and the end could have a range of times that before the event we might not know, but that after the event we could set"
+  - "…I would want to see it in a calendar as sort of this not this thing with a definitive start and end time, but something that has sort of like a range for those two things, and that's represented visually as such"
+  - "…part of the roadmap's gonna be like fleshing out what the schema is and the visualization of it and how it interacts with standards like iCal"
+- 2026-12-14: effect of that description.
+  The meaning is settled: a range on each edge, settled by hand after the event.
+  The 2026-12-03 candidates are dropped, because none of them carries a range per edge.
+  The dropped candidates are soft-edge flags, their slack variant, a movable window, and a precision enum.
+  The schema, the visualization, and the iCal mapping stay open by the user's direction.
+- 2026-12-14: checked the calendar code.
+  The year grid is the only calendar surface, and it draws no time of day.
