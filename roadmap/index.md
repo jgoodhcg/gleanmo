@@ -139,7 +139,7 @@ PWA notification scaffolding does not establish working reminder delivery.
 - [076-performance-regression-tracking.md](./076-performance-regression-tracking.md) - Make performance comparable across deploys — scheduled snapshots, cross-instance aggregation, per-SHA grouping, and a synthetic benchmark so low traffic still yields data
 - [077-scheduled-work-multi-instance.md](./077-scheduled-work-multi-instance.md) - Multiple backend instances: the list of everything that assumes one container — scheduled work, tx listeners, queues, performance metrics saving, Cronometer session tokens
 - [070-screenshot-series-heartbeat.md](./070-screenshot-series-heartbeat.md) - Capture the visual timeline in CI against a fixed fixture, published to an orphan branch
-- [020-mood.md](./020-mood.md) - Structured mood logging with Airtable backfill
+- [020-mood.md](./020-mood.md) - Structured mood logging with Airtable backfill; experience sampling ideas (post-timer check-ins, random push pings, custom short experiments, and a 10-second check-in screen) recorded 2026-12-14
 - [009-bouldering.md](./009-bouldering.md) - Climbing sessions and problem attempts; screen is built — gym-use feedback 2026-10-04: stop/resume and discard a running attempt, visual identity distinct from workout
 - [039-local-dev-db-locking.md](./039-local-dev-db-locking.md) - RocksDB file lock prevents running REPL and CLI migrations concurrently
 - [049-schema-consistency.md](./049-schema-consistency.md) - Audit and standardize all Malli schemas for naming, field ordering, and conventions

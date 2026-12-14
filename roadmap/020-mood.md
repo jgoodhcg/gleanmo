@@ -1,11 +1,11 @@
 ---
 title: "Mood Tracking Roadmap"
 status: draft
-description: "Structured mood logging with Airtable backfill"
-tags: []
+description: "Structured mood logging with Airtable backfill, fast check-ins, and experience sampling"
+tags: [mood, esm]
 priority: high
 created: 2026-02-02
-updated: 2026-05-16
+updated: 2026-12-14
 ---
 
 # Mood Tracking Roadmap
@@ -49,3 +49,22 @@ _Adjust enums/tags once we inspect Airtable columns._
 - Do we track multiple mood dimensions (valence, arousal, anxiety) separately or stick to a primary scale?  
 - Should tags be free-form strings (like Airtable) or enforced keywords?  
 - Any need for reminders/notifications tied to mood logging?
+
+## Experience Sampling Ideas (2026-12-14)
+
+`mood-log` shipped with 5-point valence/arousal circumplex scales and Fibonacci stress (`src/tech/jgood/gleanmo/schema/mood_schema.clj`) plus the Airtable backfill (2026-07-31), but still uses only the generic CRUD form. Because Gleanmo already tracks active timers, symptoms, medications, nutrition, and location, adding lightweight experience sampling (ESM) can turn brief check-ins into high-context baselines.
+
+### Three Approaches
+
+1. **Post-timer and event-contingent check-ins** *(no new infra)*: offer an optional 1-tap prompt after stopping a timer (meditation, project, workout, reading), a dismissible home-screen check-in card after *N* waking hours with no log, or an in-app follow-up after logging a symptom or medication.
+2. **Random push pings** *(stratified-random ESM)*: a daily Chime job in `worker.clj` schedules *N* random times inside waking hours (`user/time-zone`) and delivers them over the Web Push stack planned in [043-pwa-experience.md](./043-pwa-experience.md) and [086-recurring-tasks.md](./086-recurring-tasks.md). Record trigger provenance (`:spontaneous`, `:random`, `:post-timer`, `:follow-up`) and skipped/missed prompts so unbiased random baselines stay distinct from self-initiated logs.
+3. **Custom short-term experiments** *(later)*: temporary 1–2 week protocols with 2–3 typed questions (e.g., focus, flow, mind-wandering, hunger) that auto-attach active running timer(s) and `:user/current-location-id`.
+
+### 10-Second Check-In Screen
+
+- Dedicated `/app/check-in` page instead of the generic CRUD form: thumb-friendly tap targets (or a single-tap 5×5 valence×arousal grid) plus a 1-tap stress row, pre-filled context chips (running timer, location), collapsed notes, and an explicit **Busy / Skip** button so non-response is recorded cleanly.
+- Can share the offline cache-first PWA shell from [093-inbox-quick-capture.md](./093-inbox-quick-capture.md) so tapping a notification opens instantaneously.
+
+### Open Questions (Experience Sampling)
+- Start with mood-only ESM (`mood-log` + provenance/prompt entity) or a generalized `sample-protocol` / `experience-sample` pair?
+- Which trigger to build first: post-timer/in-app check-ins, or stratified-random Web Push once push lands?
