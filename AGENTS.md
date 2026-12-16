@@ -86,7 +86,15 @@ shortcut would silently break.
 
 ### CI is not a deploy gate
 
-`.github/workflows/validate.yml` runs lint → format → test → e2e on pushes to
+**Currently disabled (2026-12-16).** The `Validate` workflow was turned off in
+GitHub (`gh workflow disable Validate`) because it gated nothing and its only
+recent failures were flaky Maven downloads on duplicate `main` runs. The file is
+kept; re-enable with `gh workflow enable Validate`. While it is off, local
+`just validate` and `just e2e-test-all` are the only checks, cloud agents get no
+CI results back from a push, and any section below that says "CI runs" or
+"defer to CI" describes the workflow for when it is re-enabled.
+
+When enabled, `.github/workflows/validate.yml` runs lint → format → test → e2e on pushes to
 **every** branch. App Platform's autodeploy reacts to the push, not to the
 Actions result, so a red build can still deploy. Run `just validate` and
 `just e2e-test-all` locally *before* merging to `main` rather than relying on CI
@@ -146,7 +154,7 @@ which clj-kondo
 ```
 
 - **Full environment** (java + clj found): Use all validation levels (1-7) as described above.
-- **Lint-only environment** (no java, clj-kondo found): Use Level 1 only. Defer Levels 3-7 to GitHub Actions CI.
+- **Lint-only environment** (no java, clj-kondo found): Use Level 1 only. Defer Levels 3-7 to GitHub Actions CI (currently disabled — see [CI is not a deploy gate](#ci-is-not-a-deploy-gate); flag unrun levels to the user).
 - **Bare environment** (no java, no clj-kondo): Run `./script/setup-cloud-lint.sh` first, then operate as lint-only.
 
 ### Lint version parity
@@ -185,7 +193,7 @@ This installs a ~30MB static binary with no JVM or Clojars dependency. After set
 
 **Cloud agents must not run** Levels 2-7 commands (`clojure_eval`, `just check`, `clj -M:dev test`, `just validate`, e2e commands). These require a JVM and/or running dev server that cloud environments do not have.
 
-### CI Feedback Loop (cloud agents)
+### CI Feedback Loop (cloud agents — inactive while CI is disabled)
 
 After pushing a commit, cloud agents can check CI results using `gh`:
 
