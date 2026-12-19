@@ -9,7 +9,8 @@
 // 5. CRUD new form pages
 // 6. Sidebar renders on each page
 
-import { chromium, Page, expect } from '@playwright/test';
+import { Page, expect } from '@playwright/test';
+import { launchBrowser } from './browser.js';
 import { authenticateForDev } from './auth.js';
 
 const BASE_URL = process.env.BASE_URL || 'http://localhost:8080';
@@ -63,7 +64,7 @@ async function loadPage(page: Page, path: string, label: string): Promise<string
 async function main() {
   console.log('\n=== Smoke Test ===\n');
 
-  const browser = await chromium.launch({ headless: true });
+  const browser = await launchBrowser();
   const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
 
   try {

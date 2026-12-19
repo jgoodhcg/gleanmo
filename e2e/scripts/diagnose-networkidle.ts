@@ -7,7 +7,7 @@
 //
 // Usage: npx tsx scripts/diagnose-networkidle.ts [path] [iterations]
 
-import { chromium } from '@playwright/test';
+import { launchBrowser } from './browser.js';
 import { authenticateForDev } from './auth.js';
 
 const BASE_URL = process.env.BASE_URL || 'http://localhost:8080';
@@ -20,7 +20,7 @@ const host = (url: string) => {
 };
 
 async function main() {
-  const browser = await chromium.launch();
+  const browser = await launchBrowser();
   const page = await browser.newPage();
   await authenticateForDev(page, `e2e-diagnose-${Date.now()}@localhost`);
 

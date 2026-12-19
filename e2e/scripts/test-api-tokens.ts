@@ -11,7 +11,8 @@
 // 4. Revokes the token and verifies it stops working
 // 5. Reads the public agent guide, skill, index, OpenAPI, and api-catalog
 
-import { chromium, Page, expect, request } from '@playwright/test';
+import { Page, expect, request } from '@playwright/test';
+import { launchBrowser } from './browser.js';
 import { authenticateForDev } from './auth.js';
 
 const BASE_URL = process.env.BASE_URL || 'http://localhost:8080';
@@ -32,7 +33,7 @@ function check(condition: boolean, message: string) {
 async function main() {
   console.log('\n=== API Tokens Test ===\n');
 
-  const browser = await chromium.launch({ headless: true });
+  const browser = await launchBrowser();
   const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
   await context.grantPermissions(['clipboard-read', 'clipboard-write'], {
     origin: BASE_URL,

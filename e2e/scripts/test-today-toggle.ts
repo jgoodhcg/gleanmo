@@ -8,7 +8,8 @@
 // 4. Toggles Today off (remove-from-today form) and confirms focus-today returns
 // 5. Takes screenshots for visual validation
 
-import { chromium, Locator, Page, expect } from '@playwright/test';
+import { Locator, Page, expect } from '@playwright/test';
+import { launchBrowser } from './browser.js';
 import { authenticateForDev } from './auth.js';
 
 const BASE_URL = process.env.BASE_URL || 'http://localhost:8080';
@@ -68,7 +69,7 @@ async function toggleTodayButton(page: Page, label: string, action: 'focus-today
 async function main() {
   console.log('\n=== Today Toggle Test ===\n');
 
-  const browser = await chromium.launch({ headless: true });
+  const browser = await launchBrowser();
   const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
 
   try {

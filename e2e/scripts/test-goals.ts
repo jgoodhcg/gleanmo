@@ -15,7 +15,8 @@
 // 11. Moves today's values when today is logged; weekly goals drop pace
 // 12. Pins a goal: it shows in the list, sidebar, and home until archived or unpinned
 
-import { chromium, Page, Locator, expect } from '@playwright/test';
+import { Page, Locator, expect } from '@playwright/test';
+import { launchBrowser } from './browser.js';
 import { authenticateForDev } from './auth.js';
 
 const BASE_URL = process.env.BASE_URL || 'http://localhost:8080';
@@ -168,7 +169,7 @@ async function openGoalFromList(page: Page, label: string) {
 async function main() {
   console.log('\n=== Goals Test ===\n');
 
-  const browser = await chromium.launch({ headless: true });
+  const browser = await launchBrowser();
   const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
   const email = `e2e-goals-${Date.now()}@localhost`;
   const errors: string[] = [];

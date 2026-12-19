@@ -15,7 +15,8 @@
 // 7. Meditation: first start falls back to the CRUD form (required fields,
 //    no prior log to copy), later starts are one-tap
 
-import { chromium, Page, Locator, expect } from '@playwright/test';
+import { Page, Locator, expect } from '@playwright/test';
+import { launchBrowser } from './browser.js';
 import { authenticateForDev } from './auth.js';
 
 const BASE_URL = process.env.BASE_URL || 'http://localhost:8080';
@@ -134,7 +135,7 @@ async function stopFromWorkspace(page: Page, label: string) {
 async function main() {
   console.log('\n=== Unified Timer Workspace Test ===\n');
 
-  const browser = await chromium.launch({ headless: true });
+  const browser = await launchBrowser();
   const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
 
   try {

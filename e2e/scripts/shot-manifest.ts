@@ -32,7 +32,8 @@
 //
 // Requires a running dev server (see AGENTS.md "Never Run").
 
-import { chromium, Page } from '@playwright/test';
+import { Page } from '@playwright/test';
+import { launchBrowser } from './browser.js';
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { mkdirSync, writeFileSync } from 'node:fs';
@@ -188,7 +189,7 @@ async function main() {
   console.log(`  email:  ${EMAIL}${LABEL ? `\n  label:  ${LABEL}` : ''}\n`);
 
   const results: CaptureResult[] = [];
-  const browser = await chromium.launch({ headless: true });
+  const browser = await launchBrowser();
   let goalsSeeded = false;
   let fixtures: Record<string, string> = {};
 

@@ -10,7 +10,8 @@
 // 6. Opens the recent-log edit link (the opt-in annotation path) and checks
 //    the end time was set
 
-import { chromium, Page, Locator, expect } from '@playwright/test';
+import { Page, Locator, expect } from '@playwright/test';
+import { launchBrowser } from './browser.js';
 import { authenticateForDev } from './auth.js';
 
 const BASE_URL = process.env.BASE_URL || 'http://localhost:8080';
@@ -49,7 +50,7 @@ async function createBook(page: Page, title: string) {
 async function main() {
   console.log('\n=== Timer Stop (End Session) Test ===\n');
 
-  const browser = await chromium.launch({ headless: true });
+  const browser = await launchBrowser();
   const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
 
   try {

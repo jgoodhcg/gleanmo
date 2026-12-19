@@ -22,7 +22,8 @@
 //
 // Usage: npm run test:timer-double-submit
 
-import { chromium, Page, Locator, expect } from '@playwright/test';
+import { Page, Locator, expect } from '@playwright/test';
+import { launchBrowser } from './browser.js';
 import { authenticateForDev } from './auth.js';
 
 const BASE_URL = process.env.BASE_URL || 'http://localhost:8080';
@@ -81,7 +82,7 @@ async function startButtonFor(page: Page, label: string) {
 async function main() {
   console.log('\n=== Timer Double-Submit Guard Test ===\n');
 
-  const browser = await chromium.launch({ headless: true });
+  const browser = await launchBrowser();
   const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
 
   try {

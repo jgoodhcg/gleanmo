@@ -8,7 +8,8 @@
 // 4. Timer page shows the active timer with the book name
 // 5. The created log is linked to the book (verified via the edit link)
 
-import { chromium, Page, Locator, expect } from '@playwright/test';
+import { Page, Locator, expect } from '@playwright/test';
+import { launchBrowser } from './browser.js';
 import { authenticateForDev } from './auth.js';
 
 const BASE_URL = process.env.BASE_URL || 'http://localhost:8080';
@@ -47,7 +48,7 @@ async function createBook(page: Page, title: string) {
 async function main() {
   console.log('\n=== Reading Timer Test ===\n');
 
-  const browser = await chromium.launch({ headless: true });
+  const browser = await launchBrowser();
   const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
 
   try {

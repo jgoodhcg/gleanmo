@@ -9,7 +9,8 @@
 // 5. Verifies the order changed
 // 6. Takes screenshots for visual validation
 
-import { chromium, Page, expect } from '@playwright/test';
+import { Page, expect } from '@playwright/test';
+import { launchBrowser } from './browser.js';
 import { authenticateForDev } from './auth.js';
 
 const BASE_URL = process.env.BASE_URL || 'http://localhost:8080';
@@ -79,7 +80,7 @@ async function createTestTask(page: Page, label: string, email: string) {
 async function main() {
   console.log('\n=== Today Page Reorder Test ===\n');
 
-  const browser = await chromium.launch({ headless: true });
+  const browser = await launchBrowser();
   const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
 
   // Surface browser-side diagnostics in CI logs

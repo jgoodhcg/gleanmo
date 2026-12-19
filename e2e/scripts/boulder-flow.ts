@@ -1,7 +1,8 @@
 // One-off verification of the bouldering session flow.
 // Usage: npx tsx scripts/boulder-flow.ts
 
-import { chromium, Page } from '@playwright/test';
+import { Page } from '@playwright/test';
+import { launchBrowser } from './browser.js';
 import { authenticateForDev } from './auth.js';
 
 const BASE_URL = process.env.BASE_URL || 'http://localhost:8080';
@@ -13,7 +14,7 @@ async function capture(page: Page, label: string) {
 }
 
 async function main() {
-  const browser = await chromium.launch({ headless: true });
+  const browser = await launchBrowser();
   const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
   await authenticateForDev(page, 'e2e-boulder@localhost');
 

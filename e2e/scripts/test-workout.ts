@@ -1,7 +1,8 @@
 // Compact E2E coverage for the workout session lifecycle.
 // Usage: npm run test:workout
 
-import { chromium, expect, Page } from '@playwright/test';
+import { expect, Page } from '@playwright/test';
+import { launchBrowser } from './browser.js';
 import { authenticateForDev } from './auth.js';
 
 const BASE_URL = process.env.BASE_URL || 'http://localhost:8080';
@@ -51,7 +52,7 @@ function setCard(page: Page, n: number) {
 }
 
 async function main() {
-  const browser = await chromium.launch({ headless: true });
+  const browser = await launchBrowser();
   const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
 
   try {

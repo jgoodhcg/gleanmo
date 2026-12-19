@@ -9,7 +9,8 @@
 //
 // Usage: npm run test:inline-create
 
-import { chromium, Page, expect } from '@playwright/test';
+import { Page, expect } from '@playwright/test';
+import { launchBrowser } from './browser.js';
 import { authenticateForDev } from './auth.js';
 
 const BASE_URL = process.env.BASE_URL || 'http://localhost:8080';
@@ -278,7 +279,7 @@ async function testWorkoutPicker(page: Page) {
 async function main() {
   console.log('\n=== Inline Entity Creation Test ===');
 
-  const browser = await chromium.launch({ headless: true });
+  const browser = await launchBrowser();
   const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
 
   try {

@@ -7,7 +7,8 @@
 // 3. Verifies it appears in the list
 // 4. Takes screenshots for visual validation
 
-import { chromium, Page, expect } from '@playwright/test';
+import { Page, expect } from '@playwright/test';
+import { launchBrowser } from './browser.js';
 import { authenticateForDev } from './auth.js';
 
 const BASE_URL = process.env.BASE_URL || 'http://localhost:8080';
@@ -23,7 +24,7 @@ async function captureScreenshot(page: Page, name: string) {
 async function main() {
   console.log('\n=== Today Quick Add Test ===\n');
 
-  const browser = await chromium.launch({ headless: true });
+  const browser = await launchBrowser();
   const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
 
   try {

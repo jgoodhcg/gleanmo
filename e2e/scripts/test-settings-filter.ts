@@ -6,7 +6,8 @@
 // 2. Archived filtering on CRUD habit list page
 // 3. BM log setting hides/shows sidebar link and overview activity on home page
 
-import { chromium, Page, expect } from '@playwright/test';
+import { Page, expect } from '@playwright/test';
+import { launchBrowser } from './browser.js';
 import { authenticateForDev } from './auth.js';
 
 const BASE_URL = process.env.BASE_URL || 'http://localhost:8080';
@@ -82,7 +83,7 @@ async function createHabit(page: Page, label: string, opts: { sensitive?: boolea
 async function main() {
   console.log('\n=== Settings Filter Test ===\n');
 
-  const browser = await chromium.launch({ headless: true });
+  const browser = await launchBrowser();
   const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
 
   try {

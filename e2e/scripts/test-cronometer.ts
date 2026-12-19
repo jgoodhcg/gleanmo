@@ -17,7 +17,8 @@
 // flag points the server's client at it. Without the fake the step is skipped
 // locally and fails in CI, which sets both variables (validate.yml).
 
-import { chromium, Page, expect } from '@playwright/test';
+import { Page, expect } from '@playwright/test';
+import { launchBrowser } from './browser.js';
 import { authenticateForDev } from './auth.js';
 
 const BASE_URL = process.env.BASE_URL || 'http://localhost:8080';
@@ -107,7 +108,7 @@ async function syncFromFake(page: Page) {
 async function main() {
   console.log('\n=== Cronometer Status Page Test ===\n');
 
-  const browser = await chromium.launch({ headless: true });
+  const browser = await launchBrowser();
   const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
   const page = await context.newPage();
 

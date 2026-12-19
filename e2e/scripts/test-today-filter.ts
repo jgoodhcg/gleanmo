@@ -8,7 +8,8 @@
 // 4. Verifies "Exclude today" filter shows the other task
 // 5. Takes screenshots for visual validation
 
-import { chromium, Page, expect } from '@playwright/test';
+import { Page, expect } from '@playwright/test';
+import { launchBrowser } from './browser.js';
 import { authenticateForDev } from './auth.js';
 
 const BASE_URL = process.env.BASE_URL || 'http://localhost:8080';
@@ -54,7 +55,7 @@ async function taskRowForLabel(page: Page, label: string) {
 async function main() {
   console.log('\n=== Today Filter Test ===\n');
 
-  const browser = await chromium.launch({ headless: true });
+  const browser = await launchBrowser();
   const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
 
   try {

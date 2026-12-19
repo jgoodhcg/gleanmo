@@ -13,7 +13,8 @@
 // sign-in only allows @localhost accounts, which fail the address shape check
 // before the in-use check is reached.
 
-import { chromium, Page, expect } from '@playwright/test';
+import { Page, expect } from '@playwright/test';
+import { launchBrowser } from './browser.js';
 import { authenticateForDev } from './auth.js';
 
 const BASE_URL = process.env.BASE_URL || 'http://localhost:8080';
@@ -57,7 +58,7 @@ async function submitCode(page: Page, code: string) {
 async function main() {
   console.log('\n=== Email Change Test ===\n');
 
-  const browser = await chromium.launch({ headless: true });
+  const browser = await launchBrowser();
   const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
   const page = await context.newPage();
 

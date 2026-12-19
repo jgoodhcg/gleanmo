@@ -10,7 +10,8 @@
 // 6. Performs drag via the .drag-handle and verifies reorder works
 // 7. Verifies complete/defer/remove actions work from expanded view
 
-import { chromium, Page, expect } from '@playwright/test';
+import { Page, expect } from '@playwright/test';
+import { launchBrowser } from './browser.js';
 import { authenticateForDev } from './auth.js';
 
 const BASE_URL = process.env.BASE_URL || 'http://localhost:8080';
@@ -90,7 +91,7 @@ async function addTaskToToday(page: Page, taskLabel: string) {
 async function main() {
   console.log('\n=== Today Page Mobile Redesign Test ===\n');
 
-  const browser = await chromium.launch({ headless: true });
+  const browser = await launchBrowser();
   const testEmail = `e2e-mobile-test-${Date.now()}@localhost`;
 
   try {

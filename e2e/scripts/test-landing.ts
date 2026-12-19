@@ -6,7 +6,8 @@
 // 2. Verifies the sign-in and sign-up links
 // 3. Verifies the page does not scroll sideways
 
-import { chromium, Page } from '@playwright/test';
+import { Page } from '@playwright/test';
+import { launchBrowser } from './browser.js';
 
 const BASE_URL = process.env.BASE_URL || 'http://localhost:8080';
 
@@ -59,7 +60,7 @@ async function checkPublicPages(page: Page) {
 async function main() {
   console.log('\n=== Landing Page Test ===\n');
 
-  const browser = await chromium.launch({ headless: true });
+  const browser = await launchBrowser();
 
   try {
     const desktop = await browser.newPage({ viewport: { width: 1280, height: 900 } });

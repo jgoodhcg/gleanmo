@@ -1,6 +1,7 @@
 // Usage: npm run flow -- flow-name
 
-import { chromium, Page } from '@playwright/test';
+import { Page } from '@playwright/test';
+import { launchBrowser } from './browser.js';
 import { authenticateForDev } from './auth.js';
 
 const BASE_URL = process.env.BASE_URL || 'http://localhost:8080';
@@ -22,7 +23,7 @@ async function main() {
   const args = process.argv.slice(2);
   const flowName = args[0] || 'example';
 
-  const browser = await chromium.launch({ headless: true });
+  const browser = await launchBrowser();
   const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
 
   await authenticateForDev(page);

@@ -9,7 +9,8 @@
 //
 // Usage: npm run test:navigation
 
-import { chromium, Browser, Page, expect } from '@playwright/test';
+import { Browser, Page, expect } from '@playwright/test';
+import { launchBrowser } from './browser.js';
 import { authenticateForDev } from './auth.js';
 
 const BASE_URL = process.env.BASE_URL || 'http://localhost:8080';
@@ -142,7 +143,7 @@ async function testShellInvariants(browser: Browser) {
 
 async function main() {
   console.log('\n=== Navigation & Page Shell Test ===');
-  const browser = await chromium.launch({ headless: true });
+  const browser = await launchBrowser();
   const page = await browser.newPage({
     viewport: { width: 375, height: 812 }, isMobile: true, hasTouch: true,
   });

@@ -8,7 +8,8 @@
 // 4. Creates a reading-log referencing the book
 // 5. Verifies the reading-log appears in the list
 
-import { chromium, Page, Locator, expect } from '@playwright/test';
+import { Page, Locator, expect } from '@playwright/test';
+import { launchBrowser } from './browser.js';
 import { authenticateForDev } from './auth.js';
 
 const BASE_URL = process.env.BASE_URL || 'http://localhost:8080';
@@ -165,7 +166,7 @@ async function createReadingLog(
 async function main() {
   console.log('\n=== Reading CRUD Test ===\n');
 
-  const browser = await chromium.launch({ headless: true });
+  const browser = await launchBrowser();
   const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
 
   try {

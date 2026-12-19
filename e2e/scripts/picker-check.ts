@@ -1,8 +1,8 @@
-import { chromium } from '@playwright/test';
+import { launchBrowser } from './browser.js';
 import { authenticateForDev } from './auth.js';
 const BASE_URL = process.env.BASE_URL || 'http://localhost:8080';
 async function main() {
-  const browser = await chromium.launch({ headless: true });
+  const browser = await launchBrowser();
   const page = await browser.newPage({ viewport: { width: 390, height: 1000 } });
   await authenticateForDev(page, 'justin@jgood.online');
   await page.goto(`${BASE_URL}/app/boulder/session`);

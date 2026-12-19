@@ -6,7 +6,8 @@
 // Captures every page whose shell is being changed, at both widths, so the
 // width/heading differences are directly comparable frame to frame.
 
-import { chromium, Page } from '@playwright/test';
+import { Page } from '@playwright/test';
+import { launchBrowser } from './browser.js';
 import { authenticateForDev } from './auth.js';
 
 const BASE_URL = process.env.BASE_URL || 'http://localhost:8080';
@@ -43,7 +44,7 @@ async function shoot(page: Page, label: string, name: string) {
 }
 
 async function main() {
-  const browser = await chromium.launch({ headless: true });
+  const browser = await launchBrowser();
 
   const mobile = await browser.newPage({
     viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true,

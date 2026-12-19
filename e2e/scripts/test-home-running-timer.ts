@@ -8,7 +8,8 @@
 //
 // Usage: npm run test:home-running-timer
 
-import { chromium, Page, Locator, expect } from '@playwright/test';
+import { Page, Locator, expect } from '@playwright/test';
+import { launchBrowser } from './browser.js';
 import { authenticateForDev } from './auth.js';
 
 const BASE_URL = process.env.BASE_URL || 'http://localhost:8080';
@@ -33,7 +34,7 @@ async function submitHtmxForm(form: Locator, fallbackAction: string) {
 async function main() {
   console.log('\n=== Home Running-Timer Tick Test ===\n');
 
-  const browser = await chromium.launch({ headless: true });
+  const browser = await launchBrowser();
   const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
 
   try {
