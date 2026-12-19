@@ -23,7 +23,7 @@
    exits, and which one is cheaper depends on whether you already know what
    you did:
 
-     'Log <exercise> × <reps>' logs and stops in one action. The ~80% case
+     'Log set' logs and stops in one action. The ~80% case
      (one exercise per set, prefilled from memory) closes in a single tap and
      forgetting to stop is impossible on that path. 'Log + keep timing' is the
      superset variant — the exceptional case pays the extra decision.
@@ -236,9 +236,11 @@
 ;; All form behavior wires up here off data attributes, per `[data-line-form]`
 ;; rather than per id, because the same fields render in the session form and
 ;; in every fragment htmx swaps into a set card: −/+ steppers (weight steps 5
-;; lbs / 2.5 kg, distance 0.1 mi/km or 10 m, by unit), the unit toggles, and
-;; the primary button label ('Log pullup × 12', only where `[data-line-primary]`
-;; marks one).
+;; lbs / 2.5 kg, distance 0.1 mi/km or 10 m, by unit) and the unit toggles.
+;;
+;; The primary button's label is static ('Log set'). It used to echo the
+;; exercise and reps, but both sit directly above it, so the echo repeated
+;; them and needed script to keep it in step.
 ;;
 ;; Unit toggles are keyed by `data-unit-field` so weight and distance each
 ;; drive their own hidden `<field>-unit` input off one code path.
@@ -260,17 +262,12 @@
        var weight=form.querySelector('[name=weight]');
        var distance=form.querySelector('[name=distance]');
        var duration=form.querySelector('[name=duration]');
-       var primary=form.querySelector('[data-line-primary]');
        function unitInput(field){ return form.querySelector('[name='+field+'-unit]'); }
        function unitOf(field){ var i=unitInput(field); return i?i.value:null; }
        function setUnit(field,u){ var i=unitInput(field); if(!i) return; i.value=u;
          form.querySelectorAll('[data-unit-field='+field+']').forEach(function(b){
            var on=b.dataset.unitBtn===u;
            b.classList.toggle('is-on',on); }); }
-       function exLabel(){ if(!sel) return 'exercise';
-         var o=sel.options[sel.selectedIndex]; return o?o.text:'exercise'; }
-       function syncPrimary(){ if(!primary) return;
-         primary.textContent='Log '+exLabel()+' \\u00d7 '+(parseInt(reps.value,10)||0); }
        if(sel){ sel.addEventListener('change',function(){
          var mem=memOf();
          if(mem){ var m=mem[sel.value]||{};
@@ -279,8 +276,7 @@
            setUnit('weight',m.unit||'lbs');
            if(distance) distance.value=(m.distance!=null?m.distance:dDistance);
            setUnit('distance',m['distance-unit']||'miles');
-           if(duration) duration.value=(m.duration!=null?m.duration:0); }
-         syncPrimary(); }); }
+           if(duration) duration.value=(m.duration!=null?m.duration:0); } }); }
        form.querySelectorAll('[data-unit-btn]').forEach(function(b){
          b.addEventListener('click',function(){
            setUnit(b.dataset.unitField,b.dataset.unitBtn); }); });
@@ -294,10 +290,7 @@
            else if(name==='duration') step=5;
            var min=(name==='reps')?1:0;
            i.value=Math.max(min,Math.round(((parseFloat(i.value)||0)+dir*step)*100)/100);
-           i.dispatchEvent(new Event('input',{bubbles:true}));
-           syncPrimary(); }); });
-       if(reps) reps.addEventListener('input',syncPrimary);
-       syncPrimary();
+           i.dispatchEvent(new Event('input',{bubbles:true})); }); });
      }
      function initLineForms(root){
        (root||document).querySelectorAll('[data-line-form]').forEach(initLineForm);
@@ -444,8 +437,7 @@
     (stepper-ctrl "duration" (str (or duration default-duration)))]])
 
 (defn- log-form
-  "The main log form: shared line fields and a primary button that names its
-   payload ('Log pullup × 12').
+  "The main log form: shared line fields and a static 'Log set' primary.
 
    `action` decides what the primary submit means. Against the session it
    lands the line in the running set and closes it — or backfills an
@@ -453,11 +445,8 @@
    line, because that set's clock is already stopped and correct."
   [{:keys [action superset? stop-set?]} exercises memory ctx]
   (let [{:keys [by-exercise last]} memory
-        ex-by-id (into {} (map (juxt :xt/id identity)) exercises)
-        sel-id   (or last (some-> exercises first :xt/id))
-        sel-ex   (get ex-by-id sel-id)
-        m        (get by-exercise sel-id)
-        reps     (or (:reps m) default-reps)]
+        sel-id (or last (some-> exercises first :xt/id))
+        m      (get by-exercise sel-id)]
     (biff/form
      {:id "wk-line-form" :data-line-form true
       :action action, :method "post"
@@ -467,7 +456,7 @@
       :data-default-distance default-distance}
      (line-fields {:field-name    session-field-name
                    :exercise-id   sel-id
-                   :reps          reps
+                   :reps          (or (:reps m) default-reps)
                    :weight        (or (:weight m) default-weight)
                    :unit          (or (:unit m) "lbs")
                    :distance      (or (:distance m) default-distance)
@@ -476,10 +465,10 @@
                    :exercises     exercises}
                   ctx)
      [:div.flex.flex-col.gap-2.mt-4
-      [:button (cond-> {:id "wk-log-primary" :data-line-primary true :type "submit"
+      [:button (cond-> {:id "wk-log-primary" :type "submit"
                         :class "sd-btn sd-btn-primary w-full py-3 whitespace-normal break-words overflow-hidden"}
                  stop-set? (assoc :name "stop-set" :value "true"))
-       (str "Log " (:exercise/label sel-ex) " × " reps)]
+       "Log set"]
       (when superset?
         [:button {:type "submit"
                   :class "sd-btn w-full"}
@@ -582,8 +571,8 @@
                    :stop-set? (not= mode :stopped)}
                   exercises memory ctx)]
 
-       ;; Guarded because log-form's primary button names the selected exercise
-       ;; ("Log pullup × 12") and would render empty with none to select.
+       ;; Guarded because log-form needs an exercise to preselect; with none,
+       ;; the picker is empty and there is nothing to log.
        :else
        [:div.space-y-2 {:id log-region-id}
         [:p.text-sm.text-gray-400 "No exercises yet."]

@@ -232,7 +232,8 @@
     (testing "the full page fills the form, defaulting from the memory"
       (let [html (render [] [] true)]
         (is (= #{:exercises :memory} (set @reads)))
-        (is (re-find #"Log Squat" html))
+        (is (re-find #"id=\"wk-log-primary\"" html))
+        (is (re-find #"<option[^>]*selected[^>]*>Squat</option>" html))
         (is (not (re-find #"hx-select-oob" html)))))
     (testing "with lines, the shell keeps the form and defers only the memory"
       (let [set-id (random-uuid)
@@ -245,5 +246,6 @@
                              (t/instant "2026-11-02T12:02:00Z")}]
                            false)]
         (is (= [:exercises] @reads))
-        (is (re-find #"Log Squat" html))
+        (is (re-find #"id=\"wk-log-primary\"" html))
+        (is (re-find #"<option[^>]*selected[^>]*>Squat</option>" html))
         (is (re-find #"hx-select-oob=\"#wk-memory\"" html))))))

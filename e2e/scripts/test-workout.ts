@@ -117,7 +117,7 @@ async function main() {
       .first().innerText();
     expect(stoppedClock).toMatch(/^\d+:\d\d$/);
     await expect(page.locator('#wk-form-card')).not.toHaveClass(/hidden/);
-    await expect(page.locator('#wk-log-primary')).toContainText(`Log ${exercise}`);
+    await expect(page.locator('#wk-log-primary')).toHaveText('Log set');
     await expect(page.getByRole('button', { name: 'Skip — start next set' })).toBeVisible();
     await capture(page, '03-stopped-set');
 
