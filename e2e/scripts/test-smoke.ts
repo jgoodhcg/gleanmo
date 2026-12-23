@@ -149,6 +149,7 @@ async function main() {
       { path: '/app/crud/boulder-session', label: 'boulder-sessions' },
       { path: '/app/crud/boulder-attempt', label: 'boulder-attempts' },
       { path: '/app/crud/goal', label: 'goals' },
+      { path: '/app/crud/life-event', label: 'life-events' },
     ];
 
     console.log('\n4. CRUD list pages...');
@@ -167,6 +168,7 @@ async function main() {
       { path: '/app/crud/form/mood-log/new', label: 'new-mood-log-form' },
       { path: '/app/crud/form/exercise-set/new', label: 'new-exercise-set-form' },
       { path: '/app/crud/form/boulder-attempt/new', label: 'new-boulder-attempt-form' },
+      { path: '/app/crud/form/life-event/new', label: 'new-life-event-form' },
       { path: '/app/goals/new', label: 'new-goal-editor' },
     ];
 
@@ -193,6 +195,12 @@ async function main() {
     await expect(page.locator('#bc-event-form').getByLabel('Label')).toBeVisible();
     await page.getByRole('button', { name: 'Close', exact: true }).click();
     await expect(page.locator('#bc-modal')).toBeHidden();
+
+    // ── 6b. Life-in-weeks calendar (roadmap/113, experimental) ──
+    console.log('\n6b. Life-in-weeks calendar...');
+    await loadPage(page, '/app/calendar/life', 'calendar-life');
+    await assertSidebar(page, 'calendar-life');
+    await expect(page.locator('h1:has-text("Life in Weeks")')).toBeVisible({ timeout: 5000 });
 
     // ── 7. Reading-log timer page ──
     console.log('\n7. Reading-log timer page...');

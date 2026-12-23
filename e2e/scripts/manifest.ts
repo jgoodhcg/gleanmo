@@ -65,6 +65,7 @@ export const MANIFEST_ROUTES: ManifestRoute[] = [
   { slug: 'today',     path: '/app/task/today', group: 'surfaces', waitForSelector: '#today-quick-add' },
   { slug: 'focus',     path: '/app/task/focus', group: 'surfaces' },
   { slug: 'calendar',  path: '/app/calendar/year', group: 'surfaces', settleMs: 800 },
+  { slug: 'calendar-life', path: '/app/calendar/life', group: 'surfaces' },
   { slug: 'timers',    path: '/app/timers',     group: 'surfaces', waitForSelector: '#recent-logs-section' },
 
   // ── Dashboards ───────────────────────────────────────────────────────

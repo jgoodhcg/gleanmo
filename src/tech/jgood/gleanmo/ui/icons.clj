@@ -496,6 +496,7 @@
    :mood-log         smile
    :bm-log           droplet
    :calendar-event   calendar
+   :life-event       calendar-days
    :goal             flag})
 
 (defn entity-icon

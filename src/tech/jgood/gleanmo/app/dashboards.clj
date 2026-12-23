@@ -51,6 +51,9 @@
      (dashboard-card "Goals"
                      "Targets, weekly rhythms, and books to finish, from your logs"
                      "/app/goals" :goal "text-sd-a1t")
+     (dashboard-card "Life in Weeks"
+                     "Your whole life as a grid of weeks, with eras and milestones (experimental)"
+                     "/app/calendar/life" icons/calendar-days "text-sd-a2t")
      (dashboard-card "Retire / Restore Problems"
                      "Bulk-manage which problems are on the wall"
                      "/app/boulder/problems" :boulder-problem "text-sd-a3t")]
@@ -65,6 +68,8 @@
                      "/app/crud/meditation" :meditation "text-sd-a1t")
      (dashboard-card "Medications" "Medications and dosages"
                      "/app/crud/medication" :medication "text-sd-a2t")
+     (dashboard-card "Life Events" "Broad eras and milestones for the life calendar"
+                     "/app/crud/life-event" :life-event "text-sd-a2t")
      (dashboard-card "Locations" "Places where activities happen"
                      "/app/crud/location" :location "text-sd-a3t")
      (dashboard-card "Projects" "Time tracking projects"

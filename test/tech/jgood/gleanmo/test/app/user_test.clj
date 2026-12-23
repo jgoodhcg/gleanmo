@@ -82,7 +82,23 @@
           (edit! {:email "initial@example.com" :time-zone "UTC"})
           (let [updated-user (stored-user node user-id)]
             (is (false? (:user/show-sensitive updated-user)))
-            (is (false? (:user/show-archived updated-user)))))))))
+            (is (false? (:user/show-archived updated-user)))))
+
+        (testing "birth date is set, left alone when absent, and cleared when blank"
+          (edit! {:email "initial@example.com" :time-zone "UTC"
+                  :birth-date "1990-01-15"})
+          (is (= (java.time.LocalDate/parse "1990-01-15")
+                 (:user/birth-date (stored-user node user-id))))
+          (edit! {:email "initial@example.com" :time-zone "UTC"
+                  :birth-date "not-a-date"})
+          (is (= (java.time.LocalDate/parse "1990-01-15")
+                 (:user/birth-date (stored-user node user-id))))
+          (edit! {:email "initial@example.com" :time-zone "UTC"})
+          (is (= (java.time.LocalDate/parse "1990-01-15")
+                 (:user/birth-date (stored-user node user-id))))
+          (edit! {:email "initial@example.com" :time-zone "UTC"
+                  :birth-date ""})
+          (is (not (contains? (stored-user node user-id) :user/birth-date))))))))
 
 (deftest email-change-verification-test
   (with-open [node (test-xtdb-node [])]

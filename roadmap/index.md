@@ -114,6 +114,7 @@ PWA notification scaffolding does not establish working reminder delivery.
 
 ### Draft
 
+- [113-memento-mori-calendar.md](./113-memento-mori-calendar.md) - Experimental life-in-weeks page (`/app/calendar/life`): 90×52 week grid from `user/birth-date`, with a proposed `life-event` schema (milestones by `day`, periods by `beginning`/`end`) drawn as colored spans and markers; draft built in a worktree for review
 - [112-soft-event-times.md](./112-soft-event-times.md) - Calendar events whose beginning and end each carry a range of possible times until the user sets the actual times after the event; schema, visualization, and iCal mapping to be designed
 - [111-spacedash-accessible-coloring.md](./111-spacedash-accessible-coloring.md) - Colorblind-safe palette preset(s), optional high-contrast / OS contrast support, and WCAG contrast verification for Spacedash v1
 - [110-appearance-on-user.md](./110-appearance-on-user.md) - Store appearance (mode, palette, frame) on the user record so it follows the account across devices and the iOS PWA/Safari storage split; optional per-device override is an open question

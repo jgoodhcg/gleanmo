@@ -10,6 +10,9 @@
        [:user/joined-at :instant]
        [:user/email :string]
        [:user/time-zone {:optional true} :string]
+       ;; Anchors the life-in-weeks calendar (roadmap/113). A local date, not
+       ;; an instant: a birthday has no time zone worth recording.
+       [:user/birth-date {:optional true} :local-date]
        [:user/current-location-id {:optional true} :location/id]
        [:user/show-sensitive {:optional true} :boolean]
        [:user/show-archived {:optional true} :boolean]

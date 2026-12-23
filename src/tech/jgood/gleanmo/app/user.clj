@@ -134,16 +134,33 @@
                    :user/pending-email-failed-attempts 0}))
           "code-sent"))))
 
+(defn- birth-date-field
+  "The `:user/birth-date` change for the posted form, or nil to leave it
+   alone. Blank clears it; an unparseable value is ignored rather than
+   failing the whole account save. Absent from `params` (an older form or
+   another caller) means untouched."
+  [params]
+  (when (contains? params :birth-date)
+    (let [v (some-> (:birth-date params) str str/trim)]
+      (if (str/blank? v)
+        {:user/birth-date :db/dissoc}
+        (when-let [d (try (java.time.LocalDate/parse v)
+                          (catch java.time.format.DateTimeParseException _
+                            nil))]
+          {:user/birth-date d})))))
+
 (defn edit!
   "Save the account form. Settings save immediately; a changed email is
    only recorded as pending until the code sent to it is verified."
   [{:keys [biff/db params authorized.user/id], :as ctx}]
   (let [current-email (:user/email (queries/get-entity-by-id db id))
         new-email     (biff/normalize-email (:email params))
-        other-fields  {:user/time-zone      (:time-zone params),
-                       :user/show-sensitive (param-true? (:show-sensitive params)),
-                       :user/show-archived  (param-true? (:show-archived params)),
-                       :user/show-bm-logs   (param-true? (:show-bm-logs params))}
+        other-fields  (merge
+                       {:user/time-zone      (:time-zone params),
+                        :user/show-sensitive (param-true? (:show-sensitive params)),
+                        :user/show-archived  (param-true? (:show-archived params)),
+                        :user/show-bm-logs   (param-true? (:show-bm-logs params))}
+                       (birth-date-field params))
         changed?      (and (some? new-email)
                            (not= new-email (biff/normalize-email current-email)))]
     (if changed?
@@ -303,7 +320,7 @@
 (defn edit-form
   [{:keys [biff/db authorized.user/id params], :as ctx}]
   (let [{:user/keys [email time-zone show-sensitive show-archived show-bm-logs
-                     pending-email]
+                     pending-email birth-date]
          :as user}
         (queries/get-entity-by-id db id)
         time-zone      (or time-zone (t/zone "UTC"))
@@ -353,6 +370,18 @@
 
           [:div.my-4
            (time-zone-select time-zone)]
+
+          [:div.my-4
+           [:label.form-label {:for "birth-date"} "Birth date"]
+           [:div.mt-2
+            [:input.form-input
+             {:type                "date",
+              :id                  "birth-date",
+              :name                "birth-date",
+              :value               (some-> birth-date str),
+              :data-original-value (str birth-date)}]]
+           [:p.mt-1.text-xs.text-secondary
+            "Used only for the life-in-weeks calendar. Leave empty to hide it."]]
 
           [:div.my-4
            [:h3.form-label.mb-2 "Privacy Settings"]

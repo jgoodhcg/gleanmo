@@ -1652,3 +1652,75 @@ input.choices__input {
   border: 2px solid var(--sd-a3) !important;
   border-radius: 14px !important;
 }
+
+/* Life in weeks (roadmap/113-memento-mori-calendar.md, experimental draft).
+   A heatmap-family grid (system.md, Information → Heatmap): square cells,
+   2px radius, --sd-row for empty weeks, the current week outlined in ink.
+   Draft deviation pending a system.md decision: lived weeks use a neutral
+   --sd-sub mix, and period weeks use the category's accent instead of a1
+   opacity steps. Cells are terse <i> elements because a 90-year grid is
+   4,680 of them. Nothing here blinks: the current week is not "running". */
+.sd-life-row {
+  display: grid;
+  grid-template-columns: 1.75rem repeat(52, minmax(0, 1fr));
+  gap: 2px;
+  align-items: center;
+}
+.sd-life-row + .sd-life-row { margin-top: 2px; }
+.sd-life-row.decade { margin-top: 8px; }
+.sd-life-age {
+  font-family: var(--sd-cond);
+  font-weight: 600;
+  font-size: 11px;
+  line-height: 1;
+  color: var(--sd-sub);
+  text-align: right;
+  padding-right: 4px;
+  font-variant-numeric: tabular-nums;
+}
+.sd-life-row > i {
+  display: block;
+  position: relative;
+  aspect-ratio: 1;
+  border-radius: 2px;
+  background: var(--sd-row);
+}
+.sd-life-row > i.l { background: color-mix(in oklab, var(--sd-sub) 55%, var(--sd-bg)); }
+.k-place        { --k: var(--sd-a3); }
+.k-education    { --k: var(--sd-a2); }
+.k-work         { --k: var(--sd-a1); }
+.k-relationship { --k: var(--sd-a4); }
+.k-other        { --k: var(--sd-sub); }
+.sd-life-row > i.k   { background: var(--k); }
+.sd-life-row > i.k.f { background: color-mix(in oklab, var(--k) 40%, var(--sd-bg)); }
+.sd-life-row > i.c {
+  outline: 2px solid var(--sd-ink);
+  z-index: 1;
+}
+.sd-life-row > i.m::after,
+.sd-life-swatch.m::after {
+  content: "";
+  position: absolute;
+  inset: 25%;
+  border-radius: 999px;
+  background: var(--sd-ink);
+}
+.sd-life-swatch {
+  position: relative;
+  display: inline-block;
+  flex: none;
+  width: 12px;
+  height: 12px;
+  border-radius: 2px;
+  background: var(--k, var(--sd-row));
+}
+@media (max-width: 767px) {
+  .sd-life-row {
+    grid-template-columns: 1.25rem repeat(52, minmax(0, 1fr));
+    gap: 1px;
+  }
+  .sd-life-row + .sd-life-row { margin-top: 1px; }
+  .sd-life-row.decade { margin-top: 5px; }
+  .sd-life-row > i { border-radius: 1px; }
+  .sd-life-row > i.c { outline-width: 1px; }
+}

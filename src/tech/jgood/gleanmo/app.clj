@@ -24,6 +24,8 @@
    [tech.jgood.gleanmo.app.mood-log :as mood-log]
    [tech.jgood.gleanmo.app.symptom-episode :as symptom-episode]
    [tech.jgood.gleanmo.app.symptom-log :as symptom-log]
+   [tech.jgood.gleanmo.app.life-calendar :as life-calendar]
+   [tech.jgood.gleanmo.app.life-event :as life-event]
    [tech.jgood.gleanmo.app.location :as location]
    [tech.jgood.gleanmo.app.medication :as medication]
    [tech.jgood.gleanmo.app.medication-history :as med-history]
@@ -73,6 +75,7 @@
     :location
     :ical-url
     :calendar-event
+    :life-event
     :project
     :project-log
     :book-source
@@ -581,6 +584,7 @@
 
             cruddy/crud-routes
             calendar-event/crud-routes
+            life-event/crud-routes
             habit/crud-routes
             habit-log/crud-routes
             habit-log/viz-routes
@@ -701,5 +705,6 @@
             ["/calendar/year" {:get calendar/year-calendar}]
             ["/calendar/event-form" {:get calendar/big-calendar-event-form}]
             ["/calendar/events" {:post calendar/big-calendar-create-event!}]
+            ["/calendar/life" {:get life-calendar/life-calendar-page}]
             ;;
             ]})

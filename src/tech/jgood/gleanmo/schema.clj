@@ -2,6 +2,7 @@
   (:require [tick.core :as t]
             [tech.jgood.gleanmo.schema.api-token-schema :as ats]
             [tech.jgood.gleanmo.schema.activity-observation-schema :as aos]
+            [tech.jgood.gleanmo.schema.life-event-schema :as les]
             [tech.jgood.gleanmo.schema.location-schema :as ls]
             [tech.jgood.gleanmo.schema.user-schema :as us]
             [tech.jgood.gleanmo.schema.habit-schema :as hs]
@@ -62,6 +63,7 @@
    :medication-log/id   :uuid
    :ical-url/id         :uuid
    :calendar-event/id   :uuid
+   :life-event/id       :uuid
    :project/id          :uuid
    :project-log/id      :uuid
    :book-source/id      :uuid
@@ -93,6 +95,7 @@
    :medication-log      meds/medication-log
    :ical-url            is/ical-url
    :calendar-event      ces/calendar-event
+   :life-event          les/life-event
    :exercise            es/exercise
    :exercise-session    es/exercise-session
    :exercise-set        es/exercise-set

@@ -14,7 +14,8 @@
   "Entity keys with write-time rules, and the attributes whose change on an
    update requires re-checking. `:all` means any update."
   {:goal          :all
-   :exercise-line #{:exercise-line/duration-seconds}})
+   :exercise-line #{:exercise-line/duration-seconds}
+   :life-event    :all})
 
 (defn needs-check?
   "Whether a create or an update touching `data` must be checked."
@@ -39,6 +40,27 @@
                         [k ["Some selected records are unavailable."]]))))))
         registry/sources))
 
+(defn life-event-errors
+  "Errors for a life event whose dates do not describe exactly one milestone
+   (`day`) or one period (`beginning`, optional `end`). See
+   `schema/life_event_schema.clj`."
+  [doc]
+  (let [{:life-event/keys [day beginning end]} doc]
+    (cond
+      (and day beginning)
+      {:life-event/day ["Use a day for a milestone or a beginning for a period, not both."]}
+
+      (and end (nil? beginning))
+      {:life-event/end ["An end needs a beginning."]}
+
+      (and (nil? day) (nil? beginning))
+      {:life-event/beginning ["Set a day (milestone) or a beginning (period)."]}
+
+      (and end beginning (.isBefore ^java.time.LocalDate end beginning))
+      {:life-event/end ["End must not be before the beginning."]}
+
+      :else {})))
+
 (defn write-errors
   "`{field-key [message ...]}` for the complete document `doc` of
    `entity-key`; empty when the write may proceed."
@@ -56,5 +78,8 @@
         {:exercise-line/duration-seconds
          ["Duration must be a positive number of seconds."]}
         {}))
+
+    :life-event
+    (life-event-errors doc)
 
     {}))

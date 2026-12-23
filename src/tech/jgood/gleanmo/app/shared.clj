@@ -299,6 +299,7 @@
      (sidebar-link uri "/app/goals" (icons/entity-icon :goal) "goals")
      (pinned-goal-links ctx user-id settings)
      (sidebar-link uri "/app/calendar/year" (icons/calendar-days) "calendar (year)")
+     (sidebar-link uri "/app/calendar/life" (icons/calendar-days) "life in weeks")
      (sidebar-link uri "/app/dashboards/stats" (icons/chart-column) "stats & charts")
      (sidebar-link uri "/app/stats/medication-history"
                    (icons/entity-icon :medication-log)
