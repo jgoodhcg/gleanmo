@@ -4,7 +4,7 @@
    [com.biffweb :as biff]
    [tech.jgood.gleanmo.app.deferred :as deferred]
    [tech.jgood.gleanmo.app.layout :as layout]
-   [tech.jgood.gleanmo.app.shared :refer [get-user-time-zone]]
+   [tech.jgood.gleanmo.app.shared :as shared :refer [get-user-time-zone]]
    [tech.jgood.gleanmo.db.mutations :as mutations]
    [tech.jgood.gleanmo.db.queries :as queries]
    [tech.jgood.gleanmo.schema.utils :as schema-utils]
@@ -60,9 +60,11 @@
                       (vec (timer-routes/fetch-completed-logs ctx config 5))))))
 
 (defn- combined-active-section
-  "All running timers across types, wrapped for the 30s HTMX poll that keeps
-   elapsed times moving. Every action that changes these cards navigates, so
-   the poll is the only reason this needs an endpoint of its own."
+  "All running timers across types, wrapped for the HTMX poll that keeps
+   elapsed times moving and picks up timers started or stopped on another
+   device (see `shared/live-refresh-trigger`). Every action that changes
+   these cards navigates, so the poll is the only reason this needs an
+   endpoint of its own."
   [ctx sections locations]
   (let [cards (for [{:keys [config parents active]} sections
                     timer active]
@@ -73,7 +75,7 @@
     [:div
      {:id "active-timers-section"
       :hx-get "/app/timers/active"
-      :hx-trigger "every 30s"
+      :hx-trigger shared/live-refresh-trigger
       :hx-swap "outerHTML"}
      (if (seq cards)
        [:div.space-y-4 cards]

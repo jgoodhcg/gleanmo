@@ -155,6 +155,44 @@ async function main() {
     await expect(page.locator(`text=${projectLabel}`)).toHaveCount(0);
     console.log('  [✓] One-click stop ended the timer log and returned to Home');
 
+    // A second browser context sharing the session stands in for another device. Its
+    // Home must follow timers started and stopped elsewhere without a reload:
+    // the strip refreshes when the tab becomes visible again (and every 30s).
+    console.log('\n7c. Following changes made on another device...');
+    const otherContext = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+    await otherContext.addCookies(await page.context().cookies());
+    const other = await otherContext.newPage();
+    await other.goto(`${BASE_URL}/app`, { waitUntil: 'networkidle' });
+    await expect(other.locator('text=2 active').first()).toBeVisible({ timeout: 10000 });
+    const refreshOther = () =>
+      other.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+
+    await page.goto(`${BASE_URL}/app/timer/project-log`, { waitUntil: 'networkidle' });
+    await page.locator('button:has-text("Start Timer")').first().click();
+    await page.waitForLoadState('networkidle');
+    await refreshOther();
+    await expect(other.locator('text=3 active').first()).toBeVisible({ timeout: 10000 });
+    await expect(other.locator(`text=${projectLabel}`).first()).toBeVisible();
+    console.log('  [✓] Timer started elsewhere appeared');
+
+    const otherElapsed = other.locator('[data-epoch-ms]').first();
+    const before = (await otherElapsed.textContent())?.trim() ?? '';
+    await other.waitForTimeout(2500);
+    const after = (await otherElapsed.textContent())?.trim() ?? '';
+    if (!after || after === '…' || after === before) {
+      throw new Error(`Elapsed did not tick after refresh ("${before}" -> "${after}").`);
+    }
+    console.log('  [✓] Refreshed strip still ticks');
+
+    await page.goto(`${BASE_URL}/app`, { waitUntil: 'networkidle' });
+    await page.getByRole('link', { name: `End session: ${projectLabel}` }).click();
+    await page.waitForLoadState('networkidle');
+    await refreshOther();
+    await expect(other.locator('text=2 active').first()).toBeVisible({ timeout: 10000 });
+    await expect(other.locator(`text=${projectLabel}`)).toHaveCount(0);
+    console.log('  [✓] Timer stopped elsewhere disappeared');
+    await otherContext.close();
+
     console.log('\n8. Checking the timeline at 320px...');
     await page.setViewportSize({ width: 320, height: 720 });
     await page.emulateMedia({ colorScheme: 'dark' });

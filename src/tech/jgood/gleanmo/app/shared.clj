@@ -458,18 +458,35 @@
 ;; Shared because three screens render running timers — the workout session,
 ;; the bouldering session, and the home overview's "Running now" strip — and
 ;; they should agree on the format.
+;;
+;; One page-wide interval re-queries the DOM on each tick rather than binding
+;; an interval per element: regions that poll (Home's Running now, the timers
+;; workspace) swap their markup in again and again, and per-element intervals
+;; would pile up on detached nodes with every swap. Running the script again
+;; only renders immediately; the interval is started once.
 (def tick-script
-  "document.querySelectorAll('[data-epoch-ms]').forEach(function (el) {
-     function render() {
+  "(function () {
+     function render(el) {
        var s = Math.max(0, Math.floor((Date.now() - Number(el.dataset.epochMs)) / 1000));
        var m = Math.floor(s / 60);
        el.textContent = el.dataset.fmt === 'session'
          ? (s < 60 ? s + 's' : m < 60 ? m + ' min' : Math.floor(m / 60) + 'h ' + (m % 60) + 'm')
          : m + ':' + String(s % 60).padStart(2, '0');
      }
-     render();
-     setInterval(render, 1000);
-   });")
+     function renderAll() {
+       document.querySelectorAll('[data-epoch-ms]').forEach(render);
+     }
+     renderAll();
+     if (!window.gleanmoTickInterval) {
+       window.gleanmoTickInterval = setInterval(renderAll, 1000);
+     }
+   })();")
+
+(def live-refresh-trigger
+  "hx-trigger for a region showing running timers that another device can
+   change: poll every 30s, and refresh at once when the tab becomes visible
+   again, since a backgrounded or sleeping phone tab barely polls at all."
+  "every 30s, visibilitychange[document.visibilityState=='visible'] from:document")
 
 (defn epoch-ms
   "An instant as a millisecond epoch string, for a data-epoch-ms attribute."

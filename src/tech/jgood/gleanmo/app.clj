@@ -641,6 +641,7 @@
             ["/overview/stats" {:get overview/stats-fragment}]
             ["/overview/events" {:get overview/upcoming-events-fragment}]
             ["" {:get root}]
+            ["/running-now" {:get home-shortcuts/running-now-fragment}]
             ["/timeline" {:get timeline}]
             ["/log" {:get log-hub}]
             ["/more" {:get more-page}]

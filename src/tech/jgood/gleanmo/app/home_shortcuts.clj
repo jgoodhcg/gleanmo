@@ -14,6 +14,7 @@
    [tech.jgood.gleanmo.app.shared :as shared]
    [tech.jgood.gleanmo.db.queries :as db]
    [tech.jgood.gleanmo.db.relation-labels :as rel]
+   [tech.jgood.gleanmo.ui :as ui]
    [tech.jgood.gleanmo.ui.icons :as icons]))
 
 (def ^:private page-shortcuts
@@ -28,9 +29,26 @@
    (map shared/shortcut-link items)])
 
 (defn- running-now
+  "The Running now strip in a wrapper that stays on the page even when
+   nothing runs, so its poll can pick up a timer started or stopped on
+   another device (see `shared/live-refresh-trigger`). Hidden while empty so
+   the column's spacing is the same as when the strip was absent."
   [ctx]
-  (let [ctx (assoc ctx ::rel/rel-cache (atom {}))]
-    (overview/render-active-timers ctx (overview/active-timer-summaries ctx))))
+  (let [ctx    (assoc ctx ::rel/rel-cache (atom {}))
+        timers (overview/active-timer-summaries ctx)]
+    [:div {:id         "home-running-now"
+           :hidden     (empty? timers)
+           :hx-get     "/app/running-now"
+           :hx-trigger shared/live-refresh-trigger
+           :hx-swap    "outerHTML"}
+     (overview/render-active-timers ctx timers)]))
+
+(defn running-now-fragment
+  "GET /app/running-now — Home's Running now strip, re-rendered for its poll."
+  [ctx]
+  {:status  200
+   :headers {"Content-Type" "text/html"}
+   :body    (ui/fragment (running-now ctx))})
 
 (defn- pinned-goals-skeleton
   [ctx]
