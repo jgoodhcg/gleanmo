@@ -53,7 +53,8 @@ Each test uses a **unique email** (typically with `Date.now()` suffix) to get an
 Each test file follows the same pattern:
 
 ```typescript
-import { chromium, Page, expect } from '@playwright/test';
+import { Page, expect } from '@playwright/test';
+import { launchBrowser } from './browser.js';
 import { authenticateForDev } from './auth.js';
 
 const BASE_URL = process.env.BASE_URL || 'http://localhost:8080';
@@ -61,7 +62,7 @@ const BASE_URL = process.env.BASE_URL || 'http://localhost:8080';
 async function captureScreenshot(page: Page, name: string) { ... }
 
 async function main() {
-  const browser = await chromium.launch({ headless: true });
+  const browser = await launchBrowser();
   const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
   try {
     // test steps...
@@ -77,6 +78,13 @@ async function main() {
 
 main();
 ```
+
+### Color Scheme
+
+Tests and screenshots render in **dark mode** by default.
+Always open the browser with `launchBrowser()` from `scripts/browser.ts`; `chromium.launch()` renders light.
+Set `E2E_COLOR_SCHEME=light` to run a script in light mode.
+A test that checks theme behavior can call `page.emulateMedia({ colorScheme })` itself.
 
 ### HTMX Form Submission
 
@@ -157,6 +165,7 @@ failure. See `roadmap/027-screenshot-runner.md` for the full design.
 e2e/
   scripts/
     auth.ts              # Shared authenticateForDev() helper
+    browser.ts           # Shared launchBrowser() helper (dark mode by default)
     screenshot.ts        # Standalone one-route screenshot utility
     manifest.ts          # Canonical route manifest for series capture
     shot-manifest.ts     # Series capture runner (writes timestamped dir + metadata)

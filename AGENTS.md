@@ -370,6 +370,11 @@ Testing philosophy
 - When work touches UI, run `just e2e-shot-series` before edits under `AGENT_BLUEPRINT.md` `[BP-WF-VISUAL]`.
 - Unit tests for logic and compilation verification; avoid brittle tests.
 - E2E for user-facing flows and UI changes.
+- **Dark mode is the default for every e2e test, screenshot, and series capture.**
+  - When a script opens a browser, use `launchBrowser()` from `e2e/scripts/browser.ts`. Playwright's own `chromium.launch()` renders the app in light mode.
+  - When you inspect the UI through any other browser tool, set `prefers-color-scheme: dark` before taking a screenshot.
+  - Before reporting visual results, open the images and confirm that they show the dark theme.
+  - Capture light mode only when the user asks or the change affects light-mode styling. Capture it in addition to dark, with `E2E_COLOR_SCHEME=light`. Both runs write the same filenames, so copy the dark images elsewhere first.
 - Before/after screenshots for UI changes: run the relevant `just e2e-test <name>`
   suite **before** starting edits, then again **after**, using the
   `SCREENSHOT_PHASE` env var to prefix filenames:
