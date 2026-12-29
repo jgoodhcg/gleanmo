@@ -84,7 +84,9 @@ Pure functions over `LocalDate`, covered by `test/tech/jgood/gleanmo/test/life_c
  [:life-event/day       {:optional true, :crud/priority 3} :local-date] ; milestone
  [:life-event/beginning {:optional true, :crud/priority 4} :local-date] ; period
  [:life-event/end       {:optional true, :crud/priority 5} :local-date] ; period, absent while ongoing
- [:life-event/notes     {:optional true, :crud/priority 6} :string]
+ [:life-event/color     {:optional true, :crud/clearable true, :crud/priority 6} ; override
+  [:enum :red :orange :yellow :green :cyan :blue :violet :pink]]
+ [:life-event/notes     {:optional true, :crud/priority 7} :string]
  [:life-event/sensitive {:optional true} :boolean]]
 ```
 
@@ -103,6 +105,7 @@ Field-by-field rationale:
 | `category` | Drives the color of a period. Five members, because the palette has four accents (a1–a4) plus `--sd-sub`, and `warn` is reserved for running and destructive states. | `calendar-event/color-neon` gives events a color, but as a raw color choice. A category says what the event *is*, and the color follows from it. |
 | `day` | A milestone is a point event, so it gets one field. `:local-date` because life events are remembered to the day or coarser, and an instant would invent a time of day and a zone nobody recorded. | `nutrition-day/day` and `activity-observation/day` (date-only point fields) |
 | `beginning` / `end` | A period is an interval. An absent `end` means ongoing, the same way an open `calendar-event` or a `symptom-episode` without an end reads. | AGENTS.md: `beginning`/`end` for intervals (`symptom-episode/beginning`, `calendar-event/beginning`) |
+| `color` | Optional override, approved by the user on 2026-12-28. It recolors a period, or a milestone's dot; empty means the category color (period) or ink (milestone). Named colors, because each has a light and a dark shade that stays readable. | `calendar-event/color-neon` (named color enum, without the `-neon` suffix) |
 | `notes` | Free text. | `location/notes`, `symptom-episode/notes` |
 | `sensitive` | Some eras are private (a relationship, a health period). The existing sensitive filter hides them unless the user opts in. | `location/sensitive`, `calendar-event/sensitive`; filtered by `all-for-user-query` |
 

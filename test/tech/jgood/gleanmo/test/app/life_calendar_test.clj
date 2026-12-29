@@ -73,6 +73,24 @@
           (is (str/includes? page "Example Milestone"))
           (is (str/includes? page "Periods"))
           (is (str/includes? page "Milestones"))))
+      (testing "without an override, no named color is used"
+        (is (not (re-find #"mk-|k-green" (html (ctx node user-id))))))
+      (create-event! node user-id {:life-event/label     "Example Job"
+                                   :life-event/category  :work
+                                   :life-event/color     :green
+                                   :life-event/beginning (LocalDate/parse "2012-01-01")
+                                   :life-event/end       (LocalDate/parse "2013-01-01")})
+      (create-event! node user-id {:life-event/label    "Example Award"
+                                   :life-event/category :other
+                                   :life-event/color    :pink
+                                   :life-event/day      (LocalDate/parse "2016-06-01")})
+      (testing "a color override replaces the default in the grid and list"
+        (let [page (html (ctx node user-id))]
+          (is (re-find #"<i [^>]*k-green" page))
+          (is (re-find #"<i [^>]*mk-pink" page))
+          (is (re-find #"sd-life-swatch[^>]*k-green|k-green[^>]*sd-life-swatch" page))
+          (is (re-find #"sd-life-swatch[^>]*mk-pink|mk-pink[^>]*sd-life-swatch" page))
+          (is (not (str/includes? page "k-work")))))
       (testing "the write rules reject an event with both shapes"
         (is (thrown? clojure.lang.ExceptionInfo
                      (create-event! node user-id

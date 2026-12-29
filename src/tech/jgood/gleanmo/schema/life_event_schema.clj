@@ -12,6 +12,11 @@
    distinct category would have to repeat a color."
   [:enum :place :education :work :relationship :other])
 
+(def color-enum
+  "Named colors that can override a life event's default color. Each has a
+   light and a dark shade (`--sd-ev-*` in resources/tailwind.css)."
+  [:enum :red :orange :yellow :green :cyan :blue :violet :pink])
+
 ;; A life event is either a milestone or a period, and the stored attributes
 ;; say which. There is no `kind` enum: the positive fact is the field that is
 ;; present (the same argument as roadmap/112's soft-edge ranges).
@@ -54,5 +59,13 @@
      :crud/label  "End (period)",
      :crud/description "Leave empty while the period is ongoing."}
     :local-date]
-   [:life-event/notes {:optional true, :crud/priority 6} :string]
+   ;; Clearable, so an edit can go back to the default color.
+   [:life-event/color
+    {:optional       true,
+     :crud/clearable true,
+     :crud/priority  6,
+     :crud/label     "Color override",
+     :crud/description "Leave empty for the default color."}
+    color-enum]
+   [:life-event/notes {:optional true, :crud/priority 7} :string]
    [:life-event/sensitive {:optional true} :boolean]])

@@ -199,6 +199,7 @@ All text inputs, textareas, date and time inputs, and Choices.js widgets share o
 - **Status tag:** Saira 13px uppercase in an accent text color (`reading` a1t, `finished` a3t, `queued` a2t, `abandoned` `--sd-sub`).
 - **KPI:** a label with an icon (13px Saira, accent text) over a big number.
 - **Progress track:** segmented bar, 12px high, 3px gaps, filled segments a3, empty `color-mix(--sd-sub 22%, transparent)`, rounded only at the ends. Pace marker: 3px ink line.
+- **Life event colors:** a user can give a life event one of eight named colors (red, orange, yellow, green, cyan, blue, violet, pink). Tokens `--sd-ev-*` have a light and a dark shade, each at least 3:1 against `--sd-bg`, and do not follow the palette. Use them only for life event marks in the life-in-weeks grid and its lists.
 - **Heatmap:** square cells, 2px radius, a1 at 35% / 65% / 100% opacity for low, medium, high; `--sd-row` for empty; today outlined in ink.
 
 ## Theming
@@ -301,3 +302,4 @@ Restyle these shared components; do not replace them:
 | Open the phone menu as a More page | The menu has a URL and works with browser Back and reload | 2026-11-22 |
 | Place goal pins on the right and stack progress below the title on narrow screens | Gives titles and figures room to wrap beside a full-size touch control | 2026-11-22 |
 | Form control text is 16px on every viewport | iOS WebKit zooms any focused control under 16px, and the zoom snaps back on the next full page load | 2026-11-30 |
+| Life events can override their color with eight fixed named colors (`--sd-ev-*`) | The user picks colors for personal meaning, so they must not shift with the palette; names allow a readable shade per mode, which a free hex would not | 2026-12-28 |

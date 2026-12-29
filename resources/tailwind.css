@@ -86,6 +86,8 @@ a {
   --sd-a3t: color-mix(in oklab, var(--sd-a3) 52%, #000);
   --sd-a4t: color-mix(in oklab, var(--sd-a4) 42%, #000);
   --sd-warnt: color-mix(in oklab, var(--sd-warn) 78%, #000);
+  --sd-ev-red: #d0453c; --sd-ev-orange: #cf6a10; --sd-ev-yellow: #a88500; --sd-ev-green: #3f8f4f;
+  --sd-ev-cyan: #138c99; --sd-ev-blue: #3b74d6; --sd-ev-violet: #8a5cc9; --sd-ev-pink: #cc4f94;
   color-scheme: light;
 }
 
@@ -94,6 +96,8 @@ a {
     --sd-bg: #141413; --sd-ink: #ece8e1; --sd-sub: #9a948b; --sd-row: #242320;
     --sd-a1t: var(--sd-a1); --sd-a2t: var(--sd-a2); --sd-a3t: var(--sd-a3);
     --sd-a4t: var(--sd-a4); --sd-warnt: var(--sd-warn);
+    --sd-ev-red: #f0746a; --sd-ev-orange: #f79a4b; --sd-ev-yellow: #e6c84a; --sd-ev-green: #74c985;
+    --sd-ev-cyan: #58c7d3; --sd-ev-blue: #7aa9ff; --sd-ev-violet: #b794f0; --sd-ev-pink: #f08fc0;
     color-scheme: dark;
   }
 }
@@ -102,6 +106,8 @@ a {
   --sd-bg: #141413; --sd-ink: #ece8e1; --sd-sub: #9a948b; --sd-row: #242320;
   --sd-a1t: var(--sd-a1); --sd-a2t: var(--sd-a2); --sd-a3t: var(--sd-a3);
   --sd-a4t: var(--sd-a4); --sd-warnt: var(--sd-warn);
+  --sd-ev-red: #f0746a; --sd-ev-orange: #f79a4b; --sd-ev-yellow: #e6c84a; --sd-ev-green: #74c985;
+  --sd-ev-cyan: #58c7d3; --sd-ev-blue: #7aa9ff; --sd-ev-violet: #b794f0; --sd-ev-pink: #f08fc0;
   color-scheme: dark;
 }
 
@@ -1691,6 +1697,23 @@ input.choices__input {
 .k-work         { --k: var(--sd-a1); }
 .k-relationship { --k: var(--sd-a4); }
 .k-other        { --k: var(--sd-sub); }
+/* life-event/color overrides: k-* recolors a period, mk-* a milestone dot. */
+.k-red { --k: var(--sd-ev-red); }
+.mk-red { --mk: var(--sd-ev-red); --mk-ring: var(--sd-bg); }
+.k-orange { --k: var(--sd-ev-orange); }
+.mk-orange { --mk: var(--sd-ev-orange); --mk-ring: var(--sd-bg); }
+.k-yellow { --k: var(--sd-ev-yellow); }
+.mk-yellow { --mk: var(--sd-ev-yellow); --mk-ring: var(--sd-bg); }
+.k-green { --k: var(--sd-ev-green); }
+.mk-green { --mk: var(--sd-ev-green); --mk-ring: var(--sd-bg); }
+.k-cyan { --k: var(--sd-ev-cyan); }
+.mk-cyan { --mk: var(--sd-ev-cyan); --mk-ring: var(--sd-bg); }
+.k-blue { --k: var(--sd-ev-blue); }
+.mk-blue { --mk: var(--sd-ev-blue); --mk-ring: var(--sd-bg); }
+.k-violet { --k: var(--sd-ev-violet); }
+.mk-violet { --mk: var(--sd-ev-violet); --mk-ring: var(--sd-bg); }
+.k-pink { --k: var(--sd-ev-pink); }
+.mk-pink { --mk: var(--sd-ev-pink); --mk-ring: var(--sd-bg); }
 .sd-life-row > i.k   { background: var(--k); }
 .sd-life-row > i.k.f { background: color-mix(in oklab, var(--k) 40%, var(--sd-bg)); }
 .sd-life-row > i.c {
@@ -1703,7 +1726,9 @@ input.choices__input {
   position: absolute;
   inset: 25%;
   border-radius: 999px;
-  background: var(--sd-ink);
+  background: var(--mk, var(--sd-ink));
+  /* Keeps a colored dot visible on a period of the same color. */
+  box-shadow: 0 0 0 1px var(--mk-ring, transparent);
 }
 .sd-life-swatch {
   position: relative;

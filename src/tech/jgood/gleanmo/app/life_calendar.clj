@@ -29,9 +29,19 @@
   [d]
   (when d (.format ^DateTimeFormatter date-fmt d)))
 
-(defn- category-class
+(defn- period-class
+  "Color class for a period: its override, or else its category's color."
   [event]
-  (str "k-" (name (or (:life-event/category event) :other))))
+  (str "k-" (name (or (:life-event/color event)
+                      (:life-event/category event)
+                      :other))))
+
+(defn- milestone-class
+  "Color class for a week's milestone dot, or nil for the default ink. When
+   several milestones share the week, the first with an override wins."
+  [milestones]
+  (when-let [color (some :life-event/color milestones)]
+    (str "mk-" (name color))))
 
 (defn- event-dates
   "Human date text for a life event: one day, a range, or an open range."
@@ -60,9 +70,10 @@
              (cond-> []
                (= status :lived)   (conj "l")
                (= status :current) (conj "c")
-               period              (conj "k" (category-class period))
+               period              (conj "k" (period-class period))
                (and period (= status :future)) (conj "f")
-               (seq milestones)    (conj "m")))))
+               (seq milestones)    (conj "m")
+               (milestone-class milestones) (conj (milestone-class milestones))))))
 
 (defn- grid-row
   [birth year cells]
@@ -97,8 +108,8 @@
   [:li.flex.items-center.gap-3.py-2.border-b.border-sd-row
    {:key (:xt/id event)}
    (if (:life-event/beginning event)
-     [:span.sd-life-swatch {:class (category-class event) :aria-hidden "true"}]
-     [:span.sd-life-swatch.m {:aria-hidden "true"}])
+     [:span.sd-life-swatch {:class (period-class event) :aria-hidden "true"}]
+     [:span.sd-life-swatch.m {:class (milestone-class [event]) :aria-hidden "true"}])
    [:a.min-w-0.flex-1.truncate.text-sd-ink
     {:href (str "/app/crud/form/life-event/edit/" (:xt/id event))}
     (:life-event/label event)]
