@@ -94,9 +94,9 @@
         g      (weeks/grid birth today [city job moved])
         cells  (:cells g)
         at     (fn [s] (nth cells (weeks/date->index birth (d s))))]
-    (testing "default size is 90 rows of 52 weeks"
-      (is (= 90 (:rows g)))
-      (is (= (* 90 52) (count cells))))
+    (testing "default size is 100 rows of 52 weeks"
+      (is (= 100 (:rows g)))
+      (is (= (* 100 52) (count cells))))
     (testing "statuses split at today's week"
       (is (= :lived (:status (first cells))))
       (is (= :current (:status (nth cells (:lived g)))))
@@ -112,8 +112,8 @@
     (testing "milestones land in their week"
       (is (= ["Moved"] (map :life-event/label (:milestones (at "2018-01-01")))))
       (is (= [] (:milestones (at "2018-02-01")))))
-    (testing "the grid grows past 90 rows when life does"
-      (is (= 96 (:rows (weeks/grid (d "1930-01-01") (d "2025-06-01") [])))))))
+    (testing "the grid grows past 100 rows when life does"
+      (is (= 106 (:rows (weeks/grid (d "1920-01-01") (d "2025-06-01") [])))))))
 
 (def ^:private base-event
   {:xt/id          (UUID/randomUUID)

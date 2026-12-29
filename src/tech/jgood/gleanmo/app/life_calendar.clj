@@ -147,13 +147,13 @@
                        ctx)
               {:keys [rows lived] :as g} (weeks/grid birth today events)
               total   (* rows weeks/weeks-per-row)
-              to-90   (max 0 (- (* weeks/default-rows weeks/weeks-per-row) lived))]
+              to-go   (max 0 (- (* weeks/default-rows weeks/weeks-per-row) lived))]
           [:div.space-y-6
            [:div.flex.flex-wrap.gap-8
             (kpi icons/calendar-days "Weeks lived" (format "%,d" lived))
             (kpi icons/calendar-days
                  (str "Weeks to " weeks/default-rows)
-                 (format "%,d" to-90))
+                 (format "%,d" to-go))
             (kpi icons/calendar-days "Share lived"
                  (format "%.1f%%" (* 100.0 (/ lived total))))]
            (life-grid birth g)

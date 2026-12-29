@@ -21,7 +21,7 @@
 
 (def default-rows
   "Years of age the grid shows when nothing reaches further."
-  90)
+  100)
 
 (defn week-cell
   "`{:year y, :week w}` (both zero-based) for `date` in a life that began on

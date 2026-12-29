@@ -1658,8 +1658,8 @@ input.choices__input {
    2px radius, --sd-row for empty weeks, the current week outlined in ink.
    Draft deviation pending a system.md decision: lived weeks use a neutral
    --sd-sub mix, and period weeks use the category's accent instead of a1
-   opacity steps. Cells are terse <i> elements because a 90-year grid is
-   4,680 of them. Nothing here blinks: the current week is not "running". */
+   opacity steps. Cells are terse <i> elements because a 100-year grid is
+   5,200 of them. Nothing here blinks: the current week is not "running". */
 .sd-life-row {
   display: grid;
   grid-template-columns: 1.75rem repeat(52, minmax(0, 1fr));

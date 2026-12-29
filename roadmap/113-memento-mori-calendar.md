@@ -1,9 +1,9 @@
 ---
 title: "Memento Mori Calendar (Life in Weeks)"
 status: draft
-description: "One page showing a whole life as a grid of weeks (90 rows of 52), with lived weeks filled, the current week marked, and broad life events (periods and milestones) drawn on top; experimental draft built in a worktree for review"
+description: "One page showing a whole life as a grid of weeks (100 rows of 52), with lived weeks filled, the current week marked, and broad life events (periods and milestones) drawn on top; experimental draft built in a worktree for review"
 created: 2026-12-23
-updated: 2026-12-23
+updated: 2026-12-28
 tags: [calendar, schema, visualization, experimental]
 priority: low
 ---
@@ -28,10 +28,10 @@ The first slice was built autonomously in a worktree so the user can react to so
 Built in this draft (`src/tech/jgood/gleanmo/app/life_calendar.clj`):
 
 - Header: title "Life in Weeks", a one-line explanation, a secondary **Birth date** button (to the account page), and a primary **Add life event** button (to the generic CRUD form).
-- Three KPIs: weeks lived, weeks to 90, and share lived.
-- The grid: 90 rows by 52 columns, server-rendered with Rum and plain CSS (`.sd-life-row` in `resources/tailwind.css`).
+- Three KPIs: weeks lived, weeks to 100, and share lived.
+- The grid: 100 rows by 52 columns, server-rendered with Rum and plain CSS (`.sd-life-row` in `resources/tailwind.css`).
   Rows are labeled every 5 years, with extra space above each decade.
-  The grid grows past 90 rows if today or an event reaches further.
+  The grid grows past 100 rows if today or an event reaches further.
 - Cells:
   - Future week: `--sd-row` (the heatmap's empty cell).
   - Lived week: a neutral `--sd-sub` mix.
@@ -166,7 +166,7 @@ Still to do, all needing the user's dev server:
 - No data import and no derived eras (from locations, projects, or books).
 - No agent API access. `life-event` is in no permission group in `api/access.clj`, so it is unreachable through the API.
 - No click-to-create on a cell, and no per-cell detail view.
-- No life-expectancy setting. 90 rows is a constant (`weeks/default-rows`).
+- No life-expectancy setting. 100 rows is a constant (`weeks/default-rows`).
 - No change to `.interface-design/system.md` yet. See Open Questions 4.
 
 ## Context
@@ -195,7 +195,7 @@ Still to do, all needing the user's dev server:
 4. **Design system.** The grid departs from the heatmap spec in two ways: lived weeks get a neutral fill, and periods use category accents instead of a1 opacity steps. Approve and record it in system.md's Decisions table, or restyle (for example, periods as a thin colored underline and lived weeks as a1).
 5. **Overlaps.** Is "shortest period wins" right? The alternative is a lane per category: thin stacked bars under each row instead of a cell fill.
 6. **Row model.** Is a birthday-aligned row with a folded 8–9-day last week acceptable, or should each row be 52 or 53 true weeks?
-7. **Horizon.** Is 90 years fine as a fixed horizon, or should it be a user setting (the "weeks to 90" KPI follows it)?
+7. **Horizon.** Default set to 100 years on 2026-12-28 (was 90). Still open: should it also be a user setting (the "weeks to 100" KPI follows it)?
 8. **Fuzzy dates.** Build `date-precision` now, or wait for 112's decision on soft times?
 9. **API.** Should life events join an API permission group (for example, the existing calendar group) so an agent can help backfill a life history?
 10. **Birth date placement.** Is the account page the right home, or should the life page edit it inline?
