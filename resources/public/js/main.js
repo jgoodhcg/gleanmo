@@ -464,6 +464,20 @@ function wireInlineCreateSearch(select) {
   select.addEventListener('choice', function () { query = ''; apply(); });
 }
 
+// The inline-create mini-form sits inside the form that needs it and is not a
+// <form> itself, so Enter in one of its inputs (a phone keyboard's "Go")
+// would submit the enclosing form: on the workout screen, logging the set
+// against the previously selected exercise. Enter creates the entity instead.
+document.addEventListener('keydown', function (e) {
+  if (e.key !== 'Enter' || e.isComposing || e.defaultPrevented) return;
+  if (!(e.target instanceof HTMLInputElement) || e.target.closest('.choices')) return;
+  const mount = e.target.closest('[data-inline-mount]');
+  const create = mount && mount.querySelector('[data-inline-create-submit]');
+  if (!create) return;
+  e.preventDefault();
+  create.click();
+});
+
 function initChoicesSelectors(root = document) {
   const selects = root.querySelectorAll('select[data-enhance="choices"]');
   selects.forEach(initializeChoices);

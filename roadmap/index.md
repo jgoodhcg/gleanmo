@@ -64,7 +64,7 @@ PWA notification scaffolding does not establish working reminder delivery.
 
 ### Active
 
-- [048-inline-entity-creation.md](./048-inline-entity-creation.md) - Phases 1–2 shipped. See the work unit for later phases.
+- [048-inline-entity-creation.md](./048-inline-entity-creation.md) - Phases 1–2 shipped; workout screen fixes 2026-12-28. See the work unit for later phases.
 - [109-spacedash-screen-iterations.md](./109-spacedash-screen-iterations.md) - Every screen in priority order: the Spacedash v1 first pass, then the user's in-depth re-evaluation of each screen (child of 087)
 
 - [105-slow-content-after-shell.md](./105-slow-content-after-shell.md) - Workout requests improved to 13–571ms on 2026-11-05. Production baseline recorded 2026-11-11 (goal suggestion 11.98s, goal detail 3.84s mean, goals list 6.12s max, home timeline 1.51s). On 2026-11-18, step 0 added deferred-region and source spans, and goal-source reads ran ~4x faster on a copy of local dev data. On 2026-12-02, binding task type and owner reduced the synthetic `/app/timeline` task scan from 547–565ms to 40–47ms median with matching results. The union-of-range-scans proposal remains a separate selection decision.
@@ -80,7 +80,7 @@ PWA notification scaffolding does not establish working reminder delivery.
   AI-created attribute on entities recorded 2026-11-09: mark agent-created records so the user can see, filter, and review them; open questions only.
 - [017-infrastructure.md](./017-infrastructure.md) - Database migration from Neon to DigitalOcean
 - [014-data-migration-status.md](./014-data-migration-status.md) - Airtable retirement and non-Airtable source tracking
-- [015-exercise.md](./015-exercise.md) - Exercise tracking with superset support; notes on sets and lines re-requested 2026-10-04; browse definitions by body part, isometric work, loading, and equipment alongside label search; fix stale `#wk-log-primary` button label after inline exercise creation (2026-10-22); to consider: a menu entry straight to the active workout session, or one that starts one (2026-11-09); quick edit of timer start and end times, sets first, other timers later (2026-11-11, open questions only)
+- [015-exercise.md](./015-exercise.md) - Exercise tracking with superset support; notes on sets and lines re-requested 2026-10-04; browse definitions by body part, isometric work, loading, and equipment alongside label search; to consider: a menu entry straight to the active workout session, or one that starts one (2026-11-09); quick edit of timer start and end times, sets first, other timers later (2026-11-11, open questions only)
 - [021-performance.md](./021-performance.md) - Performance monitoring dashboard; quick copy of the visible report; research questions and sources for single-core server lessons from Arjay McCandless's videos (2026-11-09, not started)
 - [013-dashboard-performance.md](./013-dashboard-performance.md) - Home page dashboard performance improvements
 - [098-perceived-performance.md](./098-perceived-performance.md) - Slow pages render a fast shell with shaped skeletons, then fill from the same URL's `?full=1` page in one or a few htmx requests; deployed, shells confirmed fast in prod 2026-10-25; open questions and region-id tests left

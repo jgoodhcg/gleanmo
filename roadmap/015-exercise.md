@@ -5,7 +5,7 @@ description: "Exercise tracking with superset support and Airtable backfill"
 tags: []
 priority: high
 created: 2026-02-02
-updated: 2026-11-11
+updated: 2026-12-28
 ---
 
 # Exercise Tracking Requirements
@@ -333,6 +333,9 @@ Define controlled values for body parts and equipment before filling in existing
 Keep unlabeled attributes visible in an "Uncategorized" result so older exercises remain findable.
 
 ### Log button label stays stale after inline exercise creation (2026-10-22)
+
+Resolved 2026-12-28: the button label is static since `aaec994`, and the `change` listener is delegated.
+See [048-inline-entity-creation.md](./048-inline-entity-creation.md#workout-screen-fixes-2026-12-28).
 
 When a user creates an inline exercise on `/app/exercise/session`, `#wk-log-primary` keeps the previous exercise label.
 The `POST /app/crud/inline/exercise` response swaps the `innerHTML` of `#rel-field-exercise-id` (`src/tech/jgood/gleanmo/crud/inline.clj:251-258`).

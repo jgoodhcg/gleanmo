@@ -129,10 +129,10 @@
         ctx+      (assoc ctx :schema-map schema-map)]
     [:div.mt-2.rounded-lg.border.border-dark.bg-dark-surface.p-3
      {:id (str mount-id "-form")}
-     [:div.flex.items-center.justify-between.mb-2
+     [:div.flex.items-center.justify-between
       [:h3.text-sm.font-semibold.text-white
        (str "New " (str/replace entity-str "-" " "))]
-      [:button.link.text-xs.text-gray-400.cursor-pointer
+      [:button.link.inline-flex.items-center.min-h-11.text-xs.text-gray-400.cursor-pointer
        {:type "button"
         ;; Clearing the mount is a pure DOM operation; a round trip to the
         ;; server just to render "" would be wasteful.
@@ -156,8 +156,14 @@
       ;; hx-select "unset" on both: the enclosing CRUD form sets hx-select to
       ;; its own id and htmx inherits it, which would select nothing out of
       ;; these fragments and swap in an empty string.
-      [:button.form-button-primary.text-sm.cursor-pointer
+      ;; data-inline-create-submit: main.js clicks this when the user presses
+      ;; Enter in a mini-form input, which would otherwise submit the
+      ;; enclosing form. hx-sync drops a second tap while the first create is
+      ;; in flight, so it can't write a duplicate.
+      [:button.form-button-primary.min-h-11.text-sm.cursor-pointer
        {:type      "button"
+        :data-inline-create-submit true
+        :hx-sync   "this:drop"
         :hx-post   (str "/app/crud/inline/" entity-str)
         :hx-vals   (cheshire/generate-string
                     {:parent parent :field field-name :full (boolean full?)})
@@ -168,7 +174,7 @@
         :hx-select "unset"}
        "Create"]
       (when-not full?
-        [:button.link.text-xs.text-gray-400.cursor-pointer
+        [:button.link.inline-flex.items-center.min-h-11.text-xs.text-gray-400.cursor-pointer
          {:type      "button"
           :hx-get    (str "/app/crud/inline/" entity-str "/new")
           :hx-vals   (cheshire/generate-string

@@ -257,7 +257,6 @@
        function memOf(){ return form.dataset.memory?JSON.parse(form.dataset.memory):null; }
        var dReps=Number(form.dataset.defaultReps||0), dWeight=Number(form.dataset.defaultWeight||0);
        var dDistance=Number(form.dataset.defaultDistance||0);
-       var sel=form.querySelector('select[name$=exercise-id]');
        var reps=form.querySelector('[name=reps]');
        var weight=form.querySelector('[name=weight]');
        var distance=form.querySelector('[name=distance]');
@@ -268,7 +267,11 @@
          form.querySelectorAll('[data-unit-field='+field+']').forEach(function(b){
            var on=b.dataset.unitBtn===u;
            b.classList.toggle('is-on',on); }); }
-       if(sel){ sel.addEventListener('change',function(){
+       // Delegated: inline create replaces the select, so a listener on the
+       // element itself would stop recalling after the first create.
+       form.addEventListener('change',function(e){
+         var sel=e.target;
+         if(!sel.matches('select[name$=exercise-id]')) return;
          var mem=memOf();
          if(mem){ var m=mem[sel.value]||{};
            if(reps) reps.value=(m.reps!=null?m.reps:dReps);
@@ -276,7 +279,7 @@
            setUnit('weight',m.unit||'lbs');
            if(distance) distance.value=(m.distance!=null?m.distance:dDistance);
            setUnit('distance',m['distance-unit']||'miles');
-           if(duration) duration.value=(m.duration!=null?m.duration:0); } }); }
+           if(duration) duration.value=(m.duration!=null?m.duration:0); } });
        form.querySelectorAll('[data-unit-btn]').forEach(function(b){
          b.addEventListener('click',function(){
            setUnit(b.dataset.unitField,b.dataset.unitBtn); }); });

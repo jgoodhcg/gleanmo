@@ -3,7 +3,7 @@ title: "Inline Related Entity Creation"
 status: active
 description: "Create related entities mid-form via HTMX inline expansion — no bounce, no form-state loss, auto-select on return; bridges search-empty state to creation"
 created: 2026-03-15
-updated: 2026-10-22
+updated: 2026-12-28
 tags: [ux, forms, crud, relationships, htmx, timers, search]
 priority: high
 ---
@@ -409,6 +409,23 @@ generated CRUD relationship fields.
 Covered by `e2e/scripts/test-inline-create.ts`.
 Follow-up defect recorded 2026-10-22: after inline exercise creation on `/app/exercise/session`, `#wk-log-primary` keeps the previous exercise label because `initLineForm` holds the detached `<select>` reference (`src/tech/jgood/gleanmo/app/workout.clj:238-292`).
 See [015-exercise.md](./015-exercise.md#log-button-label-stays-stale-after-inline-exercise-creation-2026-10-22).
+
+### Workout screen fixes (2026-12-28)
+
+The workout pickers had the shared component since Phase 2,
+but no test created an exercise there.
+Four defects were found and fixed:
+
+- Enter in the mini-form submitted the enclosing form.
+  On the workout screen that logged the set against the previously selected exercise and stopped the clock.
+  `main.js` now maps Enter to the mini-form's Create button, on every form.
+- With no exercises, Create sent no request, because `inline-create-trigger` did not render its swap target.
+- Recall-on-select stopped working after an inline create, because the listener was bound to the replaced `<select>`.
+  It is now delegated to the form.
+- A second tap on Create could write a duplicate. `hx-sync "this:drop"` now drops it.
+
+The trigger, Create, More fields and Cancel controls are now 44px tall on every form.
+Covered by `e2e/scripts/test-exercise-inline-create.ts`.
 
 ## Phasing
 

@@ -398,8 +398,8 @@
   (let [{:keys [opts related-entity-str input-name]} field]
     (when (:crud/inline-create opts)
       (let [mount-id (field-dom-id "inline-mount" input-name)]
-        [:div.mt-1
-         [:button.link.text-sm.cursor-pointer
+        [:div
+         [:button.link.inline-flex.items-center.min-h-11.text-sm.text-left.cursor-pointer
           {:type       "button"
            :hx-get     (str "/app/crud/inline/" related-entity-str "/new")
            :hx-vals    (cheshire/generate-string
@@ -458,11 +458,15 @@
   "Standalone \"+ New <entity>\" button and mini-form mount, for a surface that
    has no select to refill — an empty state, say. With no `field-name` the
    create handler has nothing to swap into and answers `HX-Refresh`, which is
-   what an empty screen wants anyway: reload and show the real form."
+   what an empty screen wants anyway: reload and show the real form.
+
+   The container is still required: the Create button targets it, and htmx
+   sends no request at all when a target is missing."
   [related-entity-str]
-  (inline-create-affordance {:opts               {:crud/inline-create true}
-                             :related-entity-str related-entity-str
-                             :input-name         ""}))
+  [:div {:id (field-dom-id "rel-field" "")}
+   (inline-create-affordance {:opts               {:crud/inline-create true}
+                              :related-entity-str related-entity-str
+                              :input-name         ""})])
 
 (defn inline-create-select
   "Select + inline-create trigger for a custom screen whose picker is not a
